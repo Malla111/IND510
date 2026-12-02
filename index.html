@@ -3464,6 +3464,2423 @@ console.log('IND510 Exam Hub V2.3 loaded.');
 
 })();
 </script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.6
+   Floating Formula Sheet Side Panel
+   ===================================================== */
+
+(function upgradeV26(){
+
+    let formulaPanelOpen = false;
+    let formulaSearch = '';
+    let formulaChapter = 'all';
+
+    /* ---------- PANEL STYLING ---------- */
+
+    const style = document.createElement('style');
+
+    style.textContent = `
+
+        #formula-launcher-v26 {
+            position: fixed;
+            right: 22px;
+            bottom: 22px;
+            z-index: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 13px 18px;
+            background: #7953ce;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            box-shadow: 0 5px 20px #0002;
+            cursor: pointer;
+        }
+
+        #formula-launcher-v26.active {
+            background: #52319d;
+        }
+
+        #formula-panel-v26 {
+            position: fixed;
+            right: 16px;
+            top: 18px;
+            bottom: 85px;
+            width: 370px;
+            max-width: calc(100vw - 32px);
+            z-index: 900;
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 8px 40px #0003;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #formula-panel-v26[hidden],
+        #formula-launcher-v26[hidden] {
+            display: none !important;
+        }
+
+        .formula-panel-header-v26 {
+            padding: 18px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .formula-panel-header-v26 h2 {
+            margin: 0;
+            font-size: 19px;
+        }
+
+        .formula-panel-search-v26 {
+            padding: 14px;
+            display: grid;
+            gap: 9px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .formula-panel-search-v26 input,
+        .formula-panel-search-v26 select {
+            width: 100%;
+            min-width: 0;
+        }
+
+        #formula-results-v26 {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 14px;
+            overscroll-behavior: contain;
+        }
+
+        .formula-item-v26 {
+            padding: 14px;
+            margin-bottom: 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .formula-item-v26 h3 {
+            margin: 7px 0 10px;
+            font-size: 15px;
+        }
+
+        .formula-equation-v26 {
+            background: var(--card);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: Georgia, serif;
+            font-size: 17px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .formula-explanation-v26 {
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .formula-panel-footer-v26 {
+            padding: 10px 15px;
+            font-size: 12px;
+            color: var(--muted);
+            border-top: 1px solid var(--border);
+        }
+
+        @media (max-width: 750px) {
+
+            #formula-panel-v26 {
+                top: auto;
+                right: 8px;
+                left: 8px;
+                bottom: 78px;
+                width: auto;
+                max-width: none;
+                height: 68vh;
+            }
+
+            #formula-launcher-v26 {
+                right: 12px;
+                bottom: 12px;
+                font-size: 13px;
+            }
+
+        }
+
+    `;
+
+    document.head.appendChild(style);
+
+
+    /* ---------- CREATE FLOATING BUTTON ---------- */
+
+    const launcher = document.createElement('button');
+
+    launcher.id = 'formula-launcher-v26';
+    launcher.type = 'button';
+    launcher.textContent = 'ƒx  Formula Sheet';
+
+    launcher.setAttribute(
+        'aria-controls',
+        'formula-panel-v26'
+    );
+
+    launcher.setAttribute(
+        'aria-expanded',
+        'false'
+    );
+
+    launcher.hidden = true;
+
+    document.body.appendChild(launcher);
+
+
+    /* ---------- CREATE FORMULA PANEL ---------- */
+
+    const panel = document.createElement('section');
+
+    panel.id = 'formula-panel-v26';
+
+    panel.setAttribute(
+        'aria-label',
+        'Formula Sheet reference panel'
+    );
+
+    panel.hidden = true;
+
+    panel.innerHTML = `
+
+        <div class="formula-panel-header-v26">
+
+            <div class="line">
+
+                <h2>ƒx Formula Sheet</h2>
+
+                <button
+                    id="formula-close-v26"
+                    type="button"
+                    aria-label="Close formula sheet"
+                >
+                    ✕
+                </button>
+
+            </div>
+
+            <small>
+                Quick reference while practising
+            </small>
+
+        </div>
+
+        <div class="formula-panel-search-v26">
+
+            <input
+                id="formula-search-v26"
+                placeholder="Search NPV, CPI, PTA..."
+                type="search"
+                aria-label="Search formulas"
+            >
+
+            <select
+                id="formula-chapter-v26"
+                aria-label="Filter formulas by chapter"
+            >
+
+                <option value="all">
+                    All formulas
+                </option>
+
+                <option value="4">
+                    Chapter 4 — NPV
+                </option>
+
+                <option value="6">
+                    Chapter 6 — FPI / CPIF
+                </option>
+
+                <option value="7">
+                    Chapter 7 — Risk
+                </option>
+
+                <option value="9">
+                    Chapter 9 — Network Analysis
+                </option>
+
+                <option value="10">
+                    Chapter 10 — EVA
+                </option>
+
+            </select>
+
+        </div>
+
+        <div id="formula-results-v26"></div>
+
+        <div class="formula-panel-footer-v26">
+            Gardiner (2005) · Existing formula library
+        </div>
+
+    `;
+
+    document.body.appendChild(panel);
+
+
+    /* ---------- LOAD EXISTING FORMULAS ---------- */
+
+    function getFormulaTopics(){
+
+        return topics.filter(t =>
+
+            t.formula &&
+            t.rel !== 'no'
+
+        );
+
+    }
+
+
+    /* ---------- SEARCH AND FILTER ---------- */
+
+    function updateFormulaResults(){
+
+        const query =
+            formulaSearch.toLowerCase().trim();
+
+        const results = getFormulaTopics()
+            .filter(t => {
+
+                const matchesChapter =
+                    formulaChapter === 'all' ||
+                    t.ch === Number(formulaChapter);
+
+                const searchable = [
+
+                    t.name,
+                    t.en,
+                    t.no,
+                    t.formula,
+                    t.pages
+
+                ].join(' ').toLowerCase();
+
+                const matchesSearch =
+                    !query ||
+                    searchable.includes(query);
+
+                return matchesChapter &&
+                    matchesSearch;
+
+            });
+
+        const output =
+            document.getElementById(
+                'formula-results-v26'
+            );
+
+        if(!results.length){
+
+            output.innerHTML = `
+
+                <p class="muted">
+                    No matching formulas.
+                    Try another search.
+                </p>
+
+            `;
+
+            return;
+
+        }
+
+        output.innerHTML = `
+
+            <small>
+                ${results.length} matching formulas
+            </small>
+
+            <div style="height:10px"></div>
+
+            ${results.map(t => `
+
+                <article class="formula-item-v26">
+
+                    <div class="line">
+
+                        <small>
+                            Chapter ${t.ch}
+                        </small>
+
+                        ${tag(t)}
+
+                    </div>
+
+                    <h3>
+                        ${esc(t.name)}
+                    </h3>
+
+                    <div class="formula-equation-v26">
+
+                        ${esc(t.formula)}
+
+                    </div>
+
+                    <p class="formula-explanation-v26">
+
+                        ${esc(t.en)}
+
+                    </p>
+
+                    <details>
+
+                        <summary style="
+                            cursor:pointer;
+                            font-size:13px;
+                            color:var(--accent);
+                        ">
+
+                            Norsk forklaring
+
+                        </summary>
+
+                        <p class="formula-explanation-v26">
+
+                            ${esc(t.no)}
+
+                        </p>
+
+                    </details>
+
+                    <p style="margin-bottom:0">
+
+                        <small>
+                            ${esc(ref(t))}
+                        </small>
+
+                    </p>
+
+                </article>
+
+            `).join('')}
+
+        `;
+
+    }
+
+
+    /* ---------- OPEN AND CLOSE ---------- */
+
+    function allowedPage(){
+
+        return [
+
+            'Practice Questions',
+            'Past Exams'
+
+        ].includes(page);
+
+    }
+
+    function syncFormulaPanel(){
+
+        const allowed = allowedPage();
+
+        launcher.hidden = !allowed;
+
+        panel.hidden =
+            !allowed ||
+            !formulaPanelOpen;
+
+        launcher.classList.toggle(
+            'active',
+            allowed && formulaPanelOpen
+        );
+
+        launcher.setAttribute(
+            'aria-expanded',
+            String(allowed && formulaPanelOpen)
+        );
+
+        launcher.textContent = formulaPanelOpen
+            ? '✕ Close Formula Sheet'
+            : 'ƒx Formula Sheet';
+
+    }
+
+    function toggleFormulaPanel(){
+
+        if(!allowedPage()) return;
+
+        formulaPanelOpen = !formulaPanelOpen;
+
+        syncFormulaPanel();
+
+        if(formulaPanelOpen){
+
+            updateFormulaResults();
+
+        }
+
+    }
+
+    launcher.addEventListener(
+        'click',
+        toggleFormulaPanel
+    );
+
+    document.getElementById(
+        'formula-close-v26'
+    ).addEventListener('click', function(){
+
+        formulaPanelOpen = false;
+
+        syncFormulaPanel();
+
+        launcher.focus();
+
+    });
+
+
+    /* ---------- SEARCH EVENTS ---------- */
+
+    document.getElementById(
+        'formula-search-v26'
+    ).addEventListener('input', function(){
+
+        formulaSearch = this.value;
+
+        updateFormulaResults();
+
+    });
+
+    document.getElementById(
+        'formula-chapter-v26'
+    ).addEventListener('change', function(){
+
+        formulaChapter = this.value;
+
+        updateFormulaResults();
+
+    });
+
+
+    /* ---------- ESCAPE TO CLOSE ---------- */
+
+    document.addEventListener(
+        'keydown',
+        function(event){
+
+            if(
+                event.key === 'Escape' &&
+                formulaPanelOpen &&
+                allowedPage()
+            ){
+
+                formulaPanelOpen = false;
+
+                syncFormulaPanel();
+
+                launcher.focus();
+
+            }
+
+        }
+    );
+
+
+    /* ---------- KEEP PANEL DURING NAVIGATION ---------- */
+
+    const previousRenderV26 = render;
+
+    render = function(){
+
+        previousRenderV26();
+
+        syncFormulaPanel();
+
+    };
+
+
+    /* ---------- CLOSE OUTSIDE PRACTICE ---------- */
+
+    const previousGoV26 = go;
+
+    go = function(destination){
+
+        if(
+            ![
+                'Practice Questions',
+                'Past Exams'
+            ].includes(destination)
+        ){
+
+            formulaPanelOpen = false;
+
+        }
+
+        previousGoV26(destination);
+
+        syncFormulaPanel();
+
+    };
+
+
+    /* ---------- VERSION INFORMATION ---------- */
+
+    const previousSettingsV26 = settings;
+
+    settings = function(){
+
+        return previousSettingsV26() + `
+
+            <div class="card">
+
+                <h2>
+                    Version 2.6 — Formula Sheet Popup
+                </h2>
+
+                <p>
+                    Formula Sheet is now available
+                    directly inside Practice Questions
+                    and Past Exams.
+                </p>
+
+                <p>
+                    Search formulas and filter
+                    by chapter without leaving
+                    your current question.
+                </p>
+
+                <p>
+                    The panel stays open when
+                    navigating between questions.
+                </p>
+
+                <p>
+                    Formula content is retrieved
+                    from the existing topic library.
+                </p>
+
+                <p>
+                    The panel is disabled in
+                    Exam Simulator.
+                </p>
+
+            </div>
+
+        `;
+
+    };
+
+    db.contentVersion = '2.6';
+
+    save();
+
+    updateFormulaResults();
+
+    render();
+
+    syncFormulaPanel();
+
+    console.log(
+        'IND510 Exam Hub V2.6 loaded.'
+    );
+
+})();
+</script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.7
+   Smart Practice & Flashcard Repetition
+
+   - Bookmarks
+   - Unanswered questions
+   - Jump to question
+   - Contextual hints
+   - Flashcard shuffle mode
+   - Understand / Don't understand
+   - Same-session repetition
+   ===================================================== */
+
+(function upgradeV27(){
+
+    /* ---------- PERSONAL SETTINGS ---------- */
+
+    if(!Array.isArray(db.bookmarks)){
+        db.bookmarks = [];
+    }
+
+    if(typeof db.flashShuffle !== 'boolean'){
+        db.flashShuffle = false;
+    }
+
+    let hintVisible = false;
+    let hintQuestionId = null;
+    let unansweredPin = null;
+
+    /* ---------- SHUFFLE UTILITY ---------- */
+
+    function shuffleV27(items){
+
+        const result = [...items];
+
+        for(let i = result.length - 1; i > 0; i--){
+
+            const j = Math.floor(
+                Math.random() * (i + 1)
+            );
+
+            [result[i], result[j]] =
+                [result[j], result[i]];
+
+        }
+
+        return result;
+
+    }
+
+    /* ---------- ADDITIONAL STYLING ---------- */
+
+    const styleV27 = document.createElement('style');
+
+    styleV27.textContent = `
+
+        .v27-bookmarked {
+            background: #7953ce !important;
+            color: white !important;
+            border-color: #7953ce !important;
+        }
+
+        .v27-understand {
+            background: #218653;
+            border-color: #218653;
+            color: white;
+            font-weight: 700;
+            padding: 15px;
+        }
+
+        .v27-repeat {
+            background: var(--card);
+            border: 1px solid #d74d62;
+            color: #d74d62;
+            font-weight: 700;
+            padding: 15px;
+        }
+
+        .v27-hint {
+            border-left: 4px solid #d5a12b;
+            padding: 14px 18px;
+            margin: 12px 0;
+            background: var(--bg);
+            border-radius: 8px;
+            line-height: 1.65;
+        }
+
+        .v27-hint h3 {
+            margin: 0 0 8px;
+            color: #b68b23;
+        }
+
+        .v27-jump {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin: 12px 0;
+        }
+
+        .v27-jump input {
+            width: 95px;
+        }
+
+        .v27-session-stats {
+            display: grid;
+            grid-template-columns: repeat(3,1fr);
+            gap: 10px;
+            margin: 14px 0;
+        }
+
+        .v27-session-stats > div {
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 14px;
+            border-radius: 12px;
+        }
+
+        .v27-session-number {
+            font-size: 25px;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        .v27-flash-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 14px 0;
+        }
+
+        @media(max-width:600px){
+
+            .v27-session-stats > div {
+                padding: 9px;
+            }
+
+            .v27-session-number {
+                font-size: 21px;
+            }
+
+            .v27-flash-actions button {
+                font-size: 13px;
+            }
+
+        }
+
+    `;
+
+    document.head.appendChild(styleV27);
+
+
+    /* =================================================
+       PART 1 — BOOKMARKS AND QUESTION FILTERS
+       ================================================= */
+
+    const originalQuestionsV27 = questions;
+
+    questions = function(){
+
+        const result = originalQuestionsV27();
+
+        if(mode === 'bookmarked'){
+
+            return result.filter(q =>
+                db.bookmarks.includes(q.id)
+            );
+
+        }
+
+        if(mode === 'unanswered'){
+
+            const answeredIds = new Set(
+                db.answers.map(a => a.id)
+            );
+
+            return result.filter(q =>
+
+                !answeredIds.has(q.id) ||
+
+                (
+                    unansweredPin &&
+                    unansweredPin.id === q.id &&
+                    unansweredPin.chapter === chapter
+                )
+
+            );
+
+        }
+
+        return result;
+
+    };
+
+
+    function currentQuestionV27(){
+
+        return questions()[questionIndex];
+
+    }
+
+
+    /* Preserve typed answer during UI-only changes */
+
+    function preserveAnswerV27(action){
+
+        const before = currentQuestionV27();
+
+        const field = el('answer');
+
+        const value = field ? field.value : '';
+
+        const readOnly = field
+            ? field.readOnly
+            : false;
+
+        action();
+
+        const after = currentQuestionV27();
+
+        const updatedField = el('answer');
+
+        if(
+            before &&
+            after &&
+            before.id === after.id &&
+            updatedField
+        ){
+
+            updatedField.value = value;
+
+            updatedField.readOnly = readOnly;
+
+        }
+
+    }
+
+
+    window.toggleBookmarkV27 = function(){
+
+        const q = currentQuestionV27();
+
+        if(!q) return;
+
+        preserveAnswerV27(function(){
+
+            const alreadySaved =
+                db.bookmarks.includes(q.id);
+
+            if(alreadySaved){
+
+                db.bookmarks = db.bookmarks.filter(
+                    id => id !== q.id
+                );
+
+            }else{
+
+                db.bookmarks.push(q.id);
+
+            }
+
+            if(
+                mode === 'bookmarked' &&
+                alreadySaved
+            ){
+
+                questionIndex = Math.min(
+                    questionIndex,
+                    Math.max(0, questions().length-1)
+                );
+
+                showAnswer = false;
+                feedback = '';
+
+                hintVisible = false;
+                hintQuestionId = null;
+
+            }
+
+            save();
+
+            render();
+
+        });
+
+    };
+
+
+    /* =================================================
+       PART 2 — CONTEXTUAL QUESTION HINTS
+       ================================================= */
+
+    const hintsV27 = {
+
+        'Project':
+            'Consider the duration of the undertaking and the nature of its intended outcome.',
+
+        'Primary characteristics':
+            'Think about the project itself, its outcome and how its details develop over time.',
+
+        'Secondary characteristics':
+            'Consider common organisational challenges and responsibilities associated with projects.',
+
+        'Management activities':
+            'Think about what a manager does before work starts, when arranging resources, during monitoring and when motivating people.',
+
+        'Triple constraint':
+            'Consider the deadline, the required deliverable and the financial resources.',
+
+        'Feedback':
+            'Consider when information about actual performance becomes available.',
+
+        'Feed-forward':
+            'Think about whether corrective action happens before or after a predicted problem.',
+
+        'Project Life Cycle Model':
+            'Consider the sequence from establishing the project to completing and handing it over.',
+
+        'NPV':
+            'Identify year zero, the discount rate and each future cash flow. Convert future cash flows to present values before combining them.',
+
+        'Present value':
+            'Identify the future amount, discount rate and number of periods.',
+
+        'NPV decision rule':
+            'Compare the discounted value of the benefits with the investment cost.',
+
+        'Stakeholder':
+            'Consider both active participation and the possibility of being affected by the project.',
+
+        'Stakeholder classification':
+            'Identify the two dimensions used in the relevant classification matrix.',
+
+        'Power and interest matrix':
+            'Distinguish the ability to influence a project from the degree of interest in it.',
+
+        'Position / Importance Matrix':
+            'Consider whether the stakeholder supports or opposes the project, and how important the stakeholder is.',
+
+        'Procurement process':
+            'Consider the sequence from identifying requirements to obtaining offers, selecting a supplier and managing the contract.',
+
+        'FPI':
+            'Calculate the incentive-adjusted fee, then determine the price before applying the contractual ceiling. Check what the question asks for.',
+
+        'CPIF':
+            'Calculate the cost deviation and the contractor share. Apply any minimum and maximum fee limits.',
+
+        'PTA':
+            'Determine the target price first. Consider the actual cost level at which the client price reaches the ceiling.',
+
+        'Sharing ratio':
+            'Check whether the given ratio is client/contractor or contractor/client.',
+
+        'Target Price':
+            'Distinguish the expected project cost from the intended contractor profit.',
+
+        'Adjusted Fee':
+            'Start from the target fee and consider how the contractor shares savings or overruns.',
+
+        'Final Contractor Profit':
+            'Determine the final payment received by the contractor and compare it with actual cost.',
+
+        'Risk management process':
+            'Consider the stages of assessing risks before planning, implementing and monitoring responses.',
+
+        'Risk assessment':
+            'Focus on evaluating risks before response actions are planned.',
+
+        'Risk control':
+            'Focus on what happens after risks have been assessed.',
+
+        'Pure risk':
+            'Consider whether the uncertain event can create a financial gain as well as a loss.',
+
+        'Speculative risk':
+            'Consider the possible favourable and unfavourable outcomes.',
+
+        'Risk exposure':
+            'Consider both the likelihood of an event and its consequences.',
+
+        'WBS':
+            'Think about the hierarchy of project scope rather than chronological activity order.',
+
+        'WBS root':
+            'Consider what the highest level of the hierarchy represents.',
+
+        'Network diagram':
+            'Identify the activity durations and logical dependencies.',
+
+        'Forward pass':
+            'Work from the start of the network towards the finish. An activity must satisfy every relevant predecessor constraint.',
+
+        'Backward pass':
+            'Work from the project finish backwards. Consider the restrictions imposed by succeeding activities.',
+
+        'Critical path':
+            'Calculate the total duration of each possible path through the network.',
+
+        'Total float':
+            'Compare the earliest and latest permissible timing of an activity.',
+
+        'Free float':
+            'Consider the earliest start of the succeeding activity.',
+
+        'Finish-to-Start':
+            'Identify which event in the predecessor constrains which event in the successor.',
+
+        'Start-to-Start':
+            'Identify which event in the predecessor constrains which event in the successor.',
+
+        'Finish-to-Finish':
+            'Identify which event in the predecessor constrains which event in the successor.',
+
+        'Start-to-Finish':
+            'Identify which event in the predecessor constrains which event in the successor.',
+
+        'Major budgeting process':
+            'Think about the sequence from identifying resources to estimating, allocating and monitoring expenditure.',
+
+        'EVA':
+            'Distinguish planned budget value, completed budget value and actual expenditure.',
+
+        'BCWS / PV':
+            'Focus on the work that was scheduled by the status date.',
+
+        'BCWP / EV':
+            'Focus on the budgeted value of work actually completed.',
+
+        'ACWP / AC':
+            'Focus on the actual expenditure associated with completed work.',
+
+        'SV':
+            'Compare the budgeted value of performed work with the value of scheduled work.',
+
+        'CV':
+            'Compare earned budget value with actual expenditure.',
+
+        'SPI':
+            'Compare the amount of work completed with the amount scheduled, using a performance ratio.',
+
+        'CPI':
+            'Compare the budgeted value earned with the money actually spent.',
+
+        'BAC':
+            'Distinguish the total project budget from values measured at the current status date.',
+
+        'EAC':
+            'Decide whether current cost variances will persist, are one-off events, or require a new estimate of remaining work.',
+
+        'EAC – Typical Variance':
+            'Assume that current cost efficiency continues for the remainder of the project.',
+
+        'EAC – Atypical Variance':
+            'Assume that the original budget for the remaining work is still appropriate.',
+
+        'EAC – New Estimate':
+            'Use the new estimate for the unfinished work rather than the original remaining budget.',
+
+        'VAC':
+            'Compare the original total budget with the forecast final cost.',
+
+        'TOC':
+            'Consider the limiting factor that prevents the system from achieving higher performance.'
+
+    };
+
+
+    function getHintV27(q){
+
+        const t = topics[q.tid];
+
+        if(!t){
+
+            return 'Identify the key information and what the question asks you to determine.';
+
+        }
+
+        /* For definition matching, avoid naming the answer */
+
+        if(
+            q.q.startsWith('Which concept matches:') ||
+            q.q.startsWith('Which concept best matches')
+        ){
+
+            return 'Identify the distinguishing keywords in the definition and compare them with the available concepts.';
+
+        }
+
+        /* Avoid giving away a dependency name */
+
+        if(/relationship applies/i.test(q.q)){
+
+            return 'Identify the predecessor event and the successor event. Are they start events or finish events?';
+
+        }
+
+        return hintsV27[t.name] ||
+
+            'Review the relevant concept in Chapter ' +
+            t.ch +
+            '. Focus on the distinguishing characteristics before choosing your answer.';
+
+    }
+
+
+    window.toggleHintV27 = function(){
+
+        const q = currentQuestionV27();
+
+        if(!q) return;
+
+        preserveAnswerV27(function(){
+
+            hintVisible =
+                hintQuestionId === q.id
+                    ? !hintVisible
+                    : true;
+
+            hintQuestionId = q.id;
+
+            render();
+
+        });
+
+    };
+
+
+    /* =================================================
+       PART 3 — RANDOM NAVIGATION AND JUMP TO QUESTION
+       ================================================= */
+
+    const previousNavigateV27 = navigateQuestion;
+
+    let practicePoolV27 = [];
+    let practiceHistoryV27 = [];
+    let practiceHistoryIndexV27 = -1;
+    let practiceKeyV27 = '';
+
+
+    function resetPracticeQueueV27(){
+
+        practicePoolV27 = [];
+        practiceHistoryV27 = [];
+        practiceHistoryIndexV27 = -1;
+        practiceKeyV27 = '';
+
+    }
+
+
+    function displayQuestionV27(id){
+
+        unansweredPin = null;
+
+        const qs = questions();
+
+        const index = qs.findIndex(
+            q => q.id === id
+        );
+
+        questionIndex =
+            index >= 0
+                ? index
+                : Math.min(
+                    questionIndex,
+                    Math.max(0, qs.length - 1)
+                );
+
+        hintVisible = false;
+        hintQuestionId = null;
+
+        showAnswer = false;
+        feedback = '';
+
+        render();
+
+    }
+
+
+    /* Keep an answered question visible until Next */
+
+    const previousCheckV27 = checkQuestion;
+
+    checkQuestion = function(){
+
+        const q = currentQuestionV27();
+
+        const field = el('answer');
+
+        if(
+            mode === 'unanswered' &&
+            q &&
+            field &&
+            field.value.trim() &&
+            !showAnswer
+        ){
+
+            unansweredPin = {
+                id: q.id,
+                chapter: chapter
+            };
+
+        }
+
+        previousCheckV27();
+
+    };
+
+
+    /* Random ON also affects Next question */
+
+    navigateQuestion = function(direction){
+
+        if(direction === 'random'){
+
+            resetPracticeQueueV27();
+
+            previousNavigateV27(direction);
+
+            return;
+
+        }
+
+        const qs = questions();
+
+        if(!qs.length) return;
+
+        const current = qs[questionIndex];
+
+        const currentId = current?.id;
+
+        if(!db.randomEnabled){
+
+            let index = questionIndex;
+
+            if(direction === 'next'){
+
+                index = (index + 1) % qs.length;
+
+            }else if(direction === 'previous'){
+
+                index =
+                    (index - 1 + qs.length) %
+                    qs.length;
+
+            }
+
+            displayQuestionV27(qs[index]?.id);
+
+            return;
+
+        }
+
+        const key = JSON.stringify([
+            chapter,
+            mode,
+            qs.map(q => q.id)
+        ]);
+
+        if(key !== practiceKeyV27){
+
+            practiceKeyV27 = key;
+
+            practiceHistoryV27 =
+                current ? [currentId] : [];
+
+            practiceHistoryIndexV27 =
+                practiceHistoryV27.length - 1;
+
+            practicePoolV27 = shuffleV27(
+                qs.filter(q =>
+                    q.id !== currentId
+                ).map(q => q.id)
+            );
+
+        }
+
+        if(direction === 'previous'){
+
+            if(practiceHistoryIndexV27 > 0){
+
+                practiceHistoryIndexV27--;
+
+                displayQuestionV27(
+                    practiceHistoryV27[
+                        practiceHistoryIndexV27
+                    ]
+                );
+
+            }
+
+            return;
+
+        }
+
+        if(direction !== 'next') return;
+
+        if(
+            practiceHistoryIndexV27 <
+            practiceHistoryV27.length - 1
+        ){
+
+            practiceHistoryIndexV27++;
+
+            displayQuestionV27(
+                practiceHistoryV27[
+                    practiceHistoryIndexV27
+                ]
+            );
+
+            return;
+
+        }
+
+        if(!practicePoolV27.length){
+
+            practicePoolV27 = shuffleV27(
+                qs.map(q => q.id)
+            );
+
+            if(
+                practicePoolV27.length > 1 &&
+                practicePoolV27[0] === currentId
+            ){
+
+                practicePoolV27.push(
+                    practicePoolV27.shift()
+                );
+
+            }
+
+        }
+
+        const nextId = practicePoolV27.shift();
+
+        practiceHistoryV27.push(nextId);
+
+        practiceHistoryIndexV27 =
+            practiceHistoryV27.length - 1;
+
+        displayQuestionV27(nextId);
+
+    };
+
+
+    window.jumpQuestionV27 = function(){
+
+        const field = el('jump-question-v27');
+
+        if(!field) return;
+
+        const raw = field.value.trim();
+
+        const qs = questions();
+
+        const number = Number(raw);
+
+        if(
+            !raw ||
+            !Number.isInteger(number) ||
+            number < 1 ||
+            number > qs.length
+        ){
+
+            alert(
+                'Enter a question number between 1 and ' +
+                qs.length
+            );
+
+            return;
+
+        }
+
+        const target = qs[number - 1];
+
+        resetPracticeQueueV27();
+
+        displayQuestionV27(target.id);
+
+    };
+
+
+    /* =================================================
+       PART 4 — EXTEND PRACTICE QUESTIONS INTERFACE
+       ================================================= */
+
+    const previousPracticeV27 = practice;
+
+    practice = function(){
+
+        const container =
+            document.createElement('div');
+
+        container.innerHTML =
+            previousPracticeV27();
+
+        const qs = questions();
+
+        const q = qs[questionIndex];
+
+        const answered = new Set(
+            db.answers.map(a => a.id)
+        );
+
+        const totalUnanswered = bank.filter(
+            item =>
+                (!chapter || item.ch === chapter) &&
+                !answered.has(item.id)
+        ).length;
+
+        const totalBookmarks = bank.filter(
+            item =>
+                (!chapter || item.ch === chapter) &&
+                db.bookmarks.includes(item.id)
+        ).length;
+
+
+        /* Add new question filters */
+
+        const modeSelect =
+            Array.from(
+                container.querySelectorAll('select')
+            ).find(select =>
+                Array.from(select.options).some(
+                    option =>
+                        option.value === 'calculation'
+                )
+            );
+
+        if(modeSelect){
+
+            const unanswered =
+                document.createElement('option');
+
+            unanswered.value = 'unanswered';
+
+            unanswered.textContent =
+                'Unanswered (' +
+                totalUnanswered +
+                ')';
+
+            modeSelect.appendChild(unanswered);
+
+            const bookmarks =
+                document.createElement('option');
+
+            bookmarks.value = 'bookmarked';
+
+            bookmarks.textContent =
+                'Bookmarked (' +
+                totalBookmarks +
+                ')';
+
+            modeSelect.appendChild(bookmarks);
+
+            modeSelect.value = mode;
+
+            modeSelect.setAttribute(
+                'onchange',
+                'changePracticeFilterV27(this.value)'
+            );
+
+        }
+
+
+        /* Jump to a question in the current selection */
+
+        if(qs.length){
+
+            const jump =
+                document.createElement('div');
+
+            jump.className = 'v27-jump';
+
+            jump.innerHTML = `
+
+                <small>
+                    Jump to question
+                </small>
+
+                <input
+                    id="jump-question-v27"
+                    type="number"
+                    min="1"
+                    max="${qs.length}"
+                    placeholder="1–${qs.length}"
+                    aria-label="Question number"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();jumpQuestionV27()}"
+                >
+
+                <button
+                    onclick="jumpQuestionV27()"
+                >
+                    Go
+                </button>
+
+                <small>
+                    ${qs.length} in current selection
+                </small>
+
+            `;
+
+            const controls =
+                container.querySelector('.controls');
+
+            if(controls){
+
+                controls.after(jump);
+
+            }
+
+        }
+
+
+        /* Empty selection messages */
+
+        if(!q){
+
+            if(mode === 'unanswered'){
+
+                container.insertAdjacentHTML(
+                    'beforeend',
+                    `<div class="card">
+                        <h2>All caught up!</h2>
+                        <p>There are no unanswered questions
+                        in this selection.</p>
+                    </div>`
+                );
+
+            }
+
+            if(mode === 'bookmarked'){
+
+                container.insertAdjacentHTML(
+                    'beforeend',
+                    `<div class="card">
+                        <h2>No bookmarks yet</h2>
+                        <p>Save questions with the
+                        Bookmark button to review them here.</p>
+                    </div>`
+                );
+
+            }
+
+            return container.innerHTML;
+
+        }
+
+
+        /* Bookmark and Hint buttons */
+
+        const questionCard =
+            container.querySelector('.card');
+
+        if(questionCard){
+
+            const marked =
+                db.bookmarks.includes(q.id);
+
+            const showHint =
+                hintVisible &&
+                hintQuestionId === q.id;
+
+            const toolbar =
+                document.createElement('div');
+
+            toolbar.className = 'controls';
+
+            toolbar.innerHTML = `
+
+                <button
+                    class="${marked?'v27-bookmarked':''}"
+                    onclick="toggleBookmarkV27()"
+                    aria-pressed="${marked}"
+                >
+
+                    ${marked
+                        ? '★ Bookmarked'
+                        : '☆ Bookmark'}
+
+                </button>
+
+                <button
+                    onclick="toggleHintV27()"
+                    aria-expanded="${showHint}"
+                >
+
+                    ${showHint
+                        ? 'Hide hint'
+                        : '💡 Show hint'}
+
+                </button>
+
+                <small style="align-self:center">
+
+                    Question ID: ${q.id+1}
+
+                </small>
+
+            `;
+
+            questionCard.prepend(toolbar);
+
+            if(showHint){
+
+                const hint =
+                    document.createElement('div');
+
+                hint.className = 'v27-hint';
+
+                hint.innerHTML = `
+
+                    <h3>💡 Hint</h3>
+
+                    <p>
+                        ${esc(getHintV27(q))}
+                    </p>
+
+                    <small>
+                        Try solving the question yourself
+                        before revealing the solution.
+                    </small>
+
+                `;
+
+                const answer =
+                    questionCard.querySelector('#answer');
+
+                if(answer){
+
+                    answer.before(hint);
+
+                }else{
+
+                    toolbar.after(hint);
+
+                }
+
+            }
+
+        }
+
+        return container.innerHTML;
+
+    };
+
+
+    window.changePracticeFilterV27 = function(value){
+
+        mode = value;
+
+        questionIndex = 0;
+
+        showAnswer = false;
+        feedback = '';
+
+        hintVisible = false;
+        hintQuestionId = null;
+
+        unansweredPin = null;
+
+        resetPracticeQueueV27();
+
+        render();
+
+    };
+
+
+    /* Reset additional practice state on chapter change */
+
+    document.addEventListener('change', function(event){
+
+        if(
+            page === 'Practice Questions' &&
+            event.target.matches('select') &&
+            event.target.querySelector('option[value="0"]')
+        ){
+
+            unansweredPin = null;
+
+            hintVisible = false;
+            hintQuestionId = null;
+
+            resetPracticeQueueV27();
+
+        }
+
+    });
+
+
+    /* =================================================
+       PART 5 — FLASHCARD SESSION AND REPETITION QUEUE
+       ================================================= */
+
+    const originalCardsV27 = cards;
+
+    const previousFlashcardsV27 = flashcards;
+
+    let flashQueueV27 = [];
+    let flashSessionKeyV27 = null;
+
+    let understoodV27 = new Set();
+
+    let repetitionsV27 = 0;
+
+
+    function getFlashKeyV27(){
+
+        return JSON.stringify([
+            chapter,
+            mode
+        ]);
+
+    }
+
+
+    function prepareFlashSessionV27(){
+
+        const key = getFlashKeyV27();
+
+        if(key === flashSessionKeyV27){
+
+            return;
+
+        }
+
+        flashSessionKeyV27 = key;
+
+        const available = originalCardsV27();
+
+        flashQueueV27 =
+            available.map(c => c.id);
+
+        if(db.flashShuffle){
+
+            flashQueueV27 =
+                shuffleV27(flashQueueV27);
+
+        }
+
+        understoodV27 = new Set();
+
+        repetitionsV27 = 0;
+
+        cardIndex = 0;
+
+        flipped = false;
+
+    }
+
+
+    /* Keep misunderstood cards in the current session,
+       even if their scheduled review date changes. */
+
+    cards = function(){
+
+        prepareFlashSessionV27();
+
+        const cardMap = new Map(
+            allCards.map(c => [c.id, c])
+        );
+
+        return flashQueueV27
+            .map(id => cardMap.get(id))
+            .filter(Boolean);
+
+    };
+
+
+    /* Start a new session */
+
+    window.restartFlashSessionV27 = function(){
+
+        flashSessionKeyV27 = null;
+
+        prepareFlashSessionV27();
+
+        render();
+
+    };
+
+
+    /* Enable or disable persistent shuffle mode */
+
+    window.toggleFlashShuffleV27 = function(){
+
+        prepareFlashSessionV27();
+
+        db.flashShuffle = !db.flashShuffle;
+
+        if(db.flashShuffle){
+
+            flashQueueV27 =
+                shuffleV27(flashQueueV27);
+
+        }else{
+
+            const originalOrder = new Map(
+                allCards.map(
+                    (card,index) =>
+                        [card.id,index]
+                )
+            );
+
+            flashQueueV27.sort(
+                (a,b) =>
+                    originalOrder.get(a) -
+                    originalOrder.get(b)
+            );
+
+        }
+
+        cardIndex = 0;
+
+        flipped = false;
+
+        save();
+
+        render();
+
+    };
+
+
+    /* =================================================
+       PART 6 — UNDERSTAND / DON'T UNDERSTAND
+       ================================================= */
+
+    function reviewCardV27(score, understood){
+
+        const currentCards = cards();
+
+        const card = currentCards[cardIndex];
+
+        if(!card || !flipped) return;
+
+        const previousReview =
+            db.reviews[card.id];
+
+        const intervals = [
+
+            600000,       // Again: 10 minutes
+            86400000,     // Hard: 1 day
+            259200000,    // Good: 3 days
+            604800000     // Easy: 7 days
+
+        ];
+
+        let interval = intervals[score];
+
+        if(previousReview && score >= 2){
+
+            interval = Math.max(
+
+                interval,
+
+                Math.min(
+                    (previousReview.interval || interval)
+                    * 2,
+                    7776000000
+                )
+
+            );
+
+        }
+
+        /* Preserve spaced repetition review history */
+
+        db.reviews[card.id] = {
+
+            ...previousReview,
+
+            score: score,
+
+            interval: interval,
+
+            due: Date.now() + interval,
+
+            lastReview: Date.now()
+
+        };
+
+
+        /* Remove current card from its existing position */
+
+        const oldIndex =
+            flashQueueV27.indexOf(card.id);
+
+        if(oldIndex < 0) return;
+
+        flashQueueV27.splice(oldIndex, 1);
+
+
+        if(understood){
+
+            understoodV27.add(card.id);
+
+            cardIndex =
+                flashQueueV27.length
+                    ? oldIndex % flashQueueV27.length
+                    : 0;
+
+        }else{
+
+            /* The card returns later in the same loop */
+
+            repetitionsV27++;
+
+            const remainingBeforeRepeat =
+                flashQueueV27.length;
+
+            flashQueueV27.push(card.id);
+
+            /* Move to another card if possible */
+
+            cardIndex =
+                remainingBeforeRepeat > 0
+
+                    ? oldIndex % remainingBeforeRepeat
+
+                    : 0;
+
+        }
+
+        flipped = false;
+
+        save();
+
+        render();
+
+    }
+
+
+    window.understandFlashcardV27 = function(){
+
+        reviewCardV27(3, true);
+
+    };
+
+
+    window.repeatFlashcardV27 = function(){
+
+        reviewCardV27(0, false);
+
+    };
+
+
+    /* Keep existing spaced-repetition rating buttons.
+       Again and Hard: repeat later in current session.
+       Good and Easy: complete card for current session. */
+
+    rate = function(score){
+
+        reviewCardV27(
+            score,
+            score >= 2
+        );
+
+    };
+
+
+    /* =================================================
+       PART 7 — FLASHCARD INTERFACE
+       ================================================= */
+
+    flashcards = function(){
+
+        prepareFlashSessionV27();
+
+        const currentCards = cards();
+
+        if(cardIndex >= currentCards.length){
+
+            cardIndex = 0;
+
+        }
+
+        const container =
+            document.createElement('div');
+
+        container.innerHTML =
+            previousFlashcardsV27();
+
+
+        /* Replace one-time shuffle button with toggle */
+
+        const shuffleButton =
+            Array.from(
+                container.querySelectorAll('button')
+            ).find(button =>
+                button.textContent.trim() === 'Shuffle'
+            );
+
+        if(shuffleButton){
+
+            shuffleButton.textContent =
+                db.flashShuffle
+                    ? '🔀 Shuffle ON'
+                    : '🔀 Shuffle OFF';
+
+            shuffleButton.classList.toggle(
+                'primary',
+                db.flashShuffle
+            );
+
+            shuffleButton.setAttribute(
+                'onclick',
+                'toggleFlashShuffleV27()'
+            );
+
+            shuffleButton.setAttribute(
+                'aria-pressed',
+                String(db.flashShuffle)
+            );
+
+        }
+
+
+        /* Session statistics */
+
+        const stats =
+            document.createElement('div');
+
+        stats.className =
+            'v27-session-stats';
+
+        stats.innerHTML = `
+
+            <div>
+
+                <small>Understood</small>
+
+                <div
+                    class="v27-session-number"
+                    style="color:#218653"
+                >
+                    ${understoodV27.size}
+                </div>
+
+            </div>
+
+            <div>
+
+                <small>Remaining</small>
+
+                <div class="v27-session-number">
+                    ${flashQueueV27.length}
+                </div>
+
+            </div>
+
+            <div>
+
+                <small>Repeat requests</small>
+
+                <div
+                    class="v27-session-number"
+                    style="color:#d74d62"
+                >
+                    ${repetitionsV27}
+                </div>
+
+            </div>
+
+        `;
+
+        const controls =
+            container.querySelector('.controls');
+
+        if(controls){
+
+            controls.after(stats);
+
+        }
+
+
+        /* Restart session button */
+
+        if(controls){
+
+            const restart =
+                document.createElement('button');
+
+            restart.textContent =
+                'Restart session';
+
+            restart.setAttribute(
+                'onclick',
+                'restartFlashSessionV27()'
+            );
+
+            controls.appendChild(restart);
+
+        }
+
+
+        /* Session completion */
+
+        if(!currentCards.length){
+
+            if(understoodV27.size > 0){
+
+                const emptyCard =
+                    container.querySelector('.card');
+
+                if(emptyCard){
+
+                    emptyCard.innerHTML = `
+
+                        <div style="
+                            text-align:center;
+                            padding:25px;
+                        ">
+
+                            <div style="
+                                font-size:42px;
+                                color:#218653;
+                            ">
+                                ✓
+                            </div>
+
+                            <h2>
+                                Session completed!
+                            </h2>
+
+                            <p>
+                                You understood
+                                ${understoodV27.size}
+                                flashcards.
+                            </p>
+
+                            <p>
+                                ${repetitionsV27}
+                                additional repetition requests.
+                            </p>
+
+                            <button
+                                class="primary"
+                                onclick="restartFlashSessionV27()"
+                            >
+                                Start new session
+                            </button>
+
+                        </div>
+
+                    `;
+
+                }
+
+            }
+
+            return container.innerHTML;
+
+        }
+
+
+        /* New binary learning buttons */
+
+        const actions =
+            document.createElement('div');
+
+        actions.className =
+            'v27-flash-actions';
+
+        actions.innerHTML = `
+
+            <button
+                class="v27-repeat"
+                onclick="repeatFlashcardV27()"
+                ${!flipped?'disabled':''}
+            >
+
+                ↻ Don't understand
+
+            </button>
+
+            <button
+                class="v27-understand"
+                onclick="understandFlashcardV27()"
+                ${!flipped?'disabled':''}
+            >
+
+                ✓ Understand
+
+            </button>
+
+        `;
+
+        const flash =
+            container.querySelector('.flash');
+
+        if(flash){
+
+            flash.after(actions);
+
+            const explanation =
+                document.createElement('p');
+
+            explanation.className = 'muted';
+
+            explanation.style.fontSize = '13px';
+
+            explanation.style.textAlign = 'center';
+
+            explanation.textContent =
+
+                flipped
+
+                ? "Don't understand returns this card later in the session. Understand completes it for this session."
+
+                : "Reveal the English answer before rating your understanding.";
+
+            actions.after(explanation);
+
+        }
+
+        return container.innerHTML;
+
+    };
+
+
+    /* =================================================
+       PART 8 — RESET AND SETTINGS COMPATIBILITY
+       ================================================= */
+
+    const oldResetV27 =
+        window.resetProgressV22;
+
+    if(typeof oldResetV27 === 'function'){
+
+        window.resetProgressV22 = function(){
+
+            oldResetV27();
+
+            if(!Array.isArray(db.bookmarks)){
+
+                db.bookmarks = [];
+
+                db.flashShuffle = false;
+
+                flashSessionKeyV27 = null;
+
+                flashQueueV27 = [];
+
+                understoodV27 = new Set();
+
+                repetitionsV27 = 0;
+
+                resetPracticeQueueV27();
+
+                unansweredPin = null;
+
+                hintVisible = false;
+
+                save();
+
+                render();
+
+            }
+
+        };
+
+    }
+
+
+    /* Ensure older progress backups remain compatible */
+
+    const oldRenderV27 = render;
+
+    render = function(){
+
+        if(!Array.isArray(db.bookmarks)){
+
+            db.bookmarks = [];
+
+        }
+
+        if(typeof db.flashShuffle !== 'boolean'){
+
+            db.flashShuffle = false;
+
+        }
+
+        oldRenderV27();
+
+    };
+
+
+    /* =================================================
+       PART 9 — VERSION INFORMATION
+       ================================================= */
+
+    const previousSettingsV27 = settings;
+
+    settings = function(){
+
+        return previousSettingsV27() + `
+
+            <div class="card">
+
+                <h2>
+                    Version 2.7 — Smart Study
+                </h2>
+
+                <h3>Practice Questions</h3>
+
+                <p>
+                    ✓ Bookmark important questions
+                </p>
+
+                <p>
+                    ✓ ${db.bookmarks.length}
+                    bookmarked questions
+                </p>
+
+                <p>
+                    ✓ Filter unanswered questions
+                </p>
+
+                <p>
+                    ✓ Filter bookmarked questions
+                </p>
+
+                <p>
+                    ✓ Jump to question
+                </p>
+
+                <p>
+                    ✓ Contextual hints
+                </p>
+
+                <h3>Flashcards</h3>
+
+                <p>
+                    ✓ Persistent shuffle mode
+                </p>
+
+                <p>
+                    ✓ Understand / Don't understand
+                </p>
+
+                <p>
+                    ✓ Same-session repetition queue
+                </p>
+
+                <p>
+                    ✓ Session learning statistics
+                </p>
+
+                <p>
+                    ✓ Existing spaced repetition
+                </p>
+
+                <p>
+                    Bookmarks, shuffle preferences
+                    and review ratings are stored
+                    locally in this browser.
+                </p>
+
+                <p>
+                    The temporary repetition queue
+                    restarts when the browser is
+                    refreshed or filters are changed.
+                </p>
+
+            </div>
+
+        `;
+
+    };
+
+
+    db.contentVersion = '2.7';
+
+    save();
+
+    render();
+
+    console.log(
+
+        'IND510 Exam Hub V2.7 loaded.'
+
+    );
+
+})();
+</script>
    
   
 </body>
