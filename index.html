@@ -3125,6 +3125,345 @@ console.log('IND510 Exam Hub V2.3 loaded.');
 
 })();
 </script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.5
+   Toggleable random question mode
+   ===================================================== */
+
+(function upgradeV25(){
+
+    let randomEnabled = db.randomEnabled === true;
+
+    let randomPool = [];
+    let randomHistory = [];
+    let historyPosition = -1;
+    let lastFilterKey = '';
+
+    const previousNavigateV25 = navigateQuestion;
+    const previousPracticeV25 = practice;
+
+    /* Shuffle using Fisher-Yates */
+
+    function shuffle(items){
+
+        const result = [...items];
+
+        for(let i = result.length - 1; i > 0; i--){
+
+            const j = Math.floor(
+                Math.random() * (i + 1)
+            );
+
+            [result[i], result[j]] =
+                [result[j], result[i]];
+
+        }
+
+        return result;
+
+    }
+
+    /* Reset random history when filters change */
+
+    function preparePool(qs){
+
+        const key = JSON.stringify(
+            qs.map(q => q.id)
+        );
+
+        if(key !== lastFilterKey){
+
+            lastFilterKey = key;
+
+            const current = qs[questionIndex];
+
+            randomHistory = current
+                ? [current.id]
+                : [];
+
+            historyPosition =
+                randomHistory.length - 1;
+
+            randomPool = shuffle(
+                qs.filter(q =>
+                    !current || q.id !== current.id
+                ).map(q => q.id)
+            );
+
+        }
+
+    }
+
+    /* Display a question using its stable ID */
+
+    function displayQuestion(id, qs){
+
+        const index = qs.findIndex(
+            q => q.id === id
+        );
+
+        if(index < 0) return;
+
+        questionIndex = index;
+
+        showAnswer = false;
+        feedback = '';
+
+        render();
+
+    }
+
+    /* Enable or disable Random */
+
+    window.toggleRandomV25 = function(){
+
+        randomEnabled = !randomEnabled;
+
+        db.randomEnabled = randomEnabled;
+
+        randomPool = [];
+        randomHistory = [];
+        historyPosition = -1;
+        lastFilterKey = '';
+
+        save();
+
+        if(randomEnabled){
+
+            navigateQuestion('next');
+
+        }else{
+
+            render();
+
+        }
+
+    };
+
+    /* Navigation behavior */
+
+    navigateQuestion = function(direction){
+
+        if(direction === 'random'){
+
+            toggleRandomV25();
+
+            return;
+
+        }
+
+        if(!randomEnabled){
+
+            previousNavigateV25(direction);
+
+            return;
+
+        }
+
+        const qs = questions();
+
+        if(!qs.length) return;
+
+        preparePool(qs);
+
+        /* Previous returns to actual history */
+
+        if(direction === 'previous'){
+
+            if(historyPosition > 0){
+
+                historyPosition--;
+
+                displayQuestion(
+                    randomHistory[historyPosition],
+                    qs
+                );
+
+            }
+
+            return;
+
+        }
+
+        if(direction !== 'next') return;
+
+        /* Revisit forward history after Previous */
+
+        if(
+            historyPosition <
+            randomHistory.length - 1
+        ){
+
+            historyPosition++;
+
+            displayQuestion(
+                randomHistory[historyPosition],
+                qs
+            );
+
+            return;
+
+        }
+
+        /* Begin a new round when pool is empty */
+
+        if(randomPool.length === 0){
+
+            const currentId =
+                qs[questionIndex]?.id;
+
+            randomPool = shuffle(
+                qs.map(q => q.id)
+            );
+
+            /* Avoid immediate repetition */
+
+            if(
+                randomPool.length > 1 &&
+                randomPool[0] === currentId
+            ){
+
+                randomPool.push(
+                    randomPool.shift()
+                );
+
+            }
+
+        }
+
+        const nextId = randomPool.shift();
+
+        randomHistory.push(nextId);
+
+        historyPosition =
+            randomHistory.length - 1;
+
+        displayQuestion(nextId, qs);
+
+    };
+
+    /* Update Random button appearance */
+
+    practice = function(){
+
+        const original = previousPracticeV25();
+
+        const container =
+            document.createElement('div');
+
+        container.innerHTML = original;
+
+        const randomButton =
+            Array.from(
+                container.querySelectorAll('button')
+            ).find(button =>
+                button.textContent.trim() === 'Random'
+            );
+
+        if(randomButton){
+
+            randomButton.removeAttribute('onclick');
+
+            randomButton.dataset.randomToggleV25 = 'true';
+
+            randomButton.textContent =
+                randomEnabled
+                    ? 'Random ON'
+                    : 'Random OFF';
+
+            randomButton.classList.toggle(
+                'primary',
+                randomEnabled
+            );
+
+            randomButton.setAttribute(
+                'aria-pressed',
+                String(randomEnabled)
+            );
+
+            randomButton.style.fontWeight =
+                randomEnabled ? '700' : '400';
+
+            randomButton.title =
+                randomEnabled
+                    ? 'Click to disable random mode'
+                    : 'Click to enable random mode';
+
+        }
+
+        return container.innerHTML;
+
+    };
+
+    /* Handle the new toggle button */
+
+    document.addEventListener(
+        'click',
+        function(event){
+
+            const button = event.target.closest(
+                '[data-random-toggle-v25]'
+            );
+
+            if(
+                !button ||
+                page !== 'Practice Questions'
+            ) return;
+
+            event.preventDefault();
+
+            event.stopImmediatePropagation();
+
+            toggleRandomV25();
+
+        },
+        true
+    );
+
+    /* Version information */
+
+    const previousSettingsV25 = settings;
+
+    settings = function(){
+
+        return previousSettingsV25() + `
+
+            <div class="card">
+
+                <h2>Version 2.5 — Random Mode</h2>
+
+                <p>Random can now be enabled
+                or disabled with one button.</p>
+
+                <p>Next question follows the
+                selected navigation mode.</p>
+
+                <p>Previous follows visited
+                question history in random mode.</p>
+
+                <p>Random preference is saved
+                in the browser.</p>
+
+            </div>
+
+        `;
+
+    };
+
+    db.contentVersion = '2.5';
+
+    save();
+
+    render();
+
+    console.log(
+        'IND510 Exam Hub V2.5 loaded.'
+    );
+
+})();
+</script>
    
   
 </body>
