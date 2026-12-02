@@ -20689,6 +20689,2437 @@ console.log(
 
 })();
 </script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.15
+   Daily Progress & Historical Study Analytics
+   ===================================================== */
+
+(function upgradeV215(){
+
+    const TIMEZONE = 'Europe/Oslo';
+
+    let selectedPeriod = 'today';
+    let selectedDate = '';
+
+
+    /* =================================================
+       1. DATE UTILITIES
+       ================================================= */
+
+    function dayKey(value = Date.now()){
+
+        const date = new Date(value);
+
+        if(!Number.isFinite(date.getTime())) return '';
+
+        const parts = new Intl.DateTimeFormat(
+            'en-GB',
+            {
+                timeZone:TIMEZONE,
+                year:'numeric',
+                month:'2-digit',
+                day:'2-digit'
+            }
+        ).formatToParts(date);
+
+        const get = type =>
+            parts.find(p => p.type === type)?.value;
+
+        return get('year') + '-' +
+            get('month') + '-' + get('day');
+
+    }
+
+    function shiftDay(key, amount){
+
+        const date = new Date(
+            key + 'T12:00:00Z'
+        );
+
+        date.setUTCDate(
+            date.getUTCDate() + amount
+        );
+
+        return date.toISOString().slice(0,10);
+
+    }
+
+    function niceDate(key){
+
+        if(!key) return 'Unknown date';
+
+        return new Date(
+            key + 'T12:00:00Z'
+        ).toLocaleDateString('en-GB',{
+
+            timeZone:TIMEZONE,
+            weekday:'short',
+            day:'numeric',
+            month:'short',
+            year:'numeric'
+
+        });
+
+    }
+
+    function percent(n,d){
+
+        return d
+            ? Math.round(100*n/d) + '%'
+            : '—';
+
+    }
+
+    const E = value => esc(String(value ?? ''));
+
+
+    /* =================================================
+       2. INITIALISE HISTORICAL DATA
+       ================================================= */
+
+    function ensureHistory(){
+
+        if(!Array.isArray(db.flashReviewHistory)){
+
+            db.flashReviewHistory = [];
+
+            /*
+               Recover the latest known review
+               for existing flashcards.
+
+               Older overwritten reviews
+               cannot be reconstructed.
+            */
+
+            Object.entries(db.reviews || {})
+                .forEach(([id,review])=>{
+
+                    if(!review.lastReview) return;
+
+                    db.flashReviewHistory.push({
+
+                        id,
+                        score:review.score,
+                        date:review.lastReview,
+                        recovered:true
+
+                    });
+
+                });
+
+        }
+
+        if(!Array.isArray(db.pomodoroHistory)){
+
+            db.pomodoroHistory = [];
+
+        }
+
+        if(!Array.isArray(db.topicHistory)){
+
+            db.topicHistory = [];
+
+        }
+
+    }
+
+    ensureHistory();
+
+
+    /* =================================================
+       3. RECORD EVERY FLASHCARD REVIEW
+       ================================================= */
+
+    let recordingReview = false;
+
+    function trackReview(action){
+
+        if(recordingReview){
+
+            return action();
+
+        }
+
+        ensureHistory();
+
+        const card = page === 'Flashcards'
+            ? cards()[cardIndex]
+            : null;
+
+        if(!card) return action();
+
+        const previous = db.reviews[card.id];
+
+        recordingReview = true;
+
+        try{
+
+            const result = action();
+
+            const review = db.reviews[card.id];
+
+            if(review && review !== previous){
+
+                db.flashReviewHistory.push({
+
+                    id:card.id,
+                    tid:card.tid,
+                    score:review.score,
+                    date:review.lastReview || Date.now(),
+                    recovered:false
+
+                });
+
+                save();
+
+            }
+
+            return result;
+
+        }finally{
+
+            recordingReview = false;
+
+        }
+
+    }
+
+    const previousRateV215 = rate;
+
+    rate = function(score){
+
+        return trackReview(
+            ()=>previousRateV215(score)
+        );
+
+    };
+
+    [
+        'understandFlashcardV27',
+        'repeatFlashcardV27'
+    ].forEach(name=>{
+
+        const original = window[name];
+
+        if(typeof original !== 'function') return;
+
+        window[name] = function(){
+
+            return trackReview(
+                ()=>original.apply(this,arguments)
+            );
+
+        };
+
+    });
+
+
+    /* =================================================
+       4. TRACK COMPLETED POMODOROS
+       ================================================= */
+
+    const previousTickV215 = tick;
+
+    tick = function(){
+
+        const before =
+            Number(db.completedPomodoros || 0);
+
+        previousTickV215();
+
+        const after =
+            Number(db.completedPomodoros || 0);
+
+        if(after > before){
+
+            ensureHistory();
+
+            for(let i=before;i<after;i++){
+
+                db.pomodoroHistory.push({
+
+                    date:Date.now()
+
+                });
+
+            }
+
+            save();
+
+        }
+
+    };
+
+
+    /* =================================================
+       5. TRACK LEARNING STATUS CHANGES
+       ================================================= */
+
+    let observedDB = db;
+
+    let previousLearned = {
+
+        ...(db.learned || {})
+
+    };
+
+    const previousSaveV215 = save;
+
+    save = function(){
+
+        ensureHistory();
+
+        if(observedDB !== db){
+
+            observedDB = db;
+
+            previousLearned = {
+
+                ...(db.learned || {})
+
+            };
+
+        }
+
+        const current = db.learned || {};
+
+        Object.entries(current).forEach(([id,status])=>{
+
+            if(previousLearned[id] !== status){
+
+                db.topicHistory.push({
+
+                    id,
+                    status,
+                    date:Date.now()
+
+                });
+
+            }
+
+        });
+
+        previousLearned = {...current};
+
+        return previousSaveV215();
+
+    };
+
+
+    /* =================================================
+       6. BUILD DAILY STATISTICS
+       ================================================= */
+
+    function emptyDay(date){
+
+        return {
+
+            date,
+
+            attempts:0,
+
+            answered:0,
+
+            correct:0,
+
+            incorrect:0,
+
+            unanswered:0,
+
+            unique:new Set(),
+
+            reviews:0,
+
+            understood:0,
+
+            repeat:0,
+
+            cards:new Set(),
+
+            exams:0,
+
+            examCorrect:0,
+
+            examTotal:0,
+
+            pomodoros:0,
+
+            topicsLearned:0,
+
+            recoveredReviews:0
+
+        };
+
+    }
+
+    function buildHistory(){
+
+        ensureHistory();
+
+        const result = new Map();
+
+        function getDay(date){
+
+            const key = dayKey(date);
+
+            if(!key) return null;
+
+            if(!result.has(key)){
+
+                result.set(key,emptyDay(key));
+
+            }
+
+            return result.get(key);
+
+        }
+
+
+        /* Existing recorded question attempts */
+
+        (db.answers || []).forEach(answer=>{
+
+            const d = getDay(answer.date);
+
+            if(!d) return;
+
+            d.attempts++;
+
+            const submitted = String(
+                answer.a ?? ''
+            ).trim() !== '';
+
+            if(!submitted){
+
+                d.unanswered++;
+
+                return;
+
+            }
+
+            d.answered++;
+
+            d.unique.add(answer.id);
+
+            if(answer.ok){
+
+                d.correct++;
+
+            }else{
+
+                d.incorrect++;
+
+            }
+
+        });
+
+
+        /* Flashcard reviews */
+
+        db.flashReviewHistory.forEach(review=>{
+
+            const d = getDay(review.date);
+
+            if(!d) return;
+
+            d.reviews++;
+
+            d.cards.add(review.id);
+
+            if(review.recovered){
+
+                d.recoveredReviews++;
+
+            }
+
+            if(Number(review.score)>=2){
+
+                d.understood++;
+
+            }else{
+
+                d.repeat++;
+
+            }
+
+        });
+
+
+        /* Completed mock examinations */
+
+        (db.exams || []).forEach(exam=>{
+
+            const d = getDay(exam.date);
+
+            if(!d) return;
+
+            d.exams++;
+
+            d.examCorrect +=
+                Number(exam.score) || 0;
+
+            d.examTotal +=
+                Number(exam.total) || 0;
+
+        });
+
+
+        /* Completed focus sessions */
+
+        db.pomodoroHistory.forEach(session=>{
+
+            const d = getDay(session.date);
+
+            if(d) d.pomodoros++;
+
+        });
+
+
+        /* Topic learning status changes */
+
+        db.topicHistory.forEach(topic=>{
+
+            const d = getDay(topic.date);
+
+            if(d &&
+                ['Understood','Mastered'].includes(topic.status)){
+
+                d.topicsLearned++;
+
+            }
+
+        });
+
+        return [...result.values()].sort(
+
+            (a,b)=>a.date.localeCompare(b.date)
+
+        );
+
+    }
+
+
+    /* =================================================
+       7. DATE RANGE SELECTION
+       ================================================= */
+
+    function inPeriod(key){
+
+        const today = dayKey();
+
+        if(selectedPeriod==='today'){
+
+            return key===today;
+
+        }
+
+        if(selectedPeriod==='yesterday'){
+
+            return key===shiftDay(today,-1);
+
+        }
+
+        if(selectedPeriod==='7days'){
+
+            return key>=shiftDay(today,-6) &&
+                key<=today;
+
+        }
+
+        if(selectedPeriod==='30days'){
+
+            return key>=shiftDay(today,-29) &&
+                key<=today;
+
+        }
+
+        if(selectedPeriod==='custom'){
+
+            return key===selectedDate;
+
+        }
+
+        return true;
+
+    }
+
+    function aggregate(days){
+
+        const total = emptyDay('');
+
+        const fields = [
+
+            'attempts',
+            'answered',
+            'correct',
+            'incorrect',
+            'unanswered',
+            'reviews',
+            'understood',
+            'repeat',
+            'exams',
+            'examCorrect',
+            'examTotal',
+            'pomodoros',
+            'topicsLearned',
+            'recoveredReviews'
+
+        ];
+
+        days.forEach(d=>{
+
+            fields.forEach(key=>{
+
+                total[key]+=d[key];
+
+            });
+
+            d.unique.forEach(id=>
+                total.unique.add(id)
+            );
+
+            d.cards.forEach(id=>
+                total.cards.add(id)
+            );
+
+        });
+
+        return total;
+
+    }
+
+
+    /* =================================================
+       8. STUDY STREAK
+       ================================================= */
+
+    function streaks(history){
+
+        const dates = history.map(d=>d.date);
+
+        const active = new Set(dates);
+
+        const today = dayKey();
+
+        let cursor = active.has(today)
+
+            ? today
+
+            : shiftDay(today,-1);
+
+        let current = 0;
+
+        while(active.has(cursor)){
+
+            current++;
+
+            cursor=shiftDay(cursor,-1);
+
+        }
+
+        let longest=0;
+        let run=0;
+        let previous='';
+
+        dates.forEach(date=>{
+
+            run = previous &&
+                shiftDay(previous,1)===date
+
+                ? run+1
+
+                : 1;
+
+            longest=Math.max(longest,run);
+
+            previous=date;
+
+        });
+
+        return {current,longest};
+
+    }
+
+
+    /* =================================================
+       9. CHAPTER PERFORMANCE
+       ================================================= */
+
+    function chapterPerformance(){
+
+        const result=new Map();
+
+        (db.answers || []).forEach(answer=>{
+
+            if(!inPeriod(dayKey(answer.date))) return;
+
+            if(!String(answer.a ?? '').trim()) return;
+
+            const topic=topics[answer.tid];
+
+            const question=bank.find(
+                q=>q.id===answer.id
+            );
+
+            const ch=Number(
+                topic?.ch || question?.ch
+            );
+
+            if(!Number.isFinite(ch)) return;
+
+            if(!result.has(ch)){
+
+                result.set(ch,{
+
+                    ch,
+                    correct:0,
+                    wrong:0,
+                    unique:new Set()
+
+                });
+
+            }
+
+            const row=result.get(ch);
+
+            row.unique.add(answer.id);
+
+            if(answer.ok){
+
+                row.correct++;
+
+            }else{
+
+                row.wrong++;
+
+            }
+
+        });
+
+        return [...result.values()].sort(
+
+            (a,b)=>a.ch-b.ch
+
+        );
+
+    }
+
+
+    /* =================================================
+       10. DASHBOARD STYLING
+       ================================================= */
+
+    const style=document.createElement('style');
+
+    style.textContent=`
+
+        .v215-grid{
+
+            display:grid;
+            grid-template-columns:repeat(4,minmax(0,1fr));
+            gap:12px;
+            margin:16px 0;
+
+        }
+
+        .v215-stat{
+
+            padding:17px;
+            border:1px solid var(--border,#ddd);
+            background:var(--card);
+            border-radius:12px;
+            min-width:0;
+
+        }
+
+        .v215-value{
+
+            font-size:28px;
+            font-weight:800;
+            margin-top:6px;
+            overflow-wrap:anywhere;
+
+        }
+
+        .v215-label{
+
+            font-size:13px;
+            color:var(--muted,#777);
+
+        }
+
+        .v215-controls{
+
+            display:flex;
+            flex-wrap:wrap;
+            gap:8px;
+            margin:15px 0;
+
+        }
+
+        .v215-controls button.active{
+
+            background:#7953ce;
+            border-color:#7953ce;
+            color:white;
+
+        }
+
+        .v215-history{
+
+            overflow-x:auto;
+            max-height:480px;
+            overflow-y:auto;
+
+        }
+
+        .v215-history table{
+
+            width:100%;
+            border-collapse:collapse;
+
+        }
+
+        .v215-history th{
+
+            position:sticky;
+            top:0;
+            background:var(--card);
+            z-index:1;
+
+        }
+
+        .v215-history th,
+        .v215-history td{
+
+            padding:11px;
+            text-align:left;
+            white-space:nowrap;
+            border-bottom:1px solid var(--border,#ddd);
+
+        }
+
+        .v215-history tr[data-date]:hover{
+
+            background:var(--bg);
+            cursor:pointer;
+
+        }
+
+        .v215-history button{
+
+            padding:6px 10px;
+
+        }
+
+        .v215-correct{
+
+            color:#218653;
+
+        }
+
+        .v215-wrong{
+
+            color:#d74d62;
+
+        }
+
+        .v215-progressbar{
+
+            height:13px;
+            background:var(--border,#ddd);
+            border-radius:20px;
+            display:flex;
+            overflow:hidden;
+            margin:12px 0;
+
+        }
+
+        .v215-chart{
+
+            width:100%;
+            overflow-x:auto;
+            padding:12px 0;
+
+        }
+
+        .v215-chart svg{
+
+            width:100%;
+            min-width:550px;
+            height:auto;
+
+        }
+
+        .v215-chapter-row{
+
+            padding:13px 0;
+            border-bottom:1px solid var(--border,#ddd);
+
+        }
+
+        .v215-summary{
+
+            font-size:13px;
+            line-height:1.6;
+            color:var(--muted,#777);
+
+        }
+
+        .v215-date{
+
+            max-width:180px;
+
+        }
+
+        @media(max-width:800px){
+
+            .v215-grid{
+
+                grid-template-columns:
+                    repeat(2,minmax(0,1fr));
+
+            }
+
+            .v215-value{
+
+                font-size:23px;
+
+            }
+
+            .v215-stat{
+
+                padding:12px;
+
+            }
+
+        }
+
+    `;
+
+    document.head.appendChild(style);
+
+
+    /* =================================================
+       11. STATISTIC CARD
+       ================================================= */
+
+    function stat(label,value,color=''){
+
+        return `
+
+            <div class="v215-stat">
+
+                <div class="v215-label">
+
+                    ${E(label)}
+
+                </div>
+
+                <div class="v215-value"
+
+                    style="${color?'color:'+color:''}">
+
+                    ${E(value)}
+
+                </div>
+
+            </div>
+
+        `;
+
+    }
+
+    function accuracyBar(correct,wrong){
+
+        const total=correct+wrong;
+
+        const right=total
+            ? correct/total*100
+            : 0;
+
+        const bad=total
+            ? wrong/total*100
+            : 0;
+
+        return `
+
+            <div class="v215-progressbar">
+
+                <div style="
+                    background:#218653;
+                    width:${right}%;
+                "></div>
+
+                <div style="
+                    background:#d74d62;
+                    width:${bad}%;
+                "></div>
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       12. DAILY CHARTS
+       ================================================= */
+
+    function dailyCharts(history){
+
+        const today=dayKey();
+
+        const lookup=new Map(
+
+            history.map(d=>[d.date,d])
+
+        );
+
+        const days=Array.from(
+
+            {length:14},
+
+            (_,i)=>{
+
+                const key=shiftDay(today,i-13);
+
+                return lookup.get(key) ||
+                    emptyDay(key);
+
+            }
+
+        );
+
+        const max=Math.max(
+
+            10,
+
+            ...days.map(d=>d.answered)
+
+        );
+
+        const scaleMax=Math.ceil(max/10)*10;
+
+        const w=760,h=250;
+
+        const left=45,bottom=205,top=20;
+
+        const step=(w-left-15)/days.length;
+
+        const Y=value=>
+            bottom-value/scaleMax*(bottom-top);
+
+        let bars='';
+
+        for(let i=0;i<=4;i++){
+
+            const v=scaleMax*i/4;
+
+            bars+=`
+
+                <line x1="${left}" x2="${w-15}"
+                    y1="${Y(v)}" y2="${Y(v)}"
+                    stroke="currentColor"
+                    opacity=".10"/>
+
+                <text x="${left-8}"
+                    y="${Y(v)+4}"
+                    text-anchor="end"
+                    font-size="10"
+                    fill="currentColor">
+
+                    ${Math.round(v)}
+
+                </text>
+
+            `;
+
+        }
+
+        days.forEach((d,i)=>{
+
+            const x=left+i*step+9;
+
+            const bw=Math.max(8,step-17);
+
+            const hc=bottom-Y(d.correct);
+
+            const hw=bottom-Y(d.incorrect);
+
+            bars+=`
+
+                <g>
+
+                    <title>
+
+                        ${E(niceDate(d.date))}
+
+                        Correct: ${d.correct}
+
+                        Incorrect: ${d.incorrect}
+
+                        Accuracy:
+                        ${percent(d.correct,d.answered)}
+
+                    </title>
+
+                    <rect
+
+                        x="${x}"
+
+                        y="${bottom-hc}"
+
+                        width="${bw}"
+
+                        height="${hc}"
+
+                        fill="#218653"
+
+                        rx="2"
+
+                    />
+
+                    <rect
+
+                        x="${x}"
+
+                        y="${bottom-hc-hw}"
+
+                        width="${bw}"
+
+                        height="${hw}"
+
+                        fill="#d74d62"
+
+                        rx="2"
+
+                    />
+
+                    <text
+
+                        x="${x+bw/2}"
+
+                        y="${bottom+17}"
+
+                        font-size="10"
+
+                        text-anchor="middle"
+
+                        fill="currentColor"
+
+                    >
+
+                        ${d.date.slice(8)}
+
+                    </text>
+
+                </g>
+
+            `;
+
+        });
+
+
+        /* Accuracy trend: no invented scores
+           for days without recorded answers */
+
+        let trend='';
+
+        const AY=p=>
+            bottom-p/100*(bottom-top);
+
+        for(let i=0;i<=4;i++){
+
+            const v=i*25;
+
+            trend+=`
+
+                <line x1="${left}" x2="${w-15}"
+
+                    y1="${AY(v)}" y2="${AY(v)}"
+
+                    stroke="currentColor" opacity=".10"/>
+
+                <text x="${left-8}" y="${AY(v)+4}"
+
+                    text-anchor="end"
+
+                    font-size="10" fill="currentColor">
+
+                    ${v}%
+
+                </text>
+
+            `;
+
+        }
+
+        let previous=null;
+
+        days.forEach((d,i)=>{
+
+            const x=left+(i+.5)*step;
+
+            trend+=`
+
+                <text x="${x}" y="${bottom+17}"
+
+                    font-size="10" text-anchor="middle"
+
+                    fill="currentColor">
+
+                    ${d.date.slice(8)}
+
+                </text>
+
+            `;
+
+            if(!d.answered){
+
+                previous=null;
+
+                return;
+
+            }
+
+            const accuracy=100*d.correct/d.answered;
+
+            const y=AY(accuracy);
+
+            if(previous){
+
+                trend+=`
+
+                    <line
+
+                        x1="${previous.x}"
+
+                        y1="${previous.y}"
+
+                        x2="${x}"
+
+                        y2="${y}"
+
+                        stroke="#7953ce"
+
+                        stroke-width="2.5"
+
+                    />
+
+                `;
+
+            }
+
+            trend+=`
+
+                <circle
+
+                    cx="${x}"
+
+                    cy="${y}"
+
+                    r="4"
+
+                    fill="#7953ce"
+
+                >
+
+                    <title>
+
+                        ${E(niceDate(d.date))}:
+
+                        ${Math.round(accuracy)}%
+
+                    </title>
+
+                </circle>
+
+            `;
+
+            previous={x,y};
+
+        });
+
+        return `
+
+            <div class="card">
+
+                <h2>Daily question activity</h2>
+
+                <p class="v215-summary">
+
+                    Last 14 calendar days
+
+                </p>
+
+                <div class="v215-chart">
+
+                    <svg viewBox="0 0 ${w} ${h}"
+
+                        role="img"
+
+                        aria-label="Daily correct and incorrect answers">
+
+                        ${bars}
+
+                    </svg>
+
+                </div>
+
+                <p>
+
+                    <span class="v215-correct">
+
+                        ● Correct
+
+                    </span>
+
+                    &nbsp;&nbsp;
+
+                    <span class="v215-wrong">
+
+                        ● Incorrect
+
+                    </span>
+
+                </p>
+
+            </div>
+
+            <div class="card">
+
+                <h2>Daily accuracy trend</h2>
+
+                <div class="v215-chart">
+
+                    <svg viewBox="0 0 ${w} ${h}"
+
+                        role="img"
+
+                        aria-label="Daily accuracy percentage">
+
+                        ${trend}
+
+                    </svg>
+
+                </div>
+
+                <p class="v215-summary">
+
+                    Accuracy is calculated separately
+
+                    for each day. Days without answers
+
+                    have no accuracy score.
+
+                </p>
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       13. HISTORICAL DAILY TABLE
+       ================================================= */
+
+    function historyTable(history){
+
+        if(!history.length){
+
+            return '<div class="card">No study activity recorded yet.</div>';
+
+        }
+
+        const total=aggregate(history);
+
+        return `
+
+            <div class="card">
+
+                <h2>Study history</h2>
+
+                <p>
+
+                    Select a date to inspect its
+
+                    detailed study statistics.
+
+                </p>
+
+                <div class="v215-history">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Date</th>
+                                <th>Answered</th>
+                                <th>Correct</th>
+                                <th>Incorrect</th>
+                                <th>Accuracy</th>
+                                <th>Cards</th>
+                                <th>Understood</th>
+                                <th>Repeat</th>
+                                <th>Exams</th>
+                                <th>Focus sessions</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            ${[...history].reverse().map(d=>`
+
+                                <tr data-date="${E(d.date)}">
+
+                                    <td>
+
+                                        <button
+
+                                            onclick="selectStudyDayV215('${E(d.date)}')">
+
+                                            ${E(niceDate(d.date))}
+
+                                        </button>
+
+                                    </td>
+
+                                    <td>${d.answered}</td>
+
+                                    <td class="v215-correct">
+
+                                        ${d.correct}
+
+                                    </td>
+
+                                    <td class="v215-wrong">
+
+                                        ${d.incorrect}
+
+                                    </td>
+
+                                    <td>
+
+                                        ${percent(d.correct,d.answered)}
+
+                                    </td>
+
+                                    <td>${d.reviews}</td>
+
+                                    <td>${d.understood}</td>
+
+                                    <td>${d.repeat}</td>
+
+                                    <td>${d.exams}</td>
+
+                                    <td>${d.pomodoros}</td>
+
+                                </tr>
+
+                            `).join('')}
+
+                        </tbody>
+
+                        <tfoot>
+
+                            <tr style="font-weight:800">
+
+                                <td>ALL TIME TOTAL</td>
+
+                                <td>${total.answered}</td>
+
+                                <td class="v215-correct">
+
+                                    ${total.correct}
+
+                                </td>
+
+                                <td class="v215-wrong">
+
+                                    ${total.incorrect}
+
+                                </td>
+
+                                <td>
+
+                                    ${percent(total.correct,total.answered)}
+
+                                </td>
+
+                                <td>${total.reviews}</td>
+
+                                <td>${total.understood}</td>
+
+                                <td>${total.repeat}</td>
+
+                                <td>${total.exams}</td>
+
+                                <td>${total.pomodoros}</td>
+
+                            </tr>
+
+                        </tfoot>
+
+                    </table>
+
+                </div>
+
+                <p class="v215-summary">
+
+                    All-time accuracy uses the total
+
+                    correct answers divided by total
+
+                    answered questions, rather than
+
+                    an average of daily percentages.
+
+                </p>
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       14. DAILY CHAPTER BREAKDOWN
+       ================================================= */
+
+    function chapterHTML(){
+
+        const rows=chapterPerformance();
+
+        if(!rows.length){
+
+            return `
+
+                <div class="card">
+
+                    <h2>Chapter performance</h2>
+
+                    <p>No answers recorded for this period.</p>
+
+                </div>
+
+            `;
+
+        }
+
+        const qualified=rows.filter(
+
+            r=>r.correct+r.wrong>=5
+
+        );
+
+        const ranked=[...qualified].sort(
+
+            (a,b)=>
+
+                b.correct/(b.correct+b.wrong) -
+
+                a.correct/(a.correct+a.wrong)
+
+        );
+
+        return `
+
+            <div class="card">
+
+                <h2>Chapter performance</h2>
+
+                ${rows.map(row=>`
+
+                    <div class="v215-chapter-row">
+
+                        <div class="line">
+
+                            <strong>
+
+                                Chapter ${row.ch}
+
+                            </strong>
+
+                            <strong>
+
+                                ${percent(
+
+                                    row.correct,
+
+                                    row.correct+row.wrong
+
+                                )}
+
+                            </strong>
+
+                        </div>
+
+                        ${accuracyBar(
+
+                            row.correct,row.wrong
+
+                        )}
+
+                        <small>
+
+                            ${row.correct+row.wrong}
+
+                            attempts ·
+
+                            ${row.unique.size} unique questions ·
+
+                            ${row.correct} correct ·
+
+                            ${row.wrong} incorrect
+
+                        </small>
+
+                    </div>
+
+                `).join('')}
+
+                ${ranked.length>=2?`
+
+                    <p>
+
+                        <strong>Strongest chapter:</strong>
+
+                        Chapter ${ranked[0].ch}
+
+                        (${percent(
+
+                            ranked[0].correct,
+
+                            ranked[0].correct+ranked[0].wrong
+
+                        )})
+
+                    </p>
+
+                    <p>
+
+                        <strong>Chapter to prioritise:</strong>
+
+                        Chapter ${ranked[ranked.length-1].ch}
+
+                        (${percent(
+
+                            ranked[ranked.length-1].correct,
+
+                            ranked[ranked.length-1].correct+
+
+                            ranked[ranked.length-1].wrong
+
+                        )})
+
+                    </p>
+
+                `:''}
+
+                <small>
+
+                    Strongest and weakest chapter
+
+                    comparisons require at least
+
+                    five answers in each compared chapter.
+
+                </small>
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       15. INDIVIDUAL ANSWER HISTORY
+       ================================================= */
+
+    function answerHistoryHTML(){
+
+        const answers=(db.answers || [])
+
+            .filter(a=>inPeriod(dayKey(a.date)))
+
+            .slice()
+
+            .reverse();
+
+        return `
+
+            <div class="card">
+
+                <h2>Answer history</h2>
+
+                <p>
+
+                    Review questions attempted during
+
+                    the selected period.
+
+                </p>
+
+                <details>
+
+                    <summary>
+
+                        Show ${answers.length}
+
+                        recorded question results
+
+                    </summary>
+
+                    ${answers.map(a=>`
+
+                        <div class="v215-chapter-row">
+
+                            <small>
+
+                                ${E(niceDate(dayKey(a.date)))}
+
+                                · Chapter ${E(topics[a.tid]?.ch || '—')}
+
+                            </small>
+
+                            <p>
+
+                                <strong>${E(a.q)}</strong>
+
+                            </p>
+
+                            <p class="${a.ok
+
+                                ?'v215-correct'
+
+                                :'v215-wrong'}">
+
+                                ${!String(a.a ?? '').trim()
+
+                                    ?'Unanswered'
+
+                                    :a.ok?'✓ Correct':'✕ Incorrect'}
+
+                            </p>
+
+                            <p>
+
+                                Your answer:
+
+                                ${E(a.a || '—')}
+
+                            </p>
+
+                            <p>
+
+                                Correct answer:
+
+                                ${E(a.correct)}
+
+                            </p>
+
+                            <details>
+
+                                <summary>Explanation</summary>
+
+                                <p>${E(a.ex || '')}</p>
+
+                            </details>
+
+                        </div>
+
+                    `).join('')}
+
+                </details>
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       16. FLASHCARD AND EXAM HISTORY
+       ================================================= */
+
+    function additionalHistoryHTML(){
+
+        const reviews=db.flashReviewHistory
+
+            .filter(r=>inPeriod(dayKey(r.date)))
+
+            .slice()
+
+            .reverse();
+
+        const exams=(db.exams || [])
+
+            .filter(e=>inPeriod(dayKey(e.date)))
+
+            .slice()
+
+            .reverse();
+
+        const cardMap=new Map(
+
+            allCards.map(c=>[String(c.id),c])
+
+        );
+
+        return `
+
+            <div class="card">
+
+                <h2>Flashcard history</h2>
+
+                <details>
+
+                    <summary>
+
+                        Show ${reviews.length}
+
+                        recorded flashcard reviews
+
+                    </summary>
+
+                    ${reviews.map(r=>{
+
+                        const card=cardMap.get(
+
+                            String(r.id)
+
+                        );
+
+                        const labels=[
+
+                            'Again / Don’t understand',
+
+                            'Hard',
+
+                            'Good',
+
+                            'Easy / Understand'
+
+                        ];
+
+                        return `
+
+                            <div class="v215-chapter-row">
+
+                                <small>
+
+                                    ${E(niceDate(dayKey(r.date)))}
+
+                                </small>
+
+                                <p>
+
+                                    ${E(card?.q || r.id)}
+
+                                </p>
+
+                                <strong class="${r.score>=2
+
+                                    ?'v215-correct'
+
+                                    :'v215-wrong'}">
+
+                                    ${E(labels[r.score] || 'Reviewed')}
+
+                                </strong>
+
+                                ${r.recovered?`
+
+                                    <small>
+
+                                        · Recovered latest review
+
+                                    </small>
+
+                                `:''}
+
+                            </div>
+
+                        `;
+
+                    }).join('')}
+
+                </details>
+
+            </div>
+
+            <div class="card">
+
+                <h2>Exam results for selected period</h2>
+
+                ${exams.length?exams.map(e=>`
+
+                    <div class="v215-chapter-row">
+
+                        <div class="line">
+
+                            <strong>
+
+                                ${E(niceDate(dayKey(e.date)))}
+
+                            </strong>
+
+                            <strong>
+
+                                ${e.score}/${e.total}
+
+                            </strong>
+
+                        </div>
+
+                        ${accuracyBar(
+
+                            Number(e.score),
+
+                            Math.max(0,e.total-e.score)
+
+                        )}
+
+                        <p>
+
+                            Exam score:
+
+                            ${percent(e.score,e.total)}
+
+                        </p>
+
+                    </div>
+
+                `).join(''):'<p>No completed exams in this period.</p>'}
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       17. MAIN DAILY ANALYTICS PANEL
+       ================================================= */
+
+    function analyticsHTML(){
+
+        ensureHistory();
+
+        const history=buildHistory();
+
+        const periodDays=history.filter(
+
+            d=>inPeriod(d.date)
+
+        );
+
+        const total=aggregate(periodDays);
+
+        const all=aggregate(history);
+
+        const streak=streaks(history);
+
+        const labels={
+
+            today:'Today',
+
+            yesterday:'Yesterday',
+
+            '7days':'Last 7 days',
+
+            '30days':'Last 30 days',
+
+            all:'All time'
+
+        };
+
+        const periodTitle=selectedPeriod==='custom'
+
+            ? niceDate(selectedDate)
+
+            : labels[selectedPeriod];
+
+        return `
+
+            <div id="v215-analytics">
+
+                <div class="card">
+
+                    <h2>Study Analytics</h2>
+
+                    <p>
+
+                        Daily performance, historical
+
+                        activity and cumulative progress.
+
+                    </p>
+
+                    <div class="v215-controls">
+
+                        ${Object.entries(labels).map(([key,label])=>`
+
+                            <button
+
+                                class="${selectedPeriod===key
+
+                                    ?'active'
+
+                                    :''}"
+
+                                onclick="setStudyPeriodV215('${key}')">
+
+                                ${E(label)}
+
+                            </button>
+
+                        `).join('')}
+
+                        <input
+
+                            type="date"
+
+                            class="v215-date"
+
+                            max="${dayKey()}"
+
+                            value="${E(selectedDate || dayKey())}"
+
+                            aria-label="Select historical date"
+
+                            onchange="selectStudyDayV215(this.value)"
+
+                        >
+
+                    </div>
+
+                    <h3>
+
+                        ${E(periodTitle)}
+
+                    </h3>
+
+                    <small>
+
+                        Calendar days use Europe/Oslo time.
+
+                    </small>
+
+                </div>
+
+                <div class="v215-grid">
+
+                    ${stat('Questions answered',total.answered)}
+
+                    ${stat('Accuracy',
+
+                        percent(total.correct,total.answered),
+
+                        '#7953ce')}
+
+                    ${stat('Correct answers',
+
+                        total.correct,'#218653')}
+
+                    ${stat('Incorrect answers',
+
+                        total.incorrect,'#d74d62')}
+
+                    ${stat('Unique questions',
+
+                        total.unique.size)}
+
+                    ${stat('Unanswered exam items',
+
+                        total.unanswered)}
+
+                    ${stat('Flashcard reviews',
+
+                        total.reviews)}
+
+                    ${stat('Unique flashcards',
+
+                        total.cards.size)}
+
+                    ${stat('Understood reviews',
+
+                        total.understood,'#218653')}
+
+                    ${stat('Repeat / hard reviews',
+
+                        total.repeat,'#d74d62')}
+
+                    ${stat('Flashcard understanding',
+
+                        percent(total.understood,total.reviews))}
+
+                    ${stat('Completed mock exams',
+
+                        total.exams)}
+
+                    ${stat('Mock exam accuracy',
+
+                        percent(total.examCorrect,total.examTotal))}
+
+                    ${stat('Topic learning updates',
+
+                        total.topicsLearned)}
+
+                    ${stat('Completed focus sessions',
+
+                        total.pomodoros)}
+
+                    ${stat('Active study days',
+
+                        periodDays.length)}
+
+                </div>
+
+                <div class="card">
+
+                    <h3>Question performance</h3>
+
+                    ${accuracyBar(total.correct,total.incorrect)}
+
+                    <div class="line">
+
+                        <span class="v215-correct">
+
+                            ${total.correct} correct
+
+                        </span>
+
+                        <span class="v215-wrong">
+
+                            ${total.incorrect} incorrect
+
+                        </span>
+
+                    </div>
+
+                    <p class="v215-summary">
+
+                        Accuracy = Correct answers /
+
+                        Questions answered × 100.
+
+                        Blank mock-exam responses are
+
+                        reported separately here.
+
+                        They still count against the
+
+                        mock-exam score.
+
+                    </p>
+
+                </div>
+
+                <div class="card">
+
+                    <h2>All-time overview</h2>
+
+                    <div class="v215-grid">
+
+                        ${stat('Total answers',all.answered)}
+
+                        ${stat('Overall accuracy',
+
+                            percent(all.correct,all.answered))}
+
+                        ${stat('Active days',history.length)}
+
+                        ${stat('Current study streak',
+
+                            streak.current+' days')}
+
+                        ${stat('Longest streak',
+
+                            streak.longest+' days')}
+
+                        ${stat('Total flashcard reviews',
+
+                            all.reviews)}
+
+                        ${stat('Total mock exams',all.exams)}
+
+                        ${stat('Total focus sessions',
+
+                            all.pomodoros)}
+
+                    </div>
+
+                </div>
+
+                ${chapterHTML()}
+
+                ${dailyCharts(history)}
+
+                ${historyTable(history)}
+
+                ${answerHistoryHTML()}
+
+                ${additionalHistoryHTML()}
+
+                <div class="card">
+
+                    <h3>Historical data information</h3>
+
+                    <p class="v215-summary">
+
+                        Previous question and exam records
+
+                        are reconstructed using their
+
+                        existing timestamps.
+
+                        Historical flashcard reviews before
+
+                        V2.15 may be incomplete because
+
+                        the previous system retained only
+
+                        the most recent review per card.
+
+                    </p>
+
+                    <p class="v215-summary">
+
+                        Focus sessions and topic status
+
+                        history are recorded from V2.15.
+
+                        Review counts represent study
+
+                        activity, not permanent mastery.
+
+                    </p>
+
+                    <p class="v215-summary">
+
+                        Data is stored locally and included
+
+                        in Export Progress. No external
+
+                        analytics service is used.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       18. PERIOD CONTROLS
+       ================================================= */
+
+    function refreshAnalytics(){
+
+        const panel=document.getElementById(
+
+            'v215-analytics'
+
+        );
+
+        if(panel){
+
+            panel.outerHTML=analyticsHTML();
+
+        }else{
+
+            render();
+
+        }
+
+    }
+
+    window.setStudyPeriodV215=function(period){
+
+        if(![
+
+            'today',
+
+            'yesterday',
+
+            '7days',
+
+            '30days',
+
+            'all'
+
+        ].includes(period)) return;
+
+        selectedPeriod=period;
+
+        refreshAnalytics();
+
+    };
+
+    window.selectStudyDayV215=function(date){
+
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){
+
+            return;
+
+        }
+
+        if(date>dayKey()) return;
+
+        selectedDate=date;
+
+        selectedPeriod='custom';
+
+        refreshAnalytics();
+
+        document.getElementById(
+
+            'v215-analytics'
+
+        )?.scrollIntoView({
+
+            behavior:'smooth',
+
+            block:'start'
+
+        });
+
+    };
+
+
+    /* =================================================
+       19. EXTEND EXISTING MY PROGRESS PAGE
+
+       Keep existing readiness, content completion,
+       chapter progress and exam history unchanged.
+       ================================================= */
+
+    const previousProgressV215=progress;
+
+    progress=function(){
+
+        const original=previousProgressV215();
+
+        const container=document.createElement('div');
+
+        container.innerHTML=original;
+
+        const heading=container.querySelector('h1');
+
+        if(heading){
+
+            heading.insertAdjacentHTML(
+
+                'afterend',
+
+                analyticsHTML()
+
+            );
+
+            return container.innerHTML;
+
+        }
+
+        return original+analyticsHTML();
+
+    };
+
+
+    /* =================================================
+       20. SETTINGS INFORMATION
+       ================================================= */
+
+    const previousSettingsV215=settings;
+
+    settings=function(){
+
+        return previousSettingsV215()+`
+
+            <div class="card">
+
+                <h2>
+
+                    Version 2.15 — Daily Progress
+
+                </h2>
+
+                <p>✓ Daily question statistics</p>
+
+                <p>✓ Daily and cumulative accuracy</p>
+
+                <p>✓ Historical date selection</p>
+
+                <p>✓ Daily chapter performance</p>
+
+                <p>✓ Permanent flashcard review history</p>
+
+                <p>✓ Understand / repeat statistics</p>
+
+                <p>✓ Mock exam history</p>
+
+                <p>✓ Study streaks</p>
+
+                <p>✓ Completed focus session tracking</p>
+
+                <p>✓ Historical answer review</p>
+
+                <p>✓ Existing progress retained</p>
+
+                <p>✓ Export Progress compatibility</p>
+
+                <p>
+
+                    Earlier recorded question and exam
+
+                    results are included automatically.
+
+                    Full flashcard, focus session and
+
+                    topic histories are recorded from
+
+                    this version onward.
+
+                </p>
+
+            </div>
+
+        `;
+
+    };
+
+    db.contentVersion='2.15';
+
+    save();
+
+    render();
+
+    console.log(
+
+        'IND510 Exam Hub V2.15 loaded.'
+
+    );
+
+})();
+</script>
    
   
 </body>
