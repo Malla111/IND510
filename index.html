@@ -5881,6 +5881,3371 @@ console.log('IND510 Exam Hub V2.3 loaded.');
 
 })();
 </script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.8
+   Detailed Step-by-Step Calculation Solutions
+   ===================================================== */
+
+(function upgradeV28(){
+
+    /* ---------- STYLING ---------- */
+
+    const style = document.createElement('style');
+
+    style.textContent = `
+        .v28-solution {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            margin-top: 20px;
+            padding: 20px;
+            background: var(--card);
+        }
+
+        .v28-solution h2 {
+            color: var(--accent);
+            margin-top: 0;
+        }
+
+        .v28-step {
+            border-left: 3px solid var(--accent);
+            padding: 8px 16px;
+            margin: 20px 0;
+        }
+
+        .v28-step h3 {
+            margin-top: 0;
+        }
+
+        .v28-component {
+            border-bottom: 1px solid var(--border);
+            padding: 12px 0;
+        }
+
+        .v28-norwegian {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .v28-formula {
+            background: var(--bg);
+            padding: 16px;
+            border-radius: 9px;
+            font-family: Georgia, serif;
+            font-size: 19px;
+            line-height: 1.7;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+            margin: 10px 0;
+        }
+
+        .v28-final {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .v28-final-number {
+            font-size: 32px;
+            font-weight: 800;
+            color: #218653;
+            overflow-wrap: anywhere;
+        }
+
+        .v28-warning {
+            background: var(--bg);
+            border-left: 4px solid #d5a12b;
+            padding: 14px;
+            border-radius: 8px;
+        }
+
+        .v28-calculation-table {
+            overflow-x: auto;
+        }
+
+        .v28-calculation-table td,
+        .v28-calculation-table th {
+            white-space: nowrap;
+        }
+
+        .v28-solution details {
+            margin-top: 12px;
+        }
+
+        @media(max-width:600px){
+            .v28-solution {
+                padding: 12px;
+            }
+
+            .v28-step {
+                padding-left: 10px;
+            }
+
+            .v28-formula {
+                font-size: 16px;
+            }
+        }
+    `;
+
+    document.head.appendChild(style);
+
+
+    /* =================================================
+       PART 1 — COMPONENT DEFINITIONS
+       ================================================= */
+
+    const components = {
+
+        'BCWS': [
+            'Budgeted Cost of Work Scheduled',
+            'The budgeted value of work scheduled by the status date.',
+            'Budsjettverdien av arbeidet som skulle vært utført.'
+        ],
+
+        'BCWP': [
+            'Budgeted Cost of Work Performed',
+            'The budgeted value of the work actually performed.',
+            'Budsjettverdien av arbeidet som faktisk er utført.'
+        ],
+
+        'ACWP': [
+            'Actual Cost of Work Performed',
+            'The actual expenditure incurred for the work performed.',
+            'Hva det utførte arbeidet faktisk har kostet.'
+        ],
+
+        'BAC': [
+            'Budget at Completion',
+            'The total original budget for the project.',
+            'Prosjektets opprinnelige totalbudsjett.'
+        ],
+
+        'CPI': [
+            'Cost Performance Index',
+            'A ratio measuring cost efficiency.',
+            'Hvor mye budsjettert verdi prosjektet får per krone brukt.'
+        ],
+
+        'SPI': [
+            'Schedule Performance Index',
+            'A ratio comparing performed and scheduled budget value.',
+            'Hvor mye arbeid som er utført sammenlignet med planlagt arbeid.'
+        ],
+
+        'EAC': [
+            'Estimate at Completion',
+            'The forecast total cost of the project at completion.',
+            'Forventet total sluttkostnad.'
+        ],
+
+        'VAC': [
+            'Variance at Completion',
+            'The difference between BAC and forecast final cost.',
+            'Forventet avvik fra opprinnelig totalbudsjett.'
+        ],
+
+        'TC': [
+            'Target Cost',
+            'The agreed target cost of performing the contract.',
+            'Avtalt målkostnad for arbeidet.'
+        ],
+
+        'TF': [
+            'Target Fee',
+            'The agreed fee or profit at the target cost.',
+            'Avtalt honorar eller fortjeneste ved målkostnaden.'
+        ],
+
+        'AC': [
+            'Actual Cost',
+            'The actual cost incurred in performing the contract.',
+            'Faktiske kostnader ved gjennomføring av kontrakten.'
+        ],
+
+        'TP': [
+            'Target Price',
+            'The sum of target cost and target fee.',
+            'Målkostnad pluss målhonorar.'
+        ],
+
+        'Ceiling': [
+            'Price Ceiling',
+            'The contractual maximum price paid by the client under FPI.',
+            'Maksimal kontraktspris kunden skal betale.'
+        ],
+
+        'Client Share': [
+            'Client Share',
+            'The agreed client proportion of cost deviations.',
+            'Kundens andel av kostnadsavvik.'
+        ],
+
+        'Contractor Share': [
+            'Contractor Share',
+            'The agreed contractor proportion of cost deviations.',
+            'Leverandørens andel av kostnadsavvik.'
+        ],
+
+        'Adjusted Fee': [
+            'Adjusted Fee',
+            'The target fee adjusted for the contractor share of cost deviations.',
+            'Målhonoraret justert for leverandørens andel av kostnadsavvik.'
+        ],
+
+        'Minimum Fee': [
+            'Minimum Fee',
+            'The lowest fee permitted by the contract.',
+            'Laveste tillatte honorar.'
+        ],
+
+        'Maximum Fee': [
+            'Maximum Fee',
+            'The highest fee permitted by the contract.',
+            'Høyeste tillatte honorar.'
+        ],
+
+        'PTA': [
+            'Point of Total Assumption',
+            'The actual cost level at which the FPI price reaches the ceiling.',
+            'Kostnadsnivået der pristaket nås.'
+        ],
+
+        'CF': [
+            'Cash Flow',
+            'A cash inflow or outflow at a particular time.',
+            'En innbetaling eller utbetaling på et bestemt tidspunkt.'
+        ],
+
+        'r': [
+            'Discount Rate',
+            'The required rate used to discount future cash flows.',
+            'Avkastningskravet som brukes til å beregne nåverdi.'
+        ],
+
+        't': [
+            'Time Period',
+            'The number of periods from the valuation date.',
+            'Antall perioder fra tidspunkt null.'
+        ],
+
+        'NPV': [
+            'Net Present Value',
+            'The sum of discounted project cash flows.',
+            'Summen av nåverdien til alle relevante kontantstrømmer.'
+        ],
+
+        'ES': [
+            'Earliest Start',
+            'The earliest permissible activity start time.',
+            'Tidligste mulige starttidspunkt.'
+        ],
+
+        'EF': [
+            'Earliest Finish',
+            'The earliest permissible activity finish time.',
+            'Tidligste mulige sluttidspunkt.'
+        ],
+
+        'LS': [
+            'Latest Start',
+            'The latest start time without delaying the project finish.',
+            'Seneste start uten å forsinke prosjektets slutt.'
+        ],
+
+        'LF': [
+            'Latest Finish',
+            'The latest finish time without delaying the project finish.',
+            'Seneste slutt uten å forsinke prosjektets slutt.'
+        ],
+
+        'Duration': [
+            'Activity Duration',
+            'The time required to perform an activity.',
+            'Tiden det tar å gjennomføre aktiviteten.'
+        ],
+
+        'Lag': [
+            'Time Lag',
+            'A specified time offset in an activity relationship.',
+            'En tidsforskyvning mellom avhengige aktiviteter.'
+        ],
+
+        'Probability': [
+            'Probability',
+            'The likelihood that a risk event occurs.',
+            'Sannsynligheten for at en risikohendelse inntreffer.'
+        ],
+
+        'Impact': [
+            'Impact',
+            'The consequence of a risk event.',
+            'Konsekvensen dersom risikohendelsen inntreffer.'
+        ],
+
+        'New Estimate': [
+            'New Estimate of Remaining Work',
+            'A revised estimate of the cost of completing unfinished work.',
+            'Et nytt kostnadsestimat for arbeidet som gjenstår.'
+        ]
+
+    };
+
+
+    /* =================================================
+       PART 2 — SOLUTION BUILDING UTILITIES
+       ================================================= */
+
+    function F(value){
+
+        if(!Number.isFinite(Number(value))){
+            return 'Undefined';
+        }
+
+        return Number(
+            Number(value).toFixed(6)
+        ).toString();
+
+    }
+
+
+    function step(number, title, content){
+
+        return `
+            <div class="v28-step">
+
+                <h3>
+                    Step ${number} — ${esc(title)}
+                </h3>
+
+                ${content}
+
+            </div>
+        `;
+
+    }
+
+
+    function formula(text){
+
+        return `
+            <div class="v28-formula">
+                ${esc(text)}
+            </div>
+        `;
+
+    }
+
+
+    function paragraph(text){
+
+        return `<p>${esc(text)}</p>`;
+
+    }
+
+
+    function norwegian(text){
+
+        return `
+            <p class="v28-norwegian">
+                🇳🇴 ${esc(text)}
+            </p>
+        `;
+
+    }
+
+
+    function componentList(keys, values = {}){
+
+        return keys.map(key => {
+
+            const c = components[key];
+
+            if(!c) return '';
+
+            const hasValue =
+                Number.isFinite(values[key]);
+
+            return `
+
+                <div class="v28-component">
+
+                    <strong>
+                        ${esc(key)} — ${esc(c[0])}
+                    </strong>
+
+                    ${hasValue
+                        ? `<p><strong>Given value: ${F(values[key])}</strong></p>`
+                        : ''}
+
+                    ${paragraph(c[1])}
+
+                    ${norwegian(c[2])}
+
+                </div>
+
+            `;
+
+        }).join('');
+
+    }
+
+
+    function warnings(items){
+
+        if(!items.length) return '';
+
+        return `
+
+            <div class="v28-warning">
+
+                <strong>Common exam mistakes</strong>
+
+                <ul>
+                    ${items.map(item =>
+                        `<li>${esc(item)}</li>`
+                    ).join('')}
+                </ul>
+
+            </div>
+
+        `;
+
+    }
+
+
+    function finalAnswer(value, interpretation, no){
+
+        return `
+
+            <div class="v28-final">
+
+                <small>FINAL ANSWER</small>
+
+                <div class="v28-final-number">
+                    ${esc(
+                        typeof value === 'number'
+                            ? F(value)
+                            : value
+                    )}
+                </div>
+
+                ${paragraph(interpretation || '')}
+
+                ${no ? norwegian(no) : ''}
+
+            </div>
+
+        `;
+
+    }
+
+
+    function extract(text, names){
+
+        for(const name of names){
+
+            const pattern = new RegExp(
+
+                '(?:^|[^A-Za-z0-9])' +
+                name +
+                '\\s*(?:=|:|is\\s+)?\\s*' +
+                '(-?\\d+(?:[.,]\\d+)?)',
+
+                'i'
+
+            );
+
+            const match = text.match(pattern);
+
+            if(match){
+
+                return Number(
+                    match[1].replace(',', '.')
+                );
+
+            }
+
+        }
+
+        return NaN;
+
+    }
+
+
+    function matchNumber(text, pattern){
+
+        const match = text.match(pattern);
+
+        return match
+            ? Number(match[1].replace(',', '.'))
+            : NaN;
+
+    }
+
+
+    function valid(...values){
+
+        return values.every(Number.isFinite);
+
+    }
+
+
+    function table(headers, rows){
+
+        return `
+
+            <div class="v28-calculation-table">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            ${headers.map(h =>
+                                `<th>${esc(h)}</th>`
+                            ).join('')}
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        ${rows.map(row =>
+
+                            `<tr>${row.map(value =>
+                                `<td>${esc(
+                                    typeof value === 'number'
+                                        ? F(value)
+                                        : value
+                                )}</td>`
+                            ).join('')}</tr>`
+
+                        ).join('')}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       PART 3 — NPV SOLUTIONS
+       ================================================= */
+
+    function solveNPV(flows, rate){
+
+        if(
+            !flows.length ||
+            !flows.every(Number.isFinite) ||
+            !Number.isFinite(rate) ||
+            rate <= -1
+        ){
+
+            return '';
+
+        }
+
+        const presentValues = flows.map(
+            (cashFlow, year) =>
+                cashFlow / (1 + rate) ** year
+        );
+
+        const npv = presentValues.reduce(
+            (sum, pv) => sum + pv,
+            0
+        );
+
+        let html = '';
+
+        html += step(
+            1,
+            'Identify the cash flows and discount rate',
+
+            componentList(['CF','r','t','NPV']) +
+
+            paragraph(
+                'The discount rate is ' +
+                F(rate * 100) +
+                '%. Convert it to decimal form: ' +
+                F(rate)
+            ) +
+
+            paragraph(
+                'The initial investment is normally represented by a negative cash flow at year zero.'
+            )
+        );
+
+        html += step(
+            2,
+            'Select the formula',
+
+            formula(
+                'NPV = Σ [CFₜ / (1 + r)ᵗ]'
+            ) +
+
+            paragraph(
+                'Each cash flow is discounted separately to time zero.'
+            ) +
+
+            norwegian(
+                'Fremtidige innbetalinger og utbetalinger må regnes om til dagens verdi før de summeres.'
+            )
+        );
+
+        html += step(
+            3,
+            'Discount each cash flow',
+
+            table(
+                [
+                    'Year',
+                    'Cash flow',
+                    'Discount factor',
+                    'Present value'
+                ],
+
+                flows.map((cf,t) => [
+                    t,
+                    cf,
+                    1 / (1 + rate) ** t,
+                    presentValues[t]
+                ])
+            ) +
+
+            flows.map((cf,t) =>
+
+                formula(
+                    'PV' + t +
+                    ' = ' + F(cf) +
+                    ' / (1 + ' + F(rate) +
+                    ')^' + t +
+                    '\n= ' + F(presentValues[t])
+                )
+
+            ).join('')
+        );
+
+        html += step(
+            4,
+            'Sum the present values',
+
+            formula(
+
+                'NPV = ' +
+
+                presentValues.map(pv =>
+                    '(' + F(pv) + ')'
+                ).join(' + ') +
+
+                '\nNPV = ' + F(npv)
+
+            )
+        );
+
+        const zero =
+            Math.abs(npv) < 0.000001;
+
+        html += finalAnswer(
+            npv,
+
+            zero
+                ? 'The investment earns the required rate of return.'
+                : npv > 0
+                    ? 'Accept on the NPV criterion.'
+                    : 'Reject on the NPV criterion.',
+
+            zero
+                ? 'Investeringen gir nøyaktig avkastningskravet.'
+                : npv > 0
+                    ? 'Investeringen skaper verdi utover avkastningskravet.'
+                    : 'Investeringen oppfyller ikke avkastningskravet.'
+        );
+
+        html += warnings([
+
+            'Do not discount year zero.',
+
+            'Convert the discount rate from percent to decimal.',
+
+            'Use a negative sign for investment expenditure.',
+
+            'Avoid rounding intermediate values too early.',
+
+            'NPV is a monetary amount, not a percentage.'
+
+        ]);
+
+        return html;
+
+    }
+
+
+    /* =================================================
+       PART 4 — FPI / CPIF / PTA SOLUTIONS
+       ================================================= */
+
+    function solveContract(data, target){
+
+        let {
+            tc,
+            tf,
+            ac,
+            clientShare,
+            contractorShare,
+            ceiling,
+            minimum,
+            maximum
+        } = data;
+
+        if(
+            !Number.isFinite(clientShare) &&
+            Number.isFinite(contractorShare)
+        ){
+
+            clientShare = 1 - contractorShare;
+
+        }
+
+        if(
+            !Number.isFinite(contractorShare) &&
+            Number.isFinite(clientShare)
+        ){
+
+            contractorShare = 1 - clientShare;
+
+        }
+
+        if(!valid(tc,tf)) return '';
+
+        const targetPrice = tc + tf;
+
+        let html = step(
+            1,
+            'Understand the contract components',
+
+            componentList(
+
+                [
+                    'TC',
+                    'TF',
+                    'AC',
+                    'Ceiling',
+                    'Client Share',
+                    'Contractor Share'
+                ],
+
+                {
+                    TC:tc,
+                    TF:tf,
+                    AC:ac,
+                    Ceiling:ceiling,
+                    'Client Share':clientShare,
+                    'Contractor Share':contractorShare
+                }
+
+            )
+        );
+
+        html += step(
+            2,
+            'Calculate Target Price',
+
+            componentList(['TP']) +
+
+            formula(
+                'TP = TC + TF\n' +
+                'TP = ' + F(tc) +
+                ' + ' + F(tf) +
+                '\nTP = ' + F(targetPrice)
+            )
+        );
+
+        if(target === 'Target Price'){
+
+            return html +
+                finalAnswer(
+                    targetPrice,
+                    'Target cost plus target fee.',
+                    'Avtalt målkostnad pluss avtalt honorar.'
+                );
+
+        }
+
+
+        /* PTA */
+
+        if(target === 'PTA'){
+
+            if(
+                !valid(ceiling,clientShare) ||
+                clientShare <= 0
+            ){
+
+                return '';
+
+            }
+
+            const difference =
+                ceiling - targetPrice;
+
+            const pta =
+                tc + difference / clientShare;
+
+            html += step(
+                3,
+                'Calculate the remaining price margin',
+
+                formula(
+                    'Price Ceiling − Target Price\n' +
+                    '= ' + F(ceiling) +
+                    ' − ' + F(targetPrice) +
+                    '\n= ' + F(difference)
+                )
+            );
+
+            html += step(
+                4,
+                'Calculate Point of Total Assumption',
+
+                formula(
+                    'PTA = TC + (Ceiling − TP) / Client Share\n' +
+                    'PTA = ' + F(tc) +
+                    ' + ' + F(difference) +
+                    ' / ' + F(clientShare) +
+                    '\nPTA = ' + F(pta)
+                ) +
+
+                norwegian(
+                    'Vi bruker kundens andel fordi PTA identifiserer når kundens pris når pristaket.'
+                )
+            );
+
+            html += finalAnswer(
+                pta,
+                'At this actual cost level, the FPI price reaches the ceiling.',
+                'Ytterligere kostnadsøkninger bæres fullt ut av leverandøren når pristaket binder.'
+            );
+
+            html += warnings([
+
+                'Use the client share in the PTA denominator.',
+
+                'Target Price and Target Cost are different.',
+
+                'PTA is an actual cost level, not the ceiling price.'
+
+            ]);
+
+            return html;
+
+        }
+
+
+        /* Incentive adjustment */
+
+        if(
+            !valid(ac,contractorShare) ||
+            contractorShare < 0 ||
+            contractorShare > 1
+        ){
+
+            return '';
+
+        }
+
+        const deviation = tc - ac;
+
+        const adjustment =
+            contractorShare * deviation;
+
+        const adjustedFee =
+            tf + adjustment;
+
+        const unconstrainedPrice =
+            ac + adjustedFee;
+
+        html += step(
+            3,
+            'Determine the cost deviation',
+
+            formula(
+
+                'Cost deviation = TC − AC\n' +
+
+                '= ' + F(tc) +
+                ' − ' + F(ac) +
+
+                '\n= ' + F(deviation)
+
+            ) +
+
+            paragraph(
+
+                deviation > 0
+
+                    ? 'Actual cost is below target cost: a cost saving.'
+
+                    : deviation < 0
+
+                        ? 'Actual cost exceeds target cost: a cost overrun.'
+
+                        : 'Actual cost equals target cost.'
+
+            )
+        );
+
+        html += step(
+            4,
+            'Calculate the contractor incentive adjustment',
+
+            formula(
+
+                'Adjustment = Contractor Share × (TC − AC)\n' +
+
+                '= ' + F(contractorShare) +
+
+                ' × (' + F(deviation) + ')' +
+
+                '\n= ' + F(adjustment)
+
+            ) +
+
+            norwegian(
+                'Leverandøren får sin avtalte andel av besparelsen, eller mister sin andel av kostnadsoverskridelsen.'
+            )
+        );
+
+        html += step(
+            5,
+            'Calculate Adjusted Fee',
+
+            formula(
+
+                'Adjusted Fee = TF + Adjustment\n' +
+
+                '= ' + F(tf) +
+
+                ' + (' + F(adjustment) + ')' +
+
+                '\n= ' + F(adjustedFee)
+
+            )
+        );
+
+        if(target === 'Adjusted Fee'){
+
+            return html +
+                finalAnswer(
+                    adjustedFee,
+                    'Incentive-adjusted fee before contractual limits.',
+                    'Justert honorar før eventuelle kontraktsgrenser.'
+                );
+
+        }
+
+
+        /* CPIF */
+
+        if(target.startsWith('CPIF')){
+
+            const minFee =
+                Number.isFinite(minimum)
+                    ? minimum
+                    : -Infinity;
+
+            const maxFee =
+                Number.isFinite(maximum)
+                    ? maximum
+                    : Infinity;
+
+            if(minFee > maxFee) return '';
+
+            const finalFee = Math.max(
+                minFee,
+                Math.min(maxFee,adjustedFee)
+            );
+
+            const finalPrice =
+                ac + finalFee;
+
+            html += step(
+                6,
+                'Apply contractual fee limits',
+
+                componentList(
+                    ['Minimum Fee','Maximum Fee'],
+                    {
+                        'Minimum Fee':minimum,
+                        'Maximum Fee':maximum
+                    }
+                ) +
+
+                formula(
+
+                    'Adjusted Fee = ' +
+                    F(adjustedFee) +
+
+                    '\nFinal Fee = ' +
+                    F(finalFee)
+
+                ) +
+
+                paragraph(
+
+                    finalFee !== adjustedFee
+
+                        ? 'A contractual fee limit is binding.'
+
+                        : 'No stated fee limit changes the adjusted fee.'
+
+                )
+            );
+
+            html += step(
+                7,
+                'Calculate the final client price',
+
+                formula(
+
+                    'Final Price = Actual Cost + Final Fee\n' +
+
+                    '= ' + F(ac) +
+
+                    ' + ' + F(finalFee) +
+
+                    '\n= ' + F(finalPrice)
+
+                )
+            );
+
+            html += finalAnswer(
+
+                target === 'CPIF Price'
+                    ? finalPrice
+                    : finalFee,
+
+                target === 'CPIF Price'
+                    ? 'Final client payment.'
+                    : 'Final contractor fee.',
+
+                'Kunden refunderer faktiske tillatte kostnader og betaler det justerte honoraret.'
+
+            );
+
+            html += warnings([
+
+                'Apply minimum and maximum fee limits when stated.',
+
+                'Do not apply an FPI price ceiling to a normal CPIF calculation.',
+
+                'Distinguish the final fee from the total client payment.'
+
+            ]);
+
+            return html;
+
+        }
+
+
+        /* FPI */
+
+        if(!Number.isFinite(ceiling)) return '';
+
+        const finalPrice = Math.min(
+            ceiling,
+            unconstrainedPrice
+        );
+
+        const profit = finalPrice - ac;
+
+        html += step(
+            6,
+            'Calculate the price before the ceiling',
+
+            formula(
+
+                'Unconstrained Price = AC + Adjusted Fee\n' +
+
+                '= ' + F(ac) +
+
+                ' + ' + F(adjustedFee) +
+
+                '\n= ' + F(unconstrainedPrice)
+
+            )
+        );
+
+        html += step(
+            7,
+            'Apply the Price Ceiling',
+
+            formula(
+
+                'Final Price = min(Unconstrained Price, Ceiling)\n' +
+
+                '= min(' +
+
+                F(unconstrainedPrice) +
+
+                ', ' + F(ceiling) + ')' +
+
+                '\n= ' + F(finalPrice)
+
+            ) +
+
+            paragraph(
+
+                unconstrainedPrice > ceiling
+
+                    ? 'The ceiling is binding. The client cannot be charged the unconstrained price.'
+
+                    : 'The unconstrained price does not exceed the ceiling.'
+
+            ) +
+
+            norwegian(
+                'Kunden betaler aldri mer enn det avtalte pristaket i denne FPI-modellen.'
+            )
+        );
+
+        html += step(
+            8,
+            'Calculate final Contractor Profit',
+
+            formula(
+
+                'Profit = Final Price − Actual Cost\n' +
+
+                '= ' + F(finalPrice) +
+
+                ' − ' + F(ac) +
+
+                '\n= ' + F(profit)
+
+            )
+        );
+
+        html += finalAnswer(
+
+            target === 'FPI Profit'
+                ? profit
+                : finalPrice,
+
+            target === 'FPI Profit'
+                ? 'Final contractor profit after applying the ceiling.'
+                : 'Final client price after applying the ceiling.',
+
+            'Justerte honorarer og endelig fortjeneste kan være forskjellige når pristaket binder.'
+
+        );
+
+        html += warnings([
+
+            'Use the contractor share when adjusting the fee.',
+
+            'Use the client share when calculating PTA.',
+
+            'Always check the price ceiling.',
+
+            'Do not confuse adjusted fee with final contractor profit.',
+
+            'Contractor profit can become negative.'
+
+        ]);
+
+        return html;
+
+    }
+
+
+    /* =================================================
+       PART 5 — EVA SOLUTIONS
+       ================================================= */
+
+    function solveEVA(data, target){
+
+        const {
+            pv,
+            ev,
+            ac,
+            bac,
+            newEstimate,
+            forecast
+        } = data;
+
+        const sv =
+            ev - pv;
+
+        const cv =
+            ev - ac;
+
+        const spi =
+            pv > 0 ? ev / pv : NaN;
+
+        const cpi =
+            ac > 0 ? ev / ac : NaN;
+
+        const eacTypical =
+            cpi > 0 ? bac / cpi : NaN;
+
+        const eacAtypical =
+            ac + (bac - ev);
+
+        const eacNew =
+            ac + newEstimate;
+
+        let keys = [];
+        let equation = '';
+        let substitution = '';
+        let result = NaN;
+        let interpretation = '';
+        let explanation = '';
+        let why = '';
+
+        switch(target){
+
+            case 'SV':
+
+                keys = ['BCWP','BCWS'];
+
+                equation = 'SV = BCWP − BCWS';
+
+                substitution =
+                    'SV = ' + F(ev) +
+                    ' − ' + F(pv);
+
+                result = sv;
+
+                why =
+                    'Schedule Variance compares the budgeted value of performed and scheduled work.';
+
+                interpretation =
+                    sv < 0
+                        ? 'Behind schedule.'
+                        : sv > 0
+                            ? 'Ahead of schedule.'
+                            : 'On schedule.';
+
+                explanation =
+                    'SV viser fremdriftsavvik målt i budsjettverdi, ikke direkte i dager.';
+
+                break;
+
+
+            case 'CV':
+
+                keys = ['BCWP','ACWP'];
+
+                equation = 'CV = BCWP − ACWP';
+
+                substitution =
+                    'CV = ' + F(ev) +
+                    ' − ' + F(ac);
+
+                result = cv;
+
+                why =
+                    'Cost Variance compares earned budget value with actual cost.';
+
+                interpretation =
+                    cv < 0
+                        ? 'Over budget for the work performed.'
+                        : cv > 0
+                            ? 'Under budget for the work performed.'
+                            : 'On budget.';
+
+                explanation =
+                    'Negativ CV betyr at arbeidet har kostet mer enn den opptjente budsjettverdien.';
+
+                break;
+
+
+            case 'SPI':
+
+                keys = ['BCWP','BCWS'];
+
+                equation = 'SPI = BCWP / BCWS';
+
+                substitution =
+                    'SPI = ' + F(ev) +
+                    ' / ' + F(pv);
+
+                result = spi;
+
+                why =
+                    'SPI measures schedule performance as a ratio.';
+
+                interpretation =
+                    spi < 1
+                        ? 'Behind schedule.'
+                        : spi > 1
+                            ? 'Ahead of schedule.'
+                            : 'On schedule.';
+
+                explanation =
+                    'SPI sammenligner utført arbeid med planlagt arbeid, målt i budsjettverdi.';
+
+                break;
+
+
+            case 'CPI':
+
+                keys = ['BCWP','ACWP'];
+
+                equation = 'CPI = BCWP / ACWP';
+
+                substitution =
+                    'CPI = ' + F(ev) +
+                    ' / ' + F(ac);
+
+                result = cpi;
+
+                why =
+                    'CPI measures how efficiently the project converts actual expenditure into budgeted value.';
+
+                interpretation =
+                    cpi < 1
+                        ? 'Over budget for the work performed.'
+                        : cpi > 1
+                            ? 'Under budget for the work performed.'
+                            : 'On budget.';
+
+                explanation =
+
+                    'For hver krone som brukes, oppnår prosjektet ' +
+
+                    F(cpi) +
+
+                    ' kroner i budsjettert verdi.';
+
+                break;
+
+
+            case 'BAC':
+
+                keys = ['BAC'];
+
+                equation =
+                    'BAC = Total original project budget';
+
+                substitution =
+                    'BAC = ' + F(bac);
+
+                result = bac;
+
+                interpretation =
+                    'The total original budget at project completion.';
+
+                explanation =
+                    'BAC er hele prosjektets opprinnelige budsjett.';
+
+                break;
+
+
+            case 'EAC Typical':
+
+                keys = [
+                    'BAC',
+                    'BCWP',
+                    'ACWP',
+                    'CPI',
+                    'EAC'
+                ];
+
+                equation = 'EAC = BAC / CPI';
+
+                substitution =
+
+                    'First calculate CPI:\n' +
+
+                    'CPI = ' + F(ev) +
+
+                    ' / ' + F(ac) +
+
+                    ' = ' + F(cpi) +
+
+                    '\n\nEAC = ' + F(bac) +
+
+                    ' / (' + F(ev) +
+
+                    ' / ' + F(ac) + ')';
+
+                result = eacTypical;
+
+                why =
+                    'Current cost variances are assumed to persist for the remaining project work.';
+
+                interpretation =
+                    'Forecast total project cost assuming current cost efficiency continues.';
+
+                explanation =
+                    'Vi forventer at dagens kostnadseffektivitet fortsetter resten av prosjektet.';
+
+                break;
+
+
+            case 'EAC Atypical':
+
+                keys = [
+                    'ACWP',
+                    'BAC',
+                    'BCWP',
+                    'EAC'
+                ];
+
+                equation =
+                    'EAC = ACWP + (BAC − BCWP)';
+
+                substitution =
+
+                    'Remaining original budget:\n' +
+
+                    'BAC − BCWP = ' + F(bac) +
+
+                    ' − ' + F(ev) +
+
+                    ' = ' + F(bac-ev) +
+
+                    '\n\nEAC = ' + F(ac) +
+
+                    ' + ' + F(bac-ev);
+
+                result = eacAtypical;
+
+                why =
+                    'The current variance is considered atypical and is not expected to recur.';
+
+                interpretation =
+                    'Actual expenditure plus the original budget for remaining work.';
+
+                explanation =
+                    'Vi antar at resten av prosjektet kan gjennomføres i henhold til opprinnelig budsjett.';
+
+                break;
+
+
+            case 'EAC New':
+
+                keys = [
+                    'ACWP',
+                    'New Estimate',
+                    'EAC'
+                ];
+
+                equation =
+                    'EAC = ACWP + New Estimate';
+
+                substitution =
+
+                    'EAC = ' + F(ac) +
+
+                    ' + ' + F(newEstimate);
+
+                result = eacNew;
+
+                why =
+                    'Original estimating assumptions are no longer appropriate.';
+
+                interpretation =
+                    'Actual expenditure plus a revised estimate for unfinished work.';
+
+                explanation =
+                    'Vi bruker et nytt estimat fordi det gamle estimeringsgrunnlaget ikke lenger er relevant.';
+
+                break;
+
+
+            case 'VAC': {
+
+                const eac =
+                    Number.isFinite(forecast)
+                        ? forecast
+                        : eacTypical;
+
+                keys = ['BAC','EAC','VAC'];
+
+                equation = 'VAC = BAC − EAC';
+
+                substitution = '';
+
+                if(!Number.isFinite(forecast)){
+
+                    substitution =
+
+                        'CPI = ' + F(ev) +
+
+                        ' / ' + F(ac) +
+
+                        ' = ' + F(cpi) +
+
+                        '\nEAC = BAC / CPI' +
+
+                        '\nEAC = ' + F(eac) +
+
+                        '\n\n';
+
+                }
+
+                substitution +=
+
+                    'VAC = ' + F(bac) +
+
+                    ' − ' + F(eac);
+
+                result = bac - eac;
+
+                why =
+                    'VAC compares the forecast final cost with the original total budget.';
+
+                interpretation =
+                    result < 0
+                        ? 'Expected budget overrun.'
+                        : result > 0
+                            ? 'Expected budget underrun.'
+                            : 'Expected completion on budget.';
+
+                explanation =
+                    'VAC viser hvor mye sluttkostnaden forventes å avvike fra opprinnelig budsjett.';
+
+                break;
+
+            }
+
+            default:
+
+                return '';
+
+        }
+
+        if(!Number.isFinite(result)) return '';
+
+        let html = step(
+            1,
+            'Identify the relevant components',
+
+            componentList(keys,{
+
+                BCWS:pv,
+                BCWP:ev,
+                ACWP:ac,
+                BAC:bac,
+                CPI:cpi,
+                SPI:spi,
+                EAC:forecast,
+                'New Estimate':newEstimate
+
+            })
+        );
+
+        html += step(
+            2,
+            'Select the correct formula',
+
+            formula(equation) +
+
+            paragraph(why)
+        );
+
+        html += step(
+            3,
+            'Substitute the values',
+
+            formula(substitution)
+        );
+
+        html += step(
+            4,
+            'Calculate the result',
+
+            formula(
+                target + ' = ' + F(result)
+            ) +
+
+            norwegian(
+                'Behold tilstrekkelig antall desimaler i mellomregningene. Rund av til slutt.'
+            )
+        );
+
+        html += finalAnswer(
+            result,
+            interpretation,
+            explanation
+        );
+
+        html += warnings([
+
+            'BCWS is scheduled budget value.',
+
+            'BCWP is performed budget value, not actual cost.',
+
+            'ACWP is actual expenditure.',
+
+            'SPI and CPI are ratios without monetary units.',
+
+            'Choose the EAC formula according to the assumptions in the question.',
+
+            'A negative VAC indicates an expected cost overrun.'
+
+        ]);
+
+        return html;
+
+    }
+
+
+    /* =================================================
+       PART 6 — NETWORK ANALYSIS
+       ================================================= */
+
+    function solveNetwork(activities){
+
+        if(!activities.length) return '';
+
+        if(
+
+            new Set(
+                activities.map(a => a.id)
+            ).size !== activities.length ||
+
+            activities.some(a =>
+                !a.id ||
+                !Number.isFinite(a.d) ||
+                a.d < 0
+            )
+
+        ){
+
+            return '';
+
+        }
+
+        const map = new Map(
+            activities.map(a => [a.id,{...a}])
+        );
+
+        const order = [];
+        const completed = new Set();
+
+        const forwardSteps = [];
+        const backwardSteps = [];
+
+        while(order.length < activities.length){
+
+            const ready = [...map.values()].filter(
+
+                a =>
+
+                    !completed.has(a.id) &&
+
+                    a.pred.every(
+                        p => completed.has(p)
+                    )
+
+            );
+
+            if(!ready.length) return '';
+
+            ready.forEach(a => {
+
+                const predecessors =
+                    a.pred.map(p => map.get(p));
+
+                a.es = Math.max(
+                    0,
+                    ...predecessors.map(p => p.ef)
+                );
+
+                a.ef =
+                    a.es + a.d;
+
+                forwardSteps.push(
+
+                    formula(
+
+                        'Activity ' + a.id +
+
+                        '\nES = ' +
+
+                        (predecessors.length
+
+                            ? 'max(' +
+
+                              predecessors.map(p =>
+                                  F(p.ef)
+                              ).join(', ') +
+
+                              ')'
+
+                            : '0') +
+
+                        ' = ' + F(a.es) +
+
+                        '\nEF = ES + Duration' +
+
+                        '\nEF = ' + F(a.es) +
+
+                        ' + ' + F(a.d) +
+
+                        ' = ' + F(a.ef)
+
+                    )
+
+                );
+
+                completed.add(a.id);
+                order.push(a);
+
+            });
+
+        }
+
+        const duration = Math.max(
+            ...order.map(a => a.ef)
+        );
+
+        [...order].reverse().forEach(a => {
+
+            const successors =
+                order.filter(s =>
+                    s.pred.includes(a.id)
+                );
+
+            a.lf = successors.length
+                ? Math.min(
+                    ...successors.map(s => s.ls)
+                )
+                : duration;
+
+            a.ls =
+                a.lf - a.d;
+
+            a.tf =
+                a.ls - a.es;
+
+            a.ff =
+                successors.length
+                    ? Math.min(
+                        ...successors.map(s => s.es)
+                    ) - a.ef
+                    : duration - a.ef;
+
+            backwardSteps.push(
+
+                formula(
+
+                    'Activity ' + a.id +
+
+                    '\nLF = ' +
+
+                    (successors.length
+
+                        ? 'min(' +
+
+                          successors.map(s =>
+                              F(s.ls)
+                          ).join(', ') +
+
+                          ')'
+
+                        : F(duration)) +
+
+                    ' = ' + F(a.lf) +
+
+                    '\nLS = LF − Duration' +
+
+                    '\nLS = ' + F(a.lf) +
+
+                    ' − ' + F(a.d) +
+
+                    ' = ' + F(a.ls)
+
+                )
+
+            );
+
+        });
+
+        const critical = order.filter(
+            a => Math.abs(a.tf) < 0.00000001
+        );
+
+        let html = step(
+            1,
+            'Identify the network activities',
+
+            componentList(
+                ['ES','EF','LS','LF','Duration']
+            ) +
+
+            table(
+
+                [
+                    'Activity',
+                    'Duration',
+                    'Predecessors'
+                ],
+
+                order.map(a => [
+                    a.id,
+                    a.d,
+                    a.pred.join(', ') || 'None'
+                ])
+
+            ) +
+
+            paragraph(
+                'Assumption: all dependencies are Finish-to-Start with zero lag.'
+            )
+        );
+
+        html += step(
+            2,
+            'Perform the Forward Pass',
+
+            formula(
+
+                'ES = max(EF of predecessors)\n' +
+
+                'EF = ES + Duration'
+
+            ) +
+
+            norwegian(
+                'Gå fra starten mot slutten. Ved flere forgjengere velges den største EF-verdien.'
+            ) +
+
+            forwardSteps.join('')
+        );
+
+        html += step(
+            3,
+            'Determine the project duration',
+
+            formula(
+                'Project duration = ' +
+                F(duration)
+            )
+        );
+
+        html += step(
+            4,
+            'Perform the Backward Pass',
+
+            formula(
+
+                'LF = min(LS of successors)\n' +
+
+                'LS = LF − Duration'
+
+            ) +
+
+            norwegian(
+                'Gå fra slutten mot starten. Ved flere etterfølgere velges den minste LS-verdien.'
+            ) +
+
+            backwardSteps.join('')
+        );
+
+        html += step(
+            5,
+            'Calculate Total Float and Free Float',
+
+            formula(
+
+                'Total Float = LS − ES = LF − EF\n' +
+
+                'Free Float = min(successor ES) − EF'
+
+            ) +
+
+            order.map(a =>
+
+                formula(
+
+                    'Activity ' + a.id +
+
+                    '\nTF = ' + F(a.ls) +
+
+                    ' − ' + F(a.es) +
+
+                    ' = ' + F(a.tf) +
+
+                    '\nFF = ' + F(a.ff)
+
+                )
+
+            ).join('')
+        );
+
+        html += step(
+            6,
+            'Identify critical activities',
+
+            paragraph(
+
+                'Activities with zero Total Float: ' +
+
+                critical.map(a => a.id).join(', ')
+
+            ) +
+
+            table(
+
+                [
+                    'Activity',
+                    'Dur.',
+                    'ES',
+                    'EF',
+                    'LS',
+                    'LF',
+                    'TF',
+                    'FF'
+                ],
+
+                order.map(a => [
+                    a.id,
+                    a.d,
+                    a.es,
+                    a.ef,
+                    a.ls,
+                    a.lf,
+                    a.tf,
+                    a.ff
+                ])
+
+            )
+        );
+
+        html += finalAnswer(
+
+            duration,
+
+            'Earliest project completion time.',
+
+            'Dette er prosjektets tidligste mulige sluttidspunkt under de oppgitte forutsetningene.'
+
+        );
+
+        html += warnings([
+
+            'Use maximum EF during the Forward Pass.',
+
+            'Use minimum LS during the Backward Pass.',
+
+            'Do not confuse Free Float and Total Float.',
+
+            'There may be more than one critical path.',
+
+            'The stated equations assume Finish-to-Start dependencies without lag.'
+
+        ]);
+
+        return html;
+
+    }
+
+
+    /* =================================================
+       PART 7 — INDIVIDUAL QUESTION PARSING
+       ================================================= */
+
+    function isCalculation(q){
+
+        return q &&
+            !q.opts.length &&
+            Number.isFinite(Number(q.a));
+
+    }
+
+
+    function detailedQuestion(q){
+
+        if(!isCalculation(q)) return '';
+
+        const t = topics[q.tid];
+
+        if(!t) return '';
+
+        const text = q.q;
+        const name = t.name;
+
+        let detail = '';
+
+
+        /* NPV generated questions */
+
+        if(name === 'NPV'){
+
+            const investment =
+                extract(text,['investment']);
+
+            const annual =
+                extract(text,['annual cash flow']);
+
+            const years =
+                matchNumber(
+                    text,
+                    /for\s+(\d+)\s+years/i
+                );
+
+            const rate =
+                extract(
+                    text,
+                    ['discount rate']
+                ) / 100;
+
+            if(
+
+                valid(investment,annual,years,rate) &&
+
+                Number.isInteger(years) &&
+
+                years > 0 && years <= 100
+
+            ){
+
+                detail = solveNPV(
+
+                    [
+                        -investment,
+                        ...Array(years).fill(annual)
+                    ],
+
+                    rate
+
+                );
+
+            }
+
+        }
+
+
+        /* Contract questions */
+
+        if([
+
+            'FPI',
+            'CPIF',
+            'PTA',
+            'Target Price',
+            'Adjusted Fee',
+            'Final Contractor Profit'
+
+        ].includes(name)){
+
+            const ratio = text.match(
+                /(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/
+            );
+
+            let clientShare =
+                extract(text,['client share']) / 100;
+
+            let contractorShare =
+                extract(text,['contractor share']) / 100;
+
+            if(ratio){
+
+                clientShare =
+
+                    Number(ratio[1]) /
+
+                    (
+                        Number(ratio[1]) +
+                        Number(ratio[2])
+                    );
+
+                contractorShare = 1-clientShare;
+
+            }
+
+            const values = {
+
+                tc:extract(text,['target cost','TC']),
+
+                tf:extract(text,[
+                    'target fee',
+                    'fee',
+                    'TF'
+                ]),
+
+                ac:extract(text,[
+                    'actual cost',
+                    'AC'
+                ]),
+
+                ceiling:extract(text,[
+                    'ceiling price',
+                    'price ceiling',
+                    'ceiling'
+                ]),
+
+                minimum:extract(text,[
+                    'minimum fee'
+                ]),
+
+                maximum:extract(text,[
+                    'maximum fee'
+                ]),
+
+                clientShare,
+
+                contractorShare
+
+            };
+
+            let target = name;
+
+            if(name === 'FPI'){
+
+                target =
+                    /profit/i.test(text)
+                        ? 'FPI Profit'
+                        : 'FPI Price';
+
+            }
+
+            if(name === 'Final Contractor Profit'){
+
+                target = 'FPI Profit';
+
+            }
+
+            if(name === 'CPIF'){
+
+                target =
+                    /find price|calculate.*price/i.test(text)
+                        ? 'CPIF Price'
+                        : 'CPIF Fee';
+
+            }
+
+            detail =
+                solveContract(values,target);
+
+        }
+
+
+        /* EVA questions */
+
+        if([
+
+            'CV','SV','SPI','CPI','BAC',
+            'EAC','VAC',
+            'EAC – Typical Variance',
+            'EAC – Atypical Variance',
+            'EAC – New Estimate'
+
+        ].includes(name)){
+
+            const values = {
+
+                pv:extract(text,['BCWS','PV']),
+
+                ev:extract(text,['BCWP','EV']),
+
+                ac:extract(text,['ACWP','AC']),
+
+                bac:extract(text,[
+                    'BAC',
+                    'total original CAPEX is',
+                    'total original CAPEX'
+                ]),
+
+                newEstimate:extract(text,[
+
+                    'new estimate for all remaining work is',
+
+                    'new estimate for remaining work',
+
+                    'new estimate'
+
+                ]),
+
+                forecast:extract(text,[
+                    'forecast EAC',
+                    'EAC'
+                ])
+
+            };
+
+            let target = name;
+
+            if(name.startsWith('EAC')){
+
+                if(
+
+                    name.includes('Atypical') ||
+
+                    /one-off|not expected to recur/i.test(text)
+
+                ){
+
+                    target = 'EAC Atypical';
+
+                }else if(
+
+                    name.includes('New Estimate') ||
+
+                    /new estimate|fundamentally flawed/i.test(text)
+
+                ){
+
+                    target = 'EAC New';
+
+                }else{
+
+                    target = 'EAC Typical';
+
+                }
+
+            }
+
+            detail = solveEVA(values,target);
+
+        }
+
+
+        /* Standard four-activity network questions */
+
+        if(name === 'Critical path'){
+
+            const networkMatch = text.match(
+
+                /A=(\d+(?:\.\d+)?)\s+and\s+B=(\d+(?:\.\d+)?).*?C=(\d+(?:\.\d+)?).*?D=(\d+(?:\.\d+)?)/i
+
+            );
+
+            if(networkMatch){
+
+                const [
+                    ,
+                    a,b,c,d
+                ] = networkMatch;
+
+                detail = solveNetwork([
+
+                    {
+                        id:'A',
+                        d:Number(a),
+                        pred:[]
+                    },
+
+                    {
+                        id:'B',
+                        d:Number(b),
+                        pred:[]
+                    },
+
+                    {
+                        id:'C',
+                        d:Number(c),
+                        pred:['A']
+                    },
+
+                    {
+                        id:'D',
+                        d:Number(d),
+                        pred:['B','C']
+                    }
+
+                ]);
+
+            }else if(
+
+                /Bravo=5.*Echo=0.5.*Foxtrot=5/i.test(text)
+
+            ){
+
+                detail = solveNetwork([
+
+                    {id:'Bravo',d:5,pred:[]},
+
+                    {id:'Echo',d:0.5,pred:[]},
+
+                    {id:'Foxtrot',d:5,pred:[]},
+
+                    {
+                        id:'Alpha',
+                        d:30,
+                        pred:['Bravo','Echo']
+                    },
+
+                    {
+                        id:'Delta',
+                        d:25,
+                        pred:['Alpha','Bravo']
+                    },
+
+                    {
+                        id:'Charlie',
+                        d:30,
+                        pred:['Delta','Foxtrot']
+                    }
+
+                ]);
+
+            }
+
+        }
+
+
+        /* Total Float */
+
+        if(name === 'Total float'){
+
+            const es = extract(text,['ES']);
+
+            const ef = extract(text,['EF']);
+
+            const ls = extract(text,['LS']);
+
+            const lf = extract(text,['LF']);
+
+            if(valid(es,ls)){
+
+                detail =
+
+                    step(
+
+                        1,
+
+                        'Understand the activity times',
+
+                        componentList(
+
+                            ['ES','EF','LS','LF'],
+
+                            {ES:es,EF:ef,LS:ls,LF:lf}
+
+                        )
+
+                    ) +
+
+                    step(
+
+                        2,
+
+                        'Select the Total Float formula',
+
+                        formula(
+                            'TF = LS − ES = LF − EF'
+                        ) +
+
+                        norwegian(
+                            'Total Float angir hvor lenge aktiviteten kan forsinkes uten at prosjektets slutt blir forsinket.'
+                        )
+
+                    ) +
+
+                    step(
+
+                        3,
+
+                        'Substitute and calculate',
+
+                        formula(
+
+                            'TF = ' + F(ls) +
+
+                            ' − ' + F(es) +
+
+                            '\nTF = ' + F(ls-es)
+
+                        ) +
+
+                        (valid(lf,ef)
+
+                            ? formula(
+
+                                'Cross-check:\nTF = LF − EF\n' +
+
+                                '= ' + F(lf) +
+
+                                ' − ' + F(ef) +
+
+                                ' = ' + F(lf-ef)
+
+                            )
+
+                            : '')
+
+                    ) +
+
+                    finalAnswer(
+
+                        ls-es,
+
+                        'Maximum permissible delay without delaying the project finish.',
+
+                        'Aktiviteten kan forsinkes tilsvarende denne slakken under de oppgitte forutsetningene.'
+
+                    ) +
+
+                    warnings([
+
+                        'Do not subtract ES from EF; that gives activity duration.',
+
+                        'Total Float and Free Float are not always equal.'
+
+                    ]);
+
+            }
+
+        }
+
+
+        /* Forward Pass */
+
+        if(name === 'Forward pass'){
+
+            const times = text.match(
+
+                /A finishes at time\s+([\d.]+).*?B finishes at time\s+([\d.]+).*?duration\s+([\d.]+)/i
+
+            );
+
+            if(times){
+
+                const a = Number(times[1]);
+
+                const b = Number(times[2]);
+
+                const d = Number(times[3]);
+
+                const es = Math.max(a,b);
+
+                detail =
+
+                    step(
+
+                        1,
+
+                        'Identify the components',
+
+                        componentList([
+                            'ES','EF','Duration'
+                        ])
+
+                    ) +
+
+                    step(
+
+                        2,
+
+                        'Determine the Earliest Start',
+
+                        formula(
+
+                            'ES = max(predecessor EF)\n' +
+
+                            'ES = max(' + F(a) +
+
+                            ', ' + F(b) +
+
+                            ') = ' + F(es)
+
+                        ) +
+
+                        norwegian(
+                            'Aktiviteten må vente til begge forgjengerne er ferdige.'
+                        )
+
+                    ) +
+
+                    step(
+
+                        3,
+
+                        'Calculate Earliest Finish',
+
+                        formula(
+
+                            'EF = ES + Duration\n' +
+
+                            'EF = ' + F(es) +
+
+                            ' + ' + F(d)
+
+                        )
+
+                    ) +
+
+                    finalAnswer(
+
+                        es+d,
+
+                        'Earliest Finish of the successor.',
+
+                        'Tidligste mulige sluttidspunkt.'
+
+                    );
+
+            }
+
+        }
+
+
+        /* Backward Pass */
+
+        if(name === 'Backward pass'){
+
+            const times = text.match(
+
+                /latest start times\s+([\d.]+)\s+and\s+([\d.]+)/i
+
+            );
+
+            if(times){
+
+                const a = Number(times[1]);
+
+                const b = Number(times[2]);
+
+                detail =
+
+                    step(
+
+                        1,
+
+                        'Identify the components',
+
+                        componentList(['LS','LF'])
+
+                    ) +
+
+                    step(
+
+                        2,
+
+                        'Apply the backward pass rule',
+
+                        formula(
+
+                            'LF = min(LS of successors)\n' +
+
+                            'LF = min(' +
+
+                            F(a) + ', ' + F(b) +
+
+                            ')'
+
+                        ) +
+
+                        norwegian(
+                            'Velg det tidligste av de seneste starttidspunktene, slik at ingen etterfølger blir forsinket.'
+                        )
+
+                    ) +
+
+                    finalAnswer(
+
+                        Math.min(a,b),
+
+                        'Latest Finish of the predecessor.',
+
+                        'Seneste tillatte sluttidspunkt.'
+
+                    );
+
+            }
+
+        }
+
+
+        /* Start-to-Start with lag */
+
+        if(name === 'Start-to-Start'){
+
+            const start =
+                matchNumber(
+                    text,
+                    /A starts at time\s+([\d.]+)/i
+                );
+
+            const lag =
+                extract(text,['lag of','lag']);
+
+            if(valid(start,lag)){
+
+                detail =
+
+                    step(
+
+                        1,
+
+                        'Identify the dependency',
+
+                        componentList(['ES','Lag']) +
+
+                        paragraph(
+                            'A Start-to-Start dependency constrains the start of the successor using the predecessor start time.'
+                        )
+
+                    ) +
+
+                    step(
+
+                        2,
+
+                        'Calculate the earliest start',
+
+                        formula(
+
+                            'ES(B) = ES(A) + Lag\n' +
+
+                            '= ' + F(start) +
+
+                            ' + ' + F(lag)
+
+                        )
+
+                    ) +
+
+                    finalAnswer(
+
+                        start+lag,
+
+                        'Earliest start under the stated dependency.',
+
+                        'B kan tidligst starte etter det angitte tidslaget.'
+
+                    );
+
+            }
+
+        }
+
+
+        /* Safe fallback for questions with unusual wording */
+
+        if(!detail){
+
+            detail =
+
+                step(
+
+                    1,
+
+                    'Understand the relevant concept',
+
+                    paragraph(t.en) +
+
+                    norwegian(t.no)
+
+                ) +
+
+                step(
+
+                    2,
+
+                    'Identify the relevant formula',
+
+                    t.formula
+
+                        ? formula(t.formula)
+
+                        : paragraph(
+                            'Use the calculation method described in the supplied solution.'
+                        )
+
+                ) +
+
+                step(
+
+                    3,
+
+                    'Work through the supplied calculation',
+
+                    formula(q.ex || 'No additional working supplied.')
+
+                ) +
+
+                finalAnswer(
+
+                    q.a,
+
+                    'Answer from the existing question bank.',
+
+                    'Bruk den eksisterende utregningen til å kontrollere fremgangsmåten.'
+
+                ) +
+
+                paragraph(
+                    'Note: this question uses the original solution rather than a newly reconstructed numerical walkthrough.'
+                );
+
+        }
+
+        return `
+
+            <section class="v28-solution">
+
+                <h2>Step-by-Step Solution</h2>
+
+                <small>
+                    Chapter ${t.ch} · ${esc(name)}
+                </small>
+
+                ${detail}
+
+                <small>
+
+                    ${esc(ref(t))}
+
+                    · Study explanation
+
+                </small>
+
+                <details>
+
+                    <summary>
+                        Original question-bank solution
+                    </summary>
+
+                    <p>${esc(q.ex)}</p>
+
+                </details>
+
+            </section>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       PART 8 — PRACTICE QUESTIONS AND PAST EXAMS
+       ================================================= */
+
+    const previousPracticeV28 = practice;
+
+    practice = function(){
+
+        const html = previousPracticeV28();
+
+        if(!showAnswer) return html;
+
+        const q = questions()[questionIndex];
+
+        if(!isCalculation(q)) return html;
+
+        const container =
+            document.createElement('div');
+
+        container.innerHTML = html;
+
+        const card =
+            container.querySelector('.card');
+
+        if(card){
+
+            card.insertAdjacentHTML(
+
+                'beforeend',
+
+                detailedQuestion(q)
+
+            );
+
+        }
+
+        return container.innerHTML;
+
+    };
+
+
+    /* =================================================
+       PART 9 — EXAM SIMULATOR RESULTS
+       ================================================= */
+
+    const previousSimulatorV28 = simulator;
+
+    simulator = function(){
+
+        const html = previousSimulatorV28();
+
+        /* Never reveal solutions during an active exam */
+
+        if(!exam || !exam.done) return html;
+
+        const container =
+            document.createElement('div');
+
+        container.innerHTML = html;
+
+        const cards = Array.from(
+            container.querySelectorAll('.card')
+        );
+
+        exam.qs.forEach((q,index) => {
+
+            if(
+                !isCalculation(q) ||
+                !cards[index]
+            ) return;
+
+            cards[index].insertAdjacentHTML(
+
+                'beforeend',
+
+                `<details>
+
+                    <summary style="
+                        cursor:pointer;
+                        font-weight:700;
+                        color:var(--accent);
+                    ">
+
+                        Show detailed calculation
+
+                    </summary>
+
+                    ${detailedQuestion(q)}
+
+                </details>`
+
+            );
+
+        });
+
+        return container.innerHTML;
+
+    };
+
+
+    /* =================================================
+       PART 10 — MISTAKE TRACKER
+       ================================================= */
+
+    const previousMistakesV28 = mistakes;
+
+    mistakes = function(){
+
+        const container =
+            document.createElement('div');
+
+        container.innerHTML =
+            previousMistakesV28();
+
+        const errors =
+            db.answers.filter(a => !a.ok).reverse();
+
+        const cards = Array.from(
+            container.querySelectorAll('.card')
+        );
+
+        errors.forEach((error,index) => {
+
+            const q = bank.find(
+                item => item.id === error.id
+            );
+
+            if(
+
+                !isCalculation(q) ||
+
+                !cards[index]
+
+            ) return;
+
+            cards[index].insertAdjacentHTML(
+
+                'beforeend',
+
+                `<details>
+
+                    <summary style="
+                        cursor:pointer;
+                        font-weight:700;
+                        color:var(--accent);
+                    ">
+
+                        Review step-by-step calculation
+
+                    </summary>
+
+                    ${detailedQuestion(q)}
+
+                </details>`
+
+            );
+
+        });
+
+        return container.innerHTML;
+
+    };
+
+
+    /* =================================================
+       PART 11 — INTERACTIVE CALCULATORS
+       ================================================= */
+
+    function appendCalculatorDetail(html){
+
+        const result = el('result');
+
+        if(!result || !html) return;
+
+        result.insertAdjacentHTML(
+
+            'beforeend',
+
+            `<section class="v28-solution">
+
+                <h2>Detailed Calculation</h2>
+
+                ${html}
+
+            </section>`
+
+        );
+
+    }
+
+
+    /* NPV calculator */
+
+    const originalNPVV28 = calcNPV;
+
+    calcNPV = function(){
+
+        originalNPVV28();
+
+        const rateText =
+            el('rate').value.trim();
+
+        const rawFlows =
+            el('flows').value.split(',')
+                .map(v => v.trim());
+
+        if(
+
+            !rateText ||
+
+            rawFlows.length < 2 ||
+
+            rawFlows.some(v =>
+
+                !v ||
+
+                !Number.isFinite(Number(v))
+
+            )
+
+        ) return;
+
+        appendCalculatorDetail(
+
+            solveNPV(
+
+                rawFlows.map(Number),
+
+                Number(rateText) / 100
+
+            )
+
+        );
+
+    };
+
+
+    /* EVA calculator */
+
+    const originalEVAV28 = calcEVA;
+
+    calcEVA = function(){
+
+        originalEVAV28();
+
+        const values = {
+
+            pv:num('pv'),
+
+            ev:num('ev'),
+
+            ac:num('ac'),
+
+            bac:num('bac'),
+
+            newEstimate:
+                el('newestimate')
+                    ? num('newestimate')
+                    : NaN
+
+        };
+
+        const targets = [
+
+            'SV',
+
+            'CV',
+
+            'SPI',
+
+            'CPI',
+
+            'EAC Typical',
+
+            'EAC Atypical',
+
+            'EAC New',
+
+            'VAC'
+
+        ];
+
+        const details = targets.map(target => {
+
+            const solution =
+                solveEVA(values,target);
+
+            if(!solution) return '';
+
+            return `
+
+                <details>
+
+                    <summary style="
+                        cursor:pointer;
+                        padding:12px;
+                        font-weight:700;
+                    ">
+
+                        ${esc(target)} — Show working
+
+                    </summary>
+
+                    ${solution}
+
+                </details>
+
+            `;
+
+        }).join('');
+
+        appendCalculatorDetail(details);
+
+    };
+
+
+    /* FPI and CPIF calculator */
+
+    const originalContractV28 = calcContract;
+
+    calcContract = function(){
+
+        originalContractV28();
+
+        const values = {
+
+            tc:num('tc'),
+
+            tf:num('tf'),
+
+            ac:num('ac'),
+
+            clientShare:num('share') / 100,
+
+            contractorShare:1-num('share')/100,
+
+            ceiling:num('ceil'),
+
+            minimum:num('minfee'),
+
+            maximum:num('maxfee')
+
+        };
+
+        if(
+
+            values.clientShare < 0 ||
+
+            values.clientShare > 1 ||
+
+            values.minimum > values.maximum
+
+        ) return;
+
+        const fpi =
+            el('kind').value === 'FPI';
+
+        let detail = solveContract(
+
+            values,
+
+            fpi ? 'FPI Price' : 'CPIF Fee'
+
+        );
+
+        if(fpi){
+
+            detail += `
+
+                <details>
+
+                    <summary>
+                        Detailed PTA calculation
+                    </summary>
+
+                    ${solveContract(values,'PTA')}
+
+                </details>
+
+            `;
+
+        }
+
+        appendCalculatorDetail(detail);
+
+    };
+
+
+    /* Network calculator */
+
+    const originalNetworkV28 = calcNetwork;
+
+    calcNetwork = function(){
+
+        originalNetworkV28();
+
+        try{
+
+            const activities =
+
+                el('network').value.trim()
+
+                .split(/\n/)
+
+                .map(line => {
+
+                    const parts =
+                        line.split(',');
+
+                    return {
+
+                        id:parts[0].trim(),
+
+                        d:Number(parts[1]),
+
+                        pred:(parts[2] || '')
+
+                            .trim()
+
+                            .split(/\s+/)
+
+                            .filter(Boolean)
+
+                    };
+
+                });
+
+            appendCalculatorDetail(
+
+                solveNetwork(activities)
+
+            );
+
+        }catch(error){
+
+            console.error(error);
+
+        }
+
+    };
+
+
+    /* Risk calculator */
+
+    const originalRiskV28 = calcRisk;
+
+    calcRisk = function(){
+
+        originalRiskV28();
+
+        const probability =
+            num('prob');
+
+        const impact =
+            num('impact');
+
+        if(
+
+            !valid(probability,impact) ||
+
+            probability < 1 ||
+
+            probability > 5 ||
+
+            impact < 1 ||
+
+            impact > 5
+
+        ) return;
+
+        const exposure =
+            probability * impact;
+
+        appendCalculatorDetail(
+
+            step(
+
+                1,
+
+                'Understand the components',
+
+                componentList(
+
+                    ['Probability','Impact'],
+
+                    {
+                        Probability:probability,
+                        Impact:impact
+                    }
+
+                ) +
+
+                paragraph(
+                    'This calculator uses illustrative ordinal ratings from 1 to 5.'
+                )
+
+            ) +
+
+            step(
+
+                2,
+
+                'Select the formula',
+
+                formula(
+                    'Risk Score = Probability Rating × Impact Rating'
+                )
+
+            ) +
+
+            step(
+
+                3,
+
+                'Substitute and calculate',
+
+                formula(
+
+                    'Risk Score = ' +
+
+                    F(probability) +
+
+                    ' × ' + F(impact) +
+
+                    '\n= ' + F(exposure)
+
+                )
+
+            ) +
+
+            finalAnswer(
+
+                exposure,
+
+                'Illustrative risk priority score.',
+
+                'Bruk scoren til å sammenligne risikoer vurdert med samme skala.'
+
+            ) +
+
+            warnings([
+
+                'A probability rating from 1 to 5 is not a probability percentage.',
+
+                'An ordinal risk score is not an expected monetary loss.',
+
+                'Risk categories depend on the selected risk matrix.'
+
+            ])
+
+        );
+
+    };
+
+
+    /* =================================================
+       PART 12 — VERSION INFORMATION
+       ================================================= */
+
+    const previousSettingsV28 = settings;
+
+    settings = function(){
+
+        return previousSettingsV28() + `
+
+            <div class="card">
+
+                <h2>
+                    Version 2.8 — Detailed Calculations
+                </h2>
+
+                <p>
+                    Step-by-step calculation explanations
+                    are available in Practice Questions,
+                    Past Exams, Exam Simulator results,
+                    Mistake Tracker and Interactive Calculations.
+                </p>
+
+                <p>✓ Component definitions</p>
+
+                <p>✓ Given numerical values</p>
+
+                <p>✓ Formula selection and reasoning</p>
+
+                <p>✓ Numerical substitutions</p>
+
+                <p>✓ Intermediate calculations</p>
+
+                <p>✓ Final answer interpretation</p>
+
+                <p>✓ Norwegian explanations</p>
+
+                <p>✓ Common examination mistakes</p>
+
+                <p>
+                    Full numerical walkthroughs are provided
+                    for recognised question formats.
+                    Other questions retain their original
+                    solution with additional conceptual support.
+                </p>
+
+                <p>
+                    Existing question answers, progress,
+                    bookmarks, flashcards and settings
+                    are preserved.
+                </p>
+
+            </div>
+
+        `;
+
+    };
+
+    db.contentVersion = '2.8';
+
+    save();
+
+    render();
+
+    console.log(
+        'IND510 Exam Hub V2.8 loaded.'
+    );
+
+})();
+</script>
    
   
 </body>
