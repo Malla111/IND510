@@ -2551,6 +2551,416 @@ console.log('IND510 Exam Hub V2.2 loaded.');
 })();
 </script>
 
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.3
+   English-first bilingual flashcards
+   ===================================================== */
+
+(function upgradeV23(){
+
+/* Preserve existing flashcard IDs and review history */
+
+allCards.forEach(card => {
+
+    const topic = topics[card.tid];
+
+    if(!topic) return;
+
+    /* Replace Norwegian-only questions and answers */
+
+    if(
+        String(card.id).endsWith(':n') ||
+        /in Norwegian/i.test(card.q)
+    ){
+
+        card.q = 'Explain ' + topic.name + '.';
+
+        card.a = topic.en;
+
+    }
+
+});
+
+/* Norwegian explanations for exam-specific cards */
+
+const norwegianExamples = [
+
+    ['Does temporary imply short duration?',
+     'Nei. Et prosjekt kan vare i mange år, men har en definert slutt.'],
+
+    ['Must the product of a project be temporary?',
+     'Nei. Prosjektet er midlertidig, men produktet kan eksistere lenge etterpå.'],
+
+    ['Name the three primary characteristics.',
+     'Midlertidighet, unikhet og gradvis detaljering.'],
+
+    ['Name the four main activities of a project manager.',
+     'Planlegging, organisering, kontroll og ledelse eller motivering.'],
+
+    ['Name the three fundamental project constraints.',
+     'Tid, omfang og kostnad. Disse begrensningene påvirker hverandre.'],
+
+    ['What is phase 1 of the PLCM?',
+     'Initiering og definering av prosjektet.'],
+
+    ['What is phase 2 of the PLCM?',
+     'Planlegging av hvordan prosjektet skal gjennomføres.'],
+
+    ['What is phase 3 of the PLCM?',
+     'Gjennomføring av arbeidet og kontroll av fremdrift og resultater.'],
+
+    ['What is phase 4 of the PLCM?',
+     'Avslutning og overlevering av prosjektet.'],
+
+    ['Why can feed-forward be more advantageous than feedback?',
+     'Man forsøker å forhindre en forventet feil før den oppstår, i stedet for å korrigere den etterpå.'],
+
+    ['High power, high interest?',
+     'Interessenter med høy makt og høy interesse er nøkkelaktører.'],
+
+    ['High power, low interest?',
+     'Interessenter med høy makt, men lav interesse, bør holdes tilfredse.'],
+
+    ['Low power, high interest?',
+     'Interessenter med lav makt, men høy interesse, bør holdes informert.'],
+
+    ['Low power, low interest?',
+     'Interessenter med lav makt og lav interesse krever relativt liten innsats.'],
+
+    ['What does NPV = 0 mean?',
+     'Investeringen gir nøyaktig den avkastningen som kreves.'],
+
+    ['Who bears additional costs once the ceiling price is binding?',
+     'Leverandøren bærer hele den ytterligere kostnadsøkningen. Kundens pris er begrenset av pristaket.'],
+
+    ['Is risk response planning part of Risk Assessment?',
+     'Nei. Planlegging av risikotiltak tilhører Risk Control.'],
+
+    ['Must every WBS branch have the same number of levels?',
+     'Nei. Ulike deler av prosjektet kan kreve ulik detaljgrad.'],
+
+    ['Is a WBS a project schedule?',
+     'Nei. WBS viser prosjektets omfang, ikke tidspunktet eller rekkefølgen på arbeidet.'],
+
+    ['Does BCWP represent actual expenditure?',
+     'Nei. BCWP er budsjettverdien av arbeidet som faktisk er utført.'],
+
+    ['Is a negative SV a good result?',
+     'Nei. Negativ SV betyr at mindre arbeid er utført enn planlagt, målt i budsjettverdi.'],
+
+    ['Is a negative CV a good result?',
+     'Nei. Negativ CV betyr at arbeidet har kostet mer enn den opptjente budsjettverdien.'],
+
+    ['What does CPI = 0.8 mean?',
+     'For hver krone som brukes, oppnår prosjektet bare 0,8 kroner i budsjettverdi.'],
+
+    ['What does SPI = 1.2 indicate?',
+     'Prosjektet har utført mer arbeid enn planlagt på måletidspunktet, målt i budsjettverdi.'],
+
+    ['Which EAC formula applies when current cost variances persist?',
+     'Bruk BAC delt på CPI når dagens kostnadseffektivitet forventes å fortsette.'],
+
+    ['Which EAC formula applies to a one-off variance?',
+     'Legg faktiske kostnader sammen med opprinnelig budsjettert verdi av gjenværende arbeid.'],
+
+    ['Which EAC formula applies when original estimates are fundamentally flawed?',
+     'Legg faktiske kostnader sammen med et nytt estimat for gjenværende arbeid.'],
+
+    ['What does negative VAC indicate?',
+     'Prosjektets forventede sluttkostnad er høyere enn det opprinnelige totalbudsjettet.']
+
+];
+
+const norwegianMap = new Map(norwegianExamples);
+
+/* Optional Norwegian explanation toggle */
+
+if(typeof db.showNorwegian !== 'boolean'){
+
+    db.showNorwegian = true;
+
+}
+
+window.toggleNorwegianV23 = function(){
+
+    db.showNorwegian = !db.showNorwegian;
+
+    save();
+
+    render();
+
+};
+
+/* Replace flashcard display */
+
+flashcards = function(){
+
+    const cs = cards();
+
+    if(cardIndex >= cs.length || cardIndex < 0){
+
+        cardIndex = 0;
+
+    }
+
+    const c = cs[cardIndex];
+
+    const controls = `
+        <div class="controls">
+
+            ${selectChapter()}
+
+            <select onchange="
+                mode=this.value;
+                cardIndex=0;
+                flipped=false;
+                render()
+            ">
+                ${['all','exam','due','hard'].map(s =>
+                    `<option ${mode===s?'selected':''}>
+                        ${s}
+                    </option>`
+                ).join('')}
+            </select>
+
+            ${btn(
+                'Shuffle',
+                'cardIndex=Math.floor(Math.random()*cards().length);flipped=false;render()'
+            )}
+
+            ${btn(
+                db.showNorwegian
+                    ? 'Hide Norwegian'
+                    : 'Show Norwegian',
+                'toggleNorwegianV23()'
+            )}
+
+        </div>
+    `;
+
+    if(!c){
+
+        return `
+            <h1>Flashcards</h1>
+            ${controls}
+            <div class="card">
+                No cards in this selection.
+            </div>
+        `;
+
+    }
+
+    const t = topics[c.tid];
+
+    const specificExplanation =
+        norwegianMap.get(c.q);
+
+    const norwegian =
+        specificExplanation || t.no || '';
+
+    const explanationLabel =
+        specificExplanation ||
+        !String(c.id).startsWith('v2card:')
+            ? 'Enkel norsk forklaring'
+            : 'Norsk forklaring av temaet';
+
+    return `
+
+        <h1>Flashcards</h1>
+
+        <p>
+            ${allCards.length} cards ·
+            Spaced repetition · English first
+        </p>
+
+        ${controls}
+
+        <div class="line">
+
+            <small>
+                ${cardIndex+1} / ${cs.length}
+                · Chapter ${t.ch}
+            </small>
+
+            ${tag(t)}
+
+        </div>
+
+        <div class="bar">
+
+            <div style="
+                width:${100*(cardIndex+1)/cs.length}%
+            "></div>
+
+        </div>
+
+        <div
+            class="card flash"
+            onclick="flipped=!flipped;render()"
+            style="
+                padding:30px;
+                min-height:320px;
+                overflow-wrap:anywhere;
+            "
+        >
+
+            <small>
+                ${flipped
+                    ? 'ACADEMIC ANSWER — ENGLISH'
+                    : 'QUESTION'}
+            </small>
+
+            <h2 style="
+                font-size:clamp(18px,3vw,26px);
+                line-height:1.5;
+            ">
+
+                ${esc(flipped ? c.a : c.q)}
+
+            </h2>
+
+            ${flipped &&
+              db.showNorwegian &&
+              norwegian ? `
+
+                <div style="
+                    background:var(--bg);
+                    border:1px solid var(--border);
+                    border-radius:12px;
+                    padding:20px;
+                    margin:15px auto;
+                    width:100%;
+                    max-width:850px;
+                    text-align:left;
+                ">
+
+                    <small style="
+                        font-weight:700;
+                        color:var(--accent);
+                    ">
+
+                        🇳🇴 ${explanationLabel}
+
+                    </small>
+
+                    <p style="
+                        font-size:16px;
+                        font-weight:400;
+                        line-height:1.7;
+                        margin-bottom:0;
+                    ">
+
+                        ${esc(norwegian)}
+
+                    </p>
+
+                </div>
+
+            ` : ''}
+
+            <small style="margin-top:15px">
+
+                Click or press Space to flip
+
+            </small>
+
+        </div>
+
+        <small>
+
+            ${ref(t)}
+
+        </small>
+
+        <div class="controls">
+
+            ${btn(
+                'Previous',
+                'cardIndex=Math.max(0,cardIndex-1);flipped=false;render()'
+            )}
+
+            ${btn(
+                'Next',
+                'cardIndex++;flipped=false;render()'
+            )}
+
+        </div>
+
+        ${flipped ? `
+
+            <div class="grid">
+
+                ${['Again','Hard','Good','Easy']
+                    .map((label,i) =>
+                        btn(label, 'rate('+i+')')
+                    ).join('')}
+
+            </div>
+
+            <p class="muted" style="
+                font-size:13px;
+                text-align:center;
+            ">
+
+                Rate your ability to recall
+                the English academic answer.
+
+            </p>
+
+        ` : ''}
+
+    `;
+
+};
+
+/* Version information */
+
+const previousSettingsV23 = settings;
+
+settings = function(){
+
+    return previousSettingsV23() + `
+
+        <div class="card">
+
+            <h2>Version 2.3 — Bilingual Flashcards</h2>
+
+            <p>English academic answers first.</p>
+
+            <p>Norwegian explanations for understanding.</p>
+
+            <p>Optional Norwegian explanation toggle.</p>
+
+            <p>Existing flashcard IDs and review
+            history are preserved.</p>
+
+            <button onclick="toggleNorwegianV23()">
+
+                ${db.showNorwegian
+                    ? 'Hide Norwegian explanations'
+                    : 'Show Norwegian explanations'}
+
+            </button>
+
+        </div>
+
+    `;
+
+};
+
+db.contentVersion = '2.3';
+
+save();
+
+render();
+
+console.log('IND510 Exam Hub V2.3 loaded.');
+
+})();
+</script>
+   
   
 </body>
 </html>
