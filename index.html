@@ -12083,6 +12083,1553 @@ console.log('IND510 Exam Hub V2.3 loaded.');
 
 })();
 </script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.10
+   Past Exam Selection and Original Question Order
+   ===================================================== */
+
+(function upgradeV210(){
+
+    const examSets = [
+
+        {
+            id:'H25',
+            title:'Autumn 2025',
+            date:'12 December 2025',
+            description:'Solution markings supplied'
+        },
+
+        {
+            id:'S25',
+            title:'Spring 2025 Resit',
+            date:'6 March 2025',
+            description:'No official solution supplied'
+        },
+
+        {
+            id:'H24',
+            title:'Autumn 2024',
+            date:'13 December 2024',
+            description:'No official solution supplied'
+        },
+
+        {
+            id:'mixed',
+            title:'Mixed Past Exams',
+            date:'All examination years',
+            description:'Practice questions from all three examination sets'
+        }
+
+    ];
+
+
+    /* ---------- SESSION SETTINGS ---------- */
+
+    let selectedExamV210 =
+
+        examSets.some(e => e.id === db.selectedPastExam)
+
+            ? db.selectedPastExam
+
+            : 'H25';
+
+    let examOrderV210 = 'ordered';
+
+    let pastSessionV210 = false;
+
+    let pastRandomV210 = false;
+
+    let pastPoolV210 = [];
+
+    let pastHistoryV210 = [];
+
+    let pastHistoryIndexV210 = -1;
+
+    let pastKeyV210 = '';
+
+
+    /* =================================================
+       PART 1 — IDENTIFY EXAMINATION SOURCE
+       ================================================= */
+
+    function getExamReferences(q){
+
+        const source = String(q.origin || '') +
+            ' ' +
+            String(q.q || '');
+
+        const references = [];
+
+        const patterns = [
+
+            {
+                id:'H25',
+                regex:/\bH25\b|Autumn 2025/gi
+            },
+
+            {
+                id:'S25',
+                regex:/\bS25\b|Spring 2025/gi
+            },
+
+            {
+                id:'H24',
+                regex:/\bH24\b|Autumn 2024/gi
+            }
+
+        ];
+
+        patterns.forEach(item => {
+
+            if(source.match(item.regex)){
+
+                references.push(item.id);
+
+            }
+
+        });
+
+        return references;
+
+    }
+
+
+    function getExamItems(examId){
+
+        return bank.filter(q => {
+
+            const refs = getExamReferences(q);
+
+            if(examId === 'mixed'){
+
+                return refs.length > 0;
+
+            }
+
+            return refs.includes(examId);
+
+        });
+
+    }
+
+
+    /* =================================================
+       PART 2 — ORIGINAL EXAM QUESTION NUMBERS
+       ================================================= */
+
+    function getQuestionReference(q, examId){
+
+        const source = String(q.origin || '') +
+            ' ' +
+            String(q.q || '');
+
+        const labels = {
+
+            H25:'(?:H25|Autumn 2025)',
+
+            S25:'(?:S25|Spring 2025)',
+
+            H24:'(?:H24|Autumn 2024)'
+
+        };
+
+        let match = null;
+
+        if(labels[examId]){
+
+            match = source.match(
+
+                new RegExp(
+
+                    labels[examId] +
+
+                    '\\s*(?:Resit\\s*)?' +
+
+                    '(?:Q(?:uestion)?\\s*)' +
+
+                    '(\\d+)\\s*([A-F])?\\b',
+
+                    'i'
+
+                )
+
+            );
+
+        }
+
+        /* Recognise the H25 barrel network question */
+
+        if(
+
+            !match &&
+
+            examId === 'H25' &&
+
+            /H25 Barrel/i.test(q.q)
+
+        ){
+
+            return {
+
+                number:4,
+
+                part:'',
+
+                label:'Q4'
+
+            };
+
+        }
+
+        if(!match){
+
+            return {
+
+                number:Infinity,
+
+                part:'',
+
+                label:'Unnumbered practice'
+
+            };
+
+        }
+
+        const number = Number(match[1]);
+
+        const part = (match[2] || '').toUpperCase();
+
+        return {
+
+            number,
+
+            part,
+
+            label:'Q' + number + part
+
+        };
+
+    }
+
+
+    function examRank(id){
+
+        return {
+
+            H25:0,
+
+            S25:1,
+
+            H24:2
+
+        }[id] ?? 99;
+
+    }
+
+
+    function primaryExam(q){
+
+        const references =
+            getExamReferences(q);
+
+        if(
+
+            selectedExamV210 !== 'mixed' &&
+
+            references.includes(selectedExamV210)
+
+        ){
+
+            return selectedExamV210;
+
+        }
+
+        return references.sort(
+
+            (a,b) => examRank(a)-examRank(b)
+
+        )[0] || '';
+
+    }
+
+
+    function sortExamQuestions(items){
+
+        return [...items].sort((a,b) => {
+
+            const examA = primaryExam(a);
+
+            const examB = primaryExam(b);
+
+            if(examA !== examB){
+
+                return examRank(examA) -
+                    examRank(examB);
+
+            }
+
+            const refA =
+                getQuestionReference(a,examA);
+
+            const refB =
+                getQuestionReference(b,examB);
+
+            if(refA.number !== refB.number){
+
+                return refA.number < refB.number
+                    ? -1
+                    : 1;
+
+            }
+
+            const partComparison =
+                refA.part.localeCompare(refB.part);
+
+            if(partComparison !== 0){
+
+                return partComparison;
+
+            }
+
+            /* Retain stable order for adapted variants */
+
+            return a.id - b.id;
+
+        });
+
+    }
+
+
+    /* =================================================
+       PART 3 — FILTER SELECTED EXAM
+       ================================================= */
+
+    const previousQuestionsV210 = questions;
+
+    questions = function(){
+
+        const result = previousQuestionsV210();
+
+        if(!pastSessionV210 && mode !== 'past'){
+
+            return result;
+
+        }
+
+        const selectedIds = new Set(
+
+            getExamItems(selectedExamV210)
+
+                .map(q => q.id)
+
+        );
+
+        return sortExamQuestions(
+
+            result.filter(q =>
+
+                selectedIds.has(q.id)
+
+            )
+
+        );
+
+    };
+
+
+    /* =================================================
+       PART 4 — RANDOM / SEQUENTIAL NAVIGATION
+       ================================================= */
+
+    function shuffleV210(items){
+
+        const result = [...items];
+
+        for(let i = result.length-1; i>0; i--){
+
+            const j = Math.floor(
+
+                Math.random() * (i+1)
+
+            );
+
+            [result[i],result[j]] =
+
+                [result[j],result[i]];
+
+        }
+
+        return result;
+
+    }
+
+
+    function resetPastQueue(){
+
+        pastPoolV210 = [];
+
+        pastHistoryV210 = [];
+
+        pastHistoryIndexV210 = -1;
+
+        pastKeyV210 = '';
+
+    }
+
+
+    function showPastQuestion(id){
+
+        const qs = questions();
+
+        const index = qs.findIndex(
+
+            q => q.id === id
+
+        );
+
+        if(index < 0) return;
+
+        questionIndex = index;
+
+        showAnswer = false;
+
+        feedback = '';
+
+        render();
+
+    }
+
+
+    const previousNavigateV210 =
+        navigateQuestion;
+
+
+    navigateQuestion = function(direction){
+
+        if(!pastSessionV210 && mode !== 'past'){
+
+            previousNavigateV210(direction);
+
+            return;
+
+        }
+
+        const qs = questions();
+
+        if(!qs.length) return;
+
+
+        /* Random button is an on/off toggle */
+
+        if(direction === 'random'){
+
+            pastRandomV210 = !pastRandomV210;
+
+            resetPastQueue();
+
+            if(pastRandomV210){
+
+                navigateQuestion('next');
+
+            }else{
+
+                render();
+
+            }
+
+            return;
+
+        }
+
+
+        /* Original chronological examination order */
+
+        if(!pastRandomV210){
+
+            if(direction === 'next'){
+
+                questionIndex = Math.min(
+
+                    questionIndex + 1,
+
+                    qs.length - 1
+
+                );
+
+            }else if(direction === 'previous'){
+
+                questionIndex = Math.max(
+
+                    0,
+
+                    questionIndex - 1
+
+                );
+
+            }
+
+            showAnswer = false;
+
+            feedback = '';
+
+            render();
+
+            return;
+
+        }
+
+
+        /* Random mode without repeated draws */
+
+        const currentId =
+            qs[questionIndex]?.id;
+
+        const key = JSON.stringify(
+
+            qs.map(q => q.id)
+
+        );
+
+        if(key !== pastKeyV210){
+
+            pastKeyV210 = key;
+
+            pastHistoryV210 =
+
+                currentId !== undefined
+
+                    ? [currentId]
+
+                    : [];
+
+            pastHistoryIndexV210 =
+
+                pastHistoryV210.length - 1;
+
+            pastPoolV210 = shuffleV210(
+
+                qs.filter(q =>
+
+                    q.id !== currentId
+
+                ).map(q => q.id)
+
+            );
+
+        }
+
+
+        if(direction === 'previous'){
+
+            if(pastHistoryIndexV210 > 0){
+
+                pastHistoryIndexV210--;
+
+                showPastQuestion(
+
+                    pastHistoryV210[
+                        pastHistoryIndexV210
+                    ]
+
+                );
+
+            }
+
+            return;
+
+        }
+
+
+        if(direction !== 'next') return;
+
+
+        if(
+
+            pastHistoryIndexV210 <
+
+            pastHistoryV210.length - 1
+
+        ){
+
+            pastHistoryIndexV210++;
+
+            showPastQuestion(
+
+                pastHistoryV210[
+                    pastHistoryIndexV210
+                ]
+
+            );
+
+            return;
+
+        }
+
+
+        if(!pastPoolV210.length){
+
+            pastPoolV210 = shuffleV210(
+
+                qs.map(q => q.id)
+
+            );
+
+            if(
+
+                pastPoolV210.length > 1 &&
+
+                pastPoolV210[0] === currentId
+
+            ){
+
+                pastPoolV210.push(
+
+                    pastPoolV210.shift()
+
+                );
+
+            }
+
+        }
+
+
+        const nextId = pastPoolV210.shift();
+
+        pastHistoryV210.push(nextId);
+
+        pastHistoryIndexV210 =
+
+            pastHistoryV210.length - 1;
+
+        showPastQuestion(nextId);
+
+    };
+
+
+    /* =================================================
+       PART 5 — EXAM SELECTION
+       ================================================= */
+
+    window.selectPastExamV210 = function(id){
+
+        if(!examSets.some(e => e.id === id)){
+
+            return;
+
+        }
+
+        selectedExamV210 = id;
+
+        db.selectedPastExam = id;
+
+        save();
+
+        render();
+
+    };
+
+
+    window.selectExamOrderV210 = function(order){
+
+        examOrderV210 =
+
+            order === 'random'
+
+                ? 'random'
+
+                : 'ordered';
+
+        render();
+
+    };
+
+
+    window.startPastExamV210 = function(){
+
+        pastSessionV210 = true;
+
+        pastRandomV210 =
+
+            examOrderV210 === 'random';
+
+        chapter = 0;
+
+        mode = 'past';
+
+        questionIndex = 0;
+
+        showAnswer = false;
+
+        feedback = '';
+
+        resetPastQueue();
+
+        db.selectedPastExam =
+            selectedExamV210;
+
+        save();
+
+        go('Practice Questions');
+
+
+        if(pastRandomV210){
+
+            navigateQuestion('next');
+
+        }
+
+    };
+
+
+    window.switchPastExamV210 = function(id){
+
+        if(!examSets.some(e => e.id === id)){
+
+            return;
+
+        }
+
+        selectedExamV210 = id;
+
+        db.selectedPastExam = id;
+
+        questionIndex = 0;
+
+        chapter = 0;
+
+        mode = 'past';
+
+        showAnswer = false;
+
+        feedback = '';
+
+        resetPastQueue();
+
+        save();
+
+        render();
+
+        if(pastRandomV210){
+
+            navigateQuestion('next');
+
+        }
+
+    };
+
+
+    window.leavePastExamV210 = function(){
+
+        pastSessionV210 = false;
+
+        pastRandomV210 = false;
+
+        resetPastQueue();
+
+        mode = 'all';
+
+        chapter = 0;
+
+        questionIndex = 0;
+
+        showAnswer = false;
+
+        feedback = '';
+
+        go('Practice Questions');
+
+    };
+
+
+    /* =================================================
+       PART 6 — EXAM SELECTION PAGE
+       ================================================= */
+
+    const styleV210 =
+        document.createElement('style');
+
+    styleV210.textContent = `
+
+        .v210-exam-option {
+
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 20px;
+            margin: 12px 0;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            background: var(--card);
+            color: var(--text);
+
+        }
+
+        .v210-exam-option.selected {
+
+            border: 2px solid var(--accent);
+            box-shadow: 0 0 0 2px #7953ce15;
+
+        }
+
+        .v210-exam-option h2 {
+
+            margin: 5px 0 8px;
+
+        }
+
+        .v210-exam-option p {
+
+            margin: 7px 0;
+
+        }
+
+        .v210-exam-banner {
+
+            border-left: 4px solid var(--accent);
+            background: var(--card);
+            border-radius: 12px;
+            padding: 17px;
+            margin: 16px 0;
+
+        }
+
+        .v210-exam-banner select {
+
+            max-width: 100%;
+
+        }
+
+        .v210-order-option {
+
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 0;
+
+        }
+
+        .v210-order-option input {
+
+            display: inline-block;
+            width: auto;
+            margin: 0;
+
+        }
+
+        .v210-source-label {
+
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 12px;
+
+        }
+
+    `;
+
+    document.head.appendChild(styleV210);
+
+
+    past = function(){
+
+        return `
+
+            <h1>Past Exams</h1>
+
+            <p>
+                Select an examination and practise
+                its available questions in original
+                examination order or random order.
+            </p>
+
+            ${examSets.map(exam => {
+
+                const count =
+                    getExamItems(exam.id).length;
+
+                return `
+
+                    <button
+
+                        class="v210-exam-option
+                        ${selectedExamV210===exam.id
+                            ? 'selected'
+                            : ''}"
+
+                        onclick="selectPastExamV210('${exam.id}')"
+
+                        aria-pressed="${selectedExamV210===exam.id}"
+
+                    >
+
+                        <div class="line">
+
+                            <small>
+                                ${esc(exam.date)}
+                            </small>
+
+                            <strong>
+
+                                ${selectedExamV210===exam.id
+                                    ? '✓ Selected'
+                                    : ''}
+
+                            </strong>
+
+                        </div>
+
+                        <h2>
+                            ${esc(exam.title)}
+                        </h2>
+
+                        <p>
+
+                            <strong>
+                                ${count}
+                            </strong>
+
+                            available practice items
+
+                        </p>
+
+                        <small>
+                            ${esc(exam.description)}
+                        </small>
+
+                    </button>
+
+                `;
+
+            }).join('')}
+
+
+            <div class="card">
+
+                <h2>Question order</h2>
+
+                <label class="v210-order-option">
+
+                    <input
+
+                        type="radio"
+
+                        name="past-exam-order"
+
+                        value="ordered"
+
+                        ${examOrderV210==='ordered'
+                            ? 'checked'
+                            : ''}
+
+                        onchange="selectExamOrderV210(this.value)"
+
+                    >
+
+                    Original exam order
+
+                </label>
+
+
+                <label class="v210-order-option">
+
+                    <input
+
+                        type="radio"
+
+                        name="past-exam-order"
+
+                        value="random"
+
+                        ${examOrderV210==='random'
+                            ? 'checked'
+                            : ''}
+
+                        onchange="selectExamOrderV210(this.value)"
+
+                    >
+
+                    Random question order
+
+                </label>
+
+
+                <p>
+
+                    Questions are sorted by their
+                    original examination question
+                    numbers where available.
+
+                    Adapted variants of the same
+                    question are grouped together.
+
+                </p>
+
+                <button
+
+                    class="primary"
+
+                    onclick="startPastExamV210()"
+
+                    ${getExamItems(selectedExamV210).length
+                        ? ''
+                        : 'disabled'}
+
+                >
+
+                    Start practice →
+
+                </button>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>Available study features</h3>
+
+                <p>
+
+                    Formula Sheet · Bookmarks · Hints ·
+                    Jump to question ·
+                    Step-by-step solutions
+
+                </p>
+
+                <small>
+
+                    This library contains selected and
+                    adapted examination questions.
+                    It does not yet reproduce every
+                    question from the original exam papers.
+
+                </small>
+
+            </div>
+
+        `;
+
+    };
+
+
+    /* =================================================
+       PART 7 — EXTEND PRACTICE QUESTION INTERFACE
+       ================================================= */
+
+    const previousPracticeV210 = practice;
+
+    practice = function(){
+
+        const html = previousPracticeV210();
+
+        if(!pastSessionV210 && mode !== 'past'){
+
+            return html;
+
+        }
+
+        const container =
+            document.createElement('div');
+
+        container.innerHTML = html;
+
+        const selected = examSets.find(
+
+            e => e.id === selectedExamV210
+
+        );
+
+        const qs = questions();
+
+        const current = qs[questionIndex];
+
+        const heading =
+            container.querySelector('h1');
+
+        if(heading){
+
+            heading.textContent = 'Past Exam Practice';
+
+        }
+
+
+        /* Examination selector inside practice */
+
+        const banner =
+            document.createElement('div');
+
+        banner.className = 'v210-exam-banner';
+
+        banner.innerHTML = `
+
+            <div class="line">
+
+                <div>
+
+                    <small>SELECTED EXAMINATION</small>
+
+                    <h2 style="margin:6px 0">
+
+                        ${esc(selected?.title || 'Past Exams')}
+
+                    </h2>
+
+                    <small>
+
+                        ${pastRandomV210
+
+                            ? 'Random question order'
+
+                            : 'Original question order'}
+
+                    </small>
+
+                </div>
+
+                <strong>
+
+                    ${qs.length} items
+
+                </strong>
+
+            </div>
+
+            <div class="controls">
+
+                <select
+
+                    onchange="switchPastExamV210(this.value)"
+
+                >
+
+                    ${examSets.map(e => `
+
+                        <option
+
+                            value="${e.id}"
+
+                            ${selectedExamV210===e.id
+                                ? 'selected'
+                                : ''}
+
+                        >
+
+                            ${esc(e.title)}
+
+                        </option>
+
+                    `).join('')}
+
+                </select>
+
+                <button onclick="go('Past Exams')">
+
+                    Change exam
+
+                </button>
+
+                <button onclick="leavePastExamV210()">
+
+                    All practice questions
+
+                </button>
+
+            </div>
+
+        `;
+
+        if(heading){
+
+            heading.after(banner);
+
+        }
+
+
+        /* Show actual source examination number */
+
+        const questionCard = Array.from(
+
+            container.querySelectorAll('.card')
+
+        ).find(card => card.querySelector('#answer'));
+
+        if(questionCard && current){
+
+            const examId =
+                primaryExam(current);
+
+            const reference =
+
+                getQuestionReference(
+
+                    current,
+
+                    examId
+
+                );
+
+            const sourceExam =
+
+                examSets.find(e => e.id === examId);
+
+            const source =
+                document.createElement('div');
+
+            source.className = 'v210-source-label';
+
+            source.textContent =
+
+                (sourceExam?.title || examId) +
+
+                ' · ' +
+
+                reference.label;
+
+            questionCard.prepend(source);
+
+        }
+
+
+        /* Synchronise Random button appearance */
+
+        const randomButton = Array.from(
+
+            container.querySelectorAll('button')
+
+        ).find(button =>
+
+            /^Random(?: ON| OFF)?$/.test(
+
+                button.textContent.trim()
+
+            )
+
+        );
+
+        if(randomButton){
+
+            randomButton.removeAttribute(
+
+                'data-random-toggle-v25'
+
+            );
+
+            randomButton.removeAttribute('onclick');
+
+            randomButton.dataset.pastRandomV210 = 'true';
+
+            randomButton.textContent =
+
+                pastRandomV210
+
+                    ? 'Random ON'
+
+                    : 'Random OFF';
+
+            randomButton.classList.toggle(
+
+                'primary',
+
+                pastRandomV210
+
+            );
+
+            randomButton.setAttribute(
+
+                'aria-pressed',
+
+                String(pastRandomV210)
+
+            );
+
+        }
+
+
+        /* Disable Next at end of ordered exam */
+
+        if(!pastRandomV210){
+
+            Array.from(
+
+                container.querySelectorAll('button')
+
+            ).forEach(button => {
+
+                const text = button.textContent.trim();
+
+                if(
+
+                    text === 'Next question' &&
+
+                    questionIndex >= qs.length - 1
+
+                ){
+
+                    button.disabled = true;
+
+                    button.style.opacity = '0.5';
+
+                }
+
+                if(
+
+                    text === 'Previous' &&
+
+                    questionIndex === 0
+
+                ){
+
+                    button.disabled = true;
+
+                    button.style.opacity = '0.5';
+
+                }
+
+            });
+
+        }
+
+
+        /* Indicate completion of the selected order */
+
+        if(
+
+            !pastRandomV210 &&
+
+            qs.length &&
+
+            questionIndex === qs.length - 1
+
+        ){
+
+            container.insertAdjacentHTML(
+
+                'beforeend',
+
+                `<div class="card">
+
+                    <h3>End of examination selection</h3>
+
+                    <p>
+
+                        You have reached the last
+                        available practice item in
+                        this examination.
+
+                    </p>
+
+                    <button onclick="restartPastExamV210()">
+
+                        Start from question 1
+
+                    </button>
+
+                    <button onclick="go('Past Exams')">
+
+                        Choose another exam
+
+                    </button>
+
+                </div>`
+
+            );
+
+        }
+
+        return container.innerHTML;
+
+    };
+
+
+    window.restartPastExamV210 = function(){
+
+        questionIndex = 0;
+
+        showAnswer = false;
+
+        feedback = '';
+
+        resetPastQueue();
+
+        render();
+
+    };
+
+
+    /* =================================================
+       PART 8 — RANDOM BUTTON EVENT
+       ================================================= */
+
+    document.addEventListener(
+
+        'click',
+
+        function(event){
+
+            const button = event.target.closest(
+
+                '[data-past-random-v210]'
+
+            );
+
+            if(!button) return;
+
+            event.preventDefault();
+
+            event.stopImmediatePropagation();
+
+            navigateQuestion('random');
+
+        },
+
+        true
+
+    );
+
+
+    /* =================================================
+       PART 9 — FILTER AND NAVIGATION COMPATIBILITY
+       ================================================= */
+
+    const previousGoV210 = go;
+
+    go = function(destination){
+
+        if(
+
+            destination === 'Practice Questions' &&
+
+            mode !== 'past' &&
+
+            !pastSessionV210
+
+        ){
+
+            resetPastQueue();
+
+        }
+
+        previousGoV210(destination);
+
+    };
+
+
+    /* When changing filters in past-exam mode,
+       retain the selected examination. */
+
+    const previousFilterV210 =
+
+        window.changePracticeFilterV27;
+
+    if(typeof previousFilterV210 === 'function'){
+
+        window.changePracticeFilterV27 =
+
+            function(value){
+
+                resetPastQueue();
+
+                if(value === 'past'){
+
+                    pastSessionV210 = true;
+
+                }
+
+                previousFilterV210(value);
+
+            };
+
+    }
+
+
+    /* =================================================
+       PART 10 — SETTINGS AND VERSION
+       ================================================= */
+
+    const previousSettingsV210 = settings;
+
+    settings = function(){
+
+        return previousSettingsV210() + `
+
+            <div class="card">
+
+                <h2>
+
+                    Version 2.10 — Past Exam Selection
+
+                </h2>
+
+                <p>✓ Individual examination selection</p>
+
+                <p>✓ Mixed past-exam practice</p>
+
+                <p>✓ Original examination question order</p>
+
+                <p>✓ Original source question labels</p>
+
+                <p>✓ Toggleable random examination order</p>
+
+                <p>✓ Previous question history</p>
+
+                <p>✓ Change examination during practice</p>
+
+                <p>✓ Existing bookmarks and solutions</p>
+
+                <p>✓ Formula Sheet Popup</p>
+
+                <p>✓ Detailed calculation walkthroughs</p>
+
+                <h3>Source coverage</h3>
+
+                ${examSets.map(e => `
+
+                    <p>
+
+                        ${esc(e.title)}:
+
+                        <strong>
+
+                            ${getExamItems(e.id).length}
+
+                            available practice items
+
+                        </strong>
+
+                    </p>
+
+                `).join('')}
+
+                <small>
+
+                    Question counts include selected
+                    examination questions and adapted
+                    variants. They are not counts of
+                    unique original examination questions.
+
+                </small>
+
+            </div>
+
+        `;
+
+    };
+
+
+    db.contentVersion = '2.10';
+
+    save();
+
+    render();
+
+    console.log(
+
+        'IND510 Exam Hub V2.10 loaded.'
+
+    );
+
+})();
+</script>
    
   
 </body>
