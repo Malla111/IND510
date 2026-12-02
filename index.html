@@ -1636,6 +1636,920 @@ bank.length,'practice items.'
 })();
 </script>
 
+<script>
+/* IND510 V2.1 - Question Navigation Fix */
+
+function navigateQuestion(direction) {
+    const qs = questions();
+
+    if (!qs.length) return;
+
+    if (direction === 'random') {
+        questionIndex = Math.floor(Math.random() * qs.length);
+    } else if (direction === 'next') {
+        questionIndex = (questionIndex + 1) % qs.length;
+    } else if (direction === 'previous') {
+        questionIndex = (questionIndex - 1 + qs.length) % qs.length;
+    }
+
+    showAnswer = false;
+    feedback = '';
+    render();
+}
+
+document.addEventListener('click', function(event) {
+    const button = event.target.closest('button');
+
+    if (!button || page !== 'Practice Questions') return;
+
+    const label = button.textContent.trim();
+
+    const actions = {
+        'Next question': 'next',
+        'Previous': 'previous',
+        'Random': 'random'
+    };
+
+    if (actions[label]) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        navigateQuestion(actions[label]);
+    }
+}, true);
+
+const previousSettingsV21 = settings;
+
+settings = function() {
+    return previousSettingsV21() + `
+        <div class="card">
+            <h2>Version 2.1</h2>
+            <p>Question navigation fix</p>
+            <p>Next, Previous and Random navigation updated.</p>
+        </div>
+    `;
+};
+
+db.contentVersion = '2.1';
+save();
+render();
+
+</script>
+
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.2
+   Functionality, persistence and progress fixes
+   ===================================================== */
+
+(function upgradeV22(){
+
+/* 1. Fix HTML button attributes globally */
+
+btn = function(label, action, cssClass = ''){
+
+    if(label === 'Reset progress'){
+        action = 'resetProgressV22()';
+    }
+
+    return `<button
+        class="${esc(cssClass)}"
+        onclick="${esc(action)}">
+        ${esc(label)}
+    </button>`;
+};
+
+
+/* 2. Keep the submitted answer visible */
+
+checkQuestion = function(){
+
+    if(showAnswer) return;
+
+    const q = questions()[questionIndex];
+    const field = el('answer');
+
+    if(!q || !field) return;
+
+    const submitted = field.value.trim();
+
+    if(!submitted) return;
+
+    const ok = record(q, submitted);
+
+    feedback = ok
+        ? 'Correct!'
+        : 'Not quite — review the solution.';
+
+    showAnswer = true;
+
+    render();
+
+    const updatedField = el('answer');
+
+    if(updatedField){
+        updatedField.value = submitted;
+        updatedField.readOnly = true;
+    }
+
+};
+
+
+/* 3. Prevent random navigation selecting the same item */
+
+navigateQuestion = function(direction){
+
+    const qs = questions();
+    const count = qs.length;
+
+    if(!count) return;
+
+    if(direction === 'random'){
+
+        if(count > 1){
+
+            const offset =
+                1 + Math.floor(Math.random() * (count - 1));
+
+            questionIndex =
+                (questionIndex + offset) % count;
+
+        }
+
+    }else if(direction === 'next'){
+
+        questionIndex =
+            (questionIndex + 1) % count;
+
+    }else if(direction === 'previous'){
+
+        questionIndex =
+            (questionIndex - 1 + count) % count;
+
+    }
+
+    showAnswer = false;
+    feedback = '';
+
+    render();
+
+};
+
+
+/* 4. Correct spaced repetition navigation */
+
+rate = function(score){
+
+    const previousCards = cards();
+    const card = previousCards[cardIndex];
+
+    if(!card) return;
+
+    let interval = [
+        600000,
+        86400000,
+        259200000,
+        604800000
+    ][score];
+
+    const old = db.reviews[card.id];
+
+    if(old && score >= 2){
+
+        interval = Math.max(
+            interval,
+            Math.min(
+                old.interval * 2,
+                7776000000
+            )
+        );
+
+    }
+
+    db.reviews[card.id] = {
+        score: score,
+        interval: interval,
+        due: Date.now() + interval,
+        lastReview: Date.now()
+    };
+
+    save();
+
+    const remainingCards = cards();
+
+    const currentPosition =
+        remainingCards.findIndex(
+            c => c.id === card.id
+        );
+
+    if(currentPosition >= 0){
+
+        cardIndex =
+            (currentPosition + 1) %
+            remainingCards.length;
+
+    }else{
+
+        cardIndex = Math.min(
+            cardIndex,
+            Math.max(
+                0,
+                remainingCards.length - 1
+            )
+        );
+
+    }
+
+    flipped = false;
+
+    render();
+
+};
+
+
+/* 5. Improved mastery calculation
+   - Count unique questions
+   - Include V2 flashcards
+   - Reduce repeated-answer inflation
+*/
+
+mastery = function(topic){
+
+    const attempts = db.answers.filter(
+        a => a.tid === topic.id
+    );
+
+    const latest = new Map();
+
+    attempts.forEach(a => {
+
+        const previous = latest.get(a.id);
+
+        if(
+            !previous ||
+            (a.date || 0) >= (previous.date || 0)
+        ){
+            latest.set(a.id, a);
+        }
+
+    });
+
+    const uniqueAttempts =
+        Array.from(latest.values());
+
+    const relevantCards = allCards.filter(
+        c => c.tid === topic.id
+    );
+
+    let questionPoints = 0;
+    let cardPoints = 0;
+    let reviewedCards = 0;
+
+    uniqueAttempts.forEach(a => {
+        questionPoints += a.ok ? 2 : 0;
+    });
+
+    relevantCards.forEach(c => {
+
+        const review = db.reviews[c.id];
+
+        if(!review) return;
+
+        reviewedCards++;
+
+        let retention = 1;
+
+        if(review.due < Date.now()){
+
+            const overdueDays =
+                (Date.now() - review.due) /
+                86400000;
+
+            retention = Math.max(
+                0.25,
+                1 - overdueDays / 60
+            );
+
+        }
+
+        cardPoints +=
+            (review.score / 3) * retention;
+
+    });
+
+    const evidence =
+        uniqueAttempts.length * 2 +
+        reviewedCards;
+
+    if(!evidence) return 0;
+
+    const result =
+        100 *
+        (questionPoints + cardPoints) /
+        (evidence + 2);
+
+    return Math.max(
+        0,
+        Math.min(100, Math.round(result))
+    );
+
+};
+
+
+/* 6. Include the new V2 questions in mock exams */
+
+startExam = function(){
+
+    const count = Number(
+        el('examcount').value
+    );
+
+    const eligible = bank.filter(q => {
+
+        const t = topics[q.tid];
+
+        if(!t || t.rel === 'no'){
+            return false;
+        }
+
+        return q.opts.length > 0 ||
+            Number.isFinite(Number(q.a));
+
+    });
+
+    /* Fisher-Yates shuffle */
+
+    for(let i = eligible.length - 1; i > 0; i--){
+
+        const j = Math.floor(
+            Math.random() * (i + 1)
+        );
+
+        [
+            eligible[i],
+            eligible[j]
+        ] = [
+            eligible[j],
+            eligible[i]
+        ];
+
+    }
+
+    const selected = eligible.slice(0, count);
+
+    if(!selected.length) return;
+
+    exam = {
+        qs: selected,
+        i: 0,
+        answers: {},
+        flags: {},
+        end: Date.now() + selected.length * 120000,
+        done: false
+    };
+
+    save();
+    render();
+
+};
+
+
+/* 7. Automatically save unfinished mock exams */
+
+const originalSaveV22 = save;
+
+save = function(){
+
+    db.inProgressExam =
+        exam && !exam.done
+            ? exam
+            : null;
+
+    try{
+
+        originalSaveV22();
+
+    }catch(error){
+
+        console.error(
+            'Unable to save study progress:',
+            error
+        );
+
+    }
+
+};
+
+if(
+    db.inProgressExam &&
+    !db.inProgressExam.done &&
+    Array.isArray(db.inProgressExam.qs) &&
+    db.inProgressExam.qs.length
+){
+
+    exam = db.inProgressExam;
+
+}
+
+
+/* Save answers only when viewing an active exam */
+
+saveExamAnswer = function(){
+
+    if(
+        page !== 'Exam Simulator' ||
+        !exam ||
+        exam.done
+    ) return;
+
+    const field = el('answer');
+
+    if(field){
+
+        exam.answers[exam.i] = field.value;
+
+        save();
+
+    }
+
+};
+
+document.addEventListener('input', function(event){
+
+    if(
+        page === 'Exam Simulator' &&
+        exam &&
+        !exam.done &&
+        event.target.id === 'answer'
+    ){
+
+        saveExamAnswer();
+
+    }
+
+});
+
+document.addEventListener('click', function(event){
+
+    if(
+        page === 'Exam Simulator' &&
+        exam &&
+        !exam.done &&
+        event.target.closest('.option')
+    ){
+
+        saveExamAnswer();
+
+    }
+
+});
+
+const previousGoV22 = go;
+
+go = function(destination){
+
+    if(page === 'Exam Simulator'){
+        saveExamAnswer();
+    }
+
+    previousGoV22(destination);
+
+};
+
+
+/* 8. Improve automatic exam submission */
+
+submitExam = function(){
+
+    if(!exam || exam.done) return;
+
+    saveExamAnswer();
+
+    exam.score = 0;
+
+    exam.qs.forEach((q, i) => {
+
+        const answer = exam.answers[i] || '';
+
+        const ok = record(q, answer);
+
+        if(ok){
+            exam.score++;
+        }
+
+    });
+
+    exam.done = true;
+
+    db.exams.push({
+        date: Date.now(),
+        score: exam.score,
+        total: exam.qs.length
+    });
+
+    save();
+    render();
+
+};
+
+
+/* 9. Correct Pomodoro pause handling */
+
+window.pausePomodoroV22 = function(){
+
+    if(pom){
+
+        remaining = Math.max(
+            0,
+            Math.ceil(
+                (pom - Date.now()) / 1000
+            )
+        );
+
+    }
+
+    pom = 0;
+
+    tick();
+
+};
+
+const previousPlannerV22 = planner;
+
+planner = function(){
+
+    return previousPlannerV22().replace(
+        'onclick="pom=0"',
+        'onclick="pausePomodoroV22()"'
+    );
+
+};
+
+
+/* 10. Timer continues even on another page */
+
+tick = function(){
+
+    if(pom){
+
+        remaining = Math.max(
+            0,
+            Math.ceil(
+                (pom - Date.now()) / 1000
+            )
+        );
+
+        if(!remaining){
+
+            pom = 0;
+
+            db.completedPomodoros =
+                (db.completedPomodoros || 0) + 1;
+
+            save();
+
+        }
+
+    }
+
+    const pomClock = el('pomclock');
+
+    if(pomClock){
+
+        pomClock.textContent =
+            Math.floor(remaining / 60) +
+            ':' +
+            String(remaining % 60).padStart(2, '0');
+
+    }
+
+    if(exam && !exam.done){
+
+        const seconds = Math.max(
+            0,
+            Math.ceil(
+                (exam.end - Date.now()) / 1000
+            )
+        );
+
+        const clock = el('clock');
+
+        if(clock){
+
+            clock.textContent =
+                Math.floor(seconds / 60) +
+                ':' +
+                String(seconds % 60).padStart(2, '0');
+
+        }
+
+        if(seconds === 0){
+
+            submitExam();
+
+        }
+
+    }
+
+};
+
+
+/* Replace the original timer implementation */
+
+setInterval(tick, 1000);
+
+
+/* 11. Validate NPV input */
+
+const previousNPVV22 = calcNPV;
+
+calcNPV = function(){
+
+    const rate = el('rate').value.trim();
+
+    const rawFlows = el('flows').value
+        .split(',')
+        .map(v => v.trim());
+
+    if(
+        rate === '' ||
+        !Number.isFinite(Number(rate)) ||
+        Number(rate) <= -100
+    ){
+
+        el('result').textContent =
+            'Enter a valid discount rate above -100%.';
+
+        return;
+
+    }
+
+    if(
+        rawFlows.length < 2 ||
+        rawFlows.some(
+            v => v === '' ||
+            !Number.isFinite(Number(v))
+        )
+    ){
+
+        el('result').textContent =
+            'Enter valid cash flows for year 0 and later periods.';
+
+        return;
+
+    }
+
+    previousNPVV22();
+
+};
+
+
+/* 12. Reset filters during global search */
+
+function globalSearchV22(){
+
+    chapter = 0;
+    filter = 'all';
+    hide = false;
+
+    go('Definitions');
+
+}
+
+const searchField = el('search');
+
+if(searchField){
+
+    searchField.onkeydown = function(event){
+
+        if(event.key === 'Enter'){
+
+            event.preventDefault();
+
+            globalSearchV22();
+
+        }
+
+    };
+
+}
+
+document.querySelectorAll('header button')
+    .forEach(button => {
+
+        if(button.textContent.trim() === 'Search'){
+
+            button.onclick = globalSearchV22;
+
+        }
+
+    });
+
+
+/* 13. Improve numeric answer checking */
+
+correct = function(q, answer){
+
+    const text = String(answer).trim();
+
+    if(!text) return false;
+
+    if(q.opts.length){
+
+        return text.toLowerCase() ===
+            String(q.a).trim().toLowerCase();
+
+    }
+
+    const value = Number(
+        text.replace(/\s/g, '')
+            .replace(',', '.')
+    );
+
+    const target = Number(q.a);
+
+    if(
+        !Number.isFinite(value) ||
+        !Number.isFinite(target)
+    ) return false;
+
+    const topic = topics[q.tid];
+
+    /* Allow rounding indices to two decimals */
+
+    if(
+        topic &&
+        ['SPI','CPI'].includes(topic.name)
+    ){
+
+        return Math.abs(value - target) <= 0.005001;
+
+    }
+
+    /* Published exam acceptance intervals */
+
+    if(
+        q.q.includes('H25 Q4') &&
+        target === 4.5
+    ){
+
+        return value >= 4.4 && value <= 4.6;
+
+    }
+
+    if(
+        q.q.includes('H25 Q4') &&
+        target === 85.5
+    ){
+
+        return value >= 85.4 && value <= 85.6;
+
+    }
+
+    if(
+        q.q.includes('H25 Q3') &&
+        target === 2000
+    ){
+
+        return value >= 1950 && value <= 2050;
+
+    }
+
+    /* Generated whole-number exercises */
+
+    if(Number.isInteger(target)){
+
+        return Math.abs(value - target) <= 0.005;
+
+    }
+
+    /* Other calculations: allow normal rounding */
+
+    return Math.abs(value - target) <= Math.max(
+        0.015,
+        Math.abs(target) * 0.0001
+    );
+
+};
+
+
+/* 14. Safe progress reset */
+
+window.resetProgressV22 = function(){
+
+    if(!confirm(
+        'Reset all personal study progress? This cannot be undone.'
+    )) return;
+
+    exam = null;
+
+    db = {
+        answers: [],
+        reviews: {},
+        learned: {},
+        date: '',
+        dark: db.dark,
+        minutes: 90,
+        exams: [],
+        last: 'Exam Syllabus',
+        contentVersion: '2.2'
+    };
+
+    chapter = 0;
+    questionIndex = 0;
+    cardIndex = 0;
+
+    showAnswer = false;
+    flipped = false;
+    feedback = '';
+    mode = 'all';
+    filter = 'all';
+
+    save();
+    go('Dashboard');
+
+};
+
+
+/* 15. Prevent stale practice feedback */
+
+const previousNavigationV22 = go;
+
+go = function(destination){
+
+    if(
+        destination === 'Practice Questions' &&
+        page !== destination
+    ){
+
+        showAnswer = false;
+        feedback = '';
+
+    }
+
+    previousNavigationV22(destination);
+
+};
+
+
+/* 16. Update version information */
+
+const previousSettingsV22 = settings;
+
+settings = function(){
+
+    return previousSettingsV22() + `
+
+    <div class="card">
+
+        <h2>Version 2.2 — Functionality Update</h2>
+
+        <p>Latest functionality improvements:</p>
+
+        <p>✓ Correct button attribute escaping</p>
+
+        <p>✓ Improved question navigation</p>
+
+        <p>✓ Submitted answers remain visible</p>
+
+        <p>✓ Improved spaced repetition</p>
+
+        <p>✓ All V2 flashcards count towards mastery</p>
+
+        <p>✓ Unique-question mastery calculation</p>
+
+        <p>✓ Expanded mock exam question pool</p>
+
+        <p>✓ Unfinished exam autosave</p>
+
+        <p>✓ Automatic exam submission</p>
+
+        <p>✓ Pomodoro pause correction</p>
+
+        <p>✓ Improved input validation</p>
+
+        <p>✓ Global search filter reset</p>
+
+        <p>✓ Improved numeric answer tolerance</p>
+
+        <p>Progress remains stored locally
+        in your browser.</p>
+
+    </div>
+
+    `;
+
+};
+
+db.contentVersion = '2.2';
+
+save();
+render();
+
+console.log('IND510 Exam Hub V2.2 loaded.');
+
+})();
+</script>
 
   
 </body>
