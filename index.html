@@ -15648,6 +15648,2453 @@ console.log('IND510 Exam Hub V2.3 loaded.');
 
 })();
 </script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.12
+   Formula-Based Theory Explanations
+
+   - Mathematical reasoning for theory questions
+   - Consistent notation with V2.9
+   - Defined abbreviations
+   - Numerical examples
+   - Improved alternative explanations
+   - English and Norwegian explanations
+   ===================================================== */
+
+(function upgradeV212(){
+
+    /* =================================================
+       PART 1 — STYLING
+       ================================================= */
+
+    const style = document.createElement('style');
+
+    style.textContent = `
+
+        .v212-math-section {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            background: var(--card);
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .v212-math-section h3 {
+            color: var(--accent);
+            margin-top: 0;
+        }
+
+        .v212-equation {
+            font-family: Georgia, serif;
+            font-size: 19px;
+            padding: 16px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            margin: 12px 0;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+        }
+
+        .v212-component {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .v212-component p {
+            margin: 4px 0;
+        }
+
+        .v212-symbol {
+            color: var(--accent);
+            font-weight: 800;
+        }
+
+        .v212-step {
+            border-left: 3px solid var(--accent);
+            padding-left: 13px;
+            margin: 16px 0;
+        }
+
+        .v212-example {
+            padding: 15px;
+            margin: 15px 0;
+            background: var(--bg);
+            border-radius: 10px;
+        }
+
+        .v212-no {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .v212-math-section details {
+            margin: 14px 0;
+        }
+
+        .v212-math-section summary {
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .v212-note {
+            border-left: 3px solid #d5a12b;
+            padding-left: 12px;
+            font-size: 13px;
+            margin-top: 15px;
+        }
+
+        .v211-theory,
+        .v211-review-option,
+        .v211-theory-section {
+            min-width: 0;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            box-sizing: border-box;
+        }
+
+        @media(max-width:600px){
+
+            .v212-math-section {
+                padding: 12px;
+            }
+
+            .v212-equation {
+                font-size: 16px;
+            }
+
+        }
+
+    `;
+
+    document.head.appendChild(style);
+
+
+    /* =================================================
+       PART 2 — CONSISTENT COMPONENT DEFINITIONS
+       ================================================= */
+
+    const components = {
+
+        TC: [
+            'Target Cost',
+            'The agreed target cost excluding contractor profit.',
+            'Avtalt målkostnad.'
+        ],
+
+        TF: [
+            'Target Fee',
+            'The agreed fee or profit at target cost.',
+            'Avtalt målhonorar.'
+        ],
+
+        TP: [
+            'Target Price',
+            'Target cost plus target fee.',
+            'Målkostnad pluss målhonorar.'
+        ],
+
+        AC: [
+            'Actual Cost',
+            'The actual cost incurred in performing the work.',
+            'Faktisk kostnad.'
+        ],
+
+        FC: [
+            'Final Cost',
+            'The final actual cost when the contracted work is completed.',
+            'Endelig faktisk kostnad.'
+        ],
+
+        FP: [
+            'Final Price',
+            'The final amount paid by the client.',
+            'Endelig pris kunden betaler.'
+        ],
+
+        PC: [
+            'Price Ceiling',
+            'The maximum client payment under the stated FPI contract.',
+            'Pristaket.'
+        ],
+
+        CS: [
+            'Client Share',
+            'The client share of cost savings or overruns before contractual limits.',
+            'Kundens andel av kostnadsavvik.'
+        ],
+
+        KS: [
+            'Contractor Share',
+            'The contractor share of cost deviations. KS = 1 − CS.',
+            'Leverandørens andel av kostnadsavvik.'
+        ],
+
+        CD: [
+            'Cost Deviation',
+            'Target cost minus actual cost under this sign convention.',
+            'Målkostnad minus faktisk kostnad.'
+        ],
+
+        AF: [
+            'Adjusted Fee',
+            'The incentive-adjusted fee before applying contractual limits.',
+            'Justert honorar før kontraktsgrenser.'
+        ],
+
+        FF: [
+            'Final Fee',
+            'The final CPIF fee after applying stated fee limits.',
+            'Endelig honorar.'
+        ],
+
+        Fmin: [
+            'Minimum Fee',
+            'The lowest permitted contractual fee.',
+            'Laveste tillatte honorar.'
+        ],
+
+        Fmax: [
+            'Maximum Fee',
+            'The highest permitted contractual fee.',
+            'Høyeste tillatte honorar.'
+        ],
+
+        UP: [
+            'Unconstrained Price',
+            'The calculated price before applying the FPI ceiling.',
+            'Pris før pristaket vurderes.'
+        ],
+
+        CP: [
+            'Contractor Profit',
+            'Final client payment minus actual contractor cost.',
+            'Leverandørens fortjeneste.'
+        ],
+
+        PTA: [
+            'Point of Total Assumption',
+            'The actual cost threshold at which the FPI price ceiling is reached.',
+            'Kostnadsnivået der pristaket nås.'
+        ],
+
+        NPV: [
+            'Net Present Value',
+            'The sum of all cash flows discounted to time zero.',
+            'Netto nåverdi.'
+        ],
+
+        PV: [
+            'Present Value',
+            'The value today of a future cash flow.',
+            'Dagens verdi av en fremtidig kontantstrøm.'
+        ],
+
+        CF: [
+            'Cash Flow',
+            'A cash inflow or outflow at a specified time.',
+            'Innbetaling eller utbetaling.'
+        ],
+
+        r: [
+            'Discount Rate',
+            'The required return per period, expressed as a decimal.',
+            'Avkastningskravet som desimaltall.'
+        ],
+
+        t: [
+            'Time Period',
+            'The number of periods from time zero.',
+            'Antall perioder fra tidspunkt null.'
+        ],
+
+        n: [
+            'Number of Periods',
+            'The final period included in the analysis.',
+            'Antall perioder i analysen.'
+        ],
+
+        DF: [
+            'Discount Factor',
+            'The multiplier used to calculate present value.',
+            'Diskonteringsfaktoren.'
+        ],
+
+        P: [
+            'Probability',
+            'The likelihood that a risk event occurs.',
+            'Sannsynlighet.'
+        ],
+
+        I: [
+            'Impact',
+            'The consequence of the risk event.',
+            'Konsekvens.'
+        ],
+
+        RE: [
+            'Risk Exposure',
+            'The probability-weighted consequence of a risk.',
+            'Sannsynlighetsvektet konsekvens.'
+        ],
+
+        ES: [
+            'Earliest Start',
+            'The earliest feasible activity start.',
+            'Tidligste start.'
+        ],
+
+        EF: [
+            'Earliest Finish',
+            'The earliest feasible activity finish.',
+            'Tidligste slutt.'
+        ],
+
+        LS: [
+            'Latest Start',
+            'The latest start without delaying planned project completion.',
+            'Seneste start.'
+        ],
+
+        LF: [
+            'Latest Finish',
+            'The latest finish without delaying planned project completion.',
+            'Seneste slutt.'
+        ],
+
+        D: [
+            'Activity Duration',
+            'The time required to perform an activity.',
+            'Aktivitetens varighet.'
+        ],
+
+        L: [
+            'Time Lag',
+            'The specified time offset in a dependency.',
+            'Tidsforskyvning mellom aktiviteter.'
+        ],
+
+        TFLOAT: [
+            'Total Float (TF)',
+            'Permissible delay without delaying planned project completion.',
+            'Total slakk.'
+        ],
+
+        FFLOAT: [
+            'Free Float (FF)',
+            'Permissible delay without delaying the earliest timing of immediate FS successors.',
+            'Fri slakk.'
+        ],
+
+        NC: [
+            'Normal Cost',
+            'Activity cost under normal execution.',
+            'Normal kostnad.'
+        ],
+
+        CC: [
+            'Crash Cost',
+            'Activity cost at crash duration.',
+            'Kostnad ved forkortet varighet.'
+        ],
+
+        NT: [
+            'Normal Time',
+            'Normal activity duration.',
+            'Normal varighet.'
+        ],
+
+        CT: [
+            'Crash Time',
+            'Shortened activity duration.',
+            'Forkortet varighet.'
+        ],
+
+        BCWS: [
+            'Budgeted Cost of Work Scheduled',
+            'The budgeted value of work scheduled by the status date.',
+            'Budsjettverdi av planlagt arbeid.'
+        ],
+
+        BCWP: [
+            'Budgeted Cost of Work Performed',
+            'The budgeted value of work actually performed.',
+            'Budsjettverdi av utført arbeid.'
+        ],
+
+        ACWP: [
+            'Actual Cost of Work Performed',
+            'Actual expenditure for the performed work.',
+            'Faktisk kostnad for utført arbeid.'
+        ],
+
+        SV: [
+            'Schedule Variance',
+            'The difference between performed and scheduled budget value.',
+            'Fremdriftsavvik.'
+        ],
+
+        CV: [
+            'Cost Variance',
+            'The difference between earned budget value and actual expenditure.',
+            'Kostnadsavvik.'
+        ],
+
+        SPI: [
+            'Schedule Performance Index',
+            'The ratio of performed to scheduled budget value.',
+            'Fremdriftsindeks.'
+        ],
+
+        CPI: [
+            'Cost Performance Index',
+            'The ratio of performed budget value to actual cost.',
+            'Kostnadseffektivitetsindeks.'
+        ],
+
+        BAC: [
+            'Budget at Completion',
+            'The total original project budget.',
+            'Opprinnelig totalbudsjett.'
+        ],
+
+        ETC: [
+            'Estimate to Complete',
+            'The forecast cost of completing remaining work.',
+            'Estimert kostnad for gjenstående arbeid.'
+        ],
+
+        EAC: [
+            'Estimate at Completion',
+            'The forecast total cost at project completion.',
+            'Forventet total sluttkostnad.'
+        ],
+
+        VAC: [
+            'Variance at Completion',
+            'The difference between original budget and forecast final cost.',
+            'Forventet budsjettavvik ved slutt.'
+        ]
+
+    };
+
+
+    /* =================================================
+       PART 3 — FORMULA REASONING LIBRARY
+       ================================================= */
+
+    const reasoning = {};
+
+
+    function addReason(
+        key,
+        title,
+        formulas,
+        symbols,
+        explanation,
+        proof,
+        example,
+        norwegian,
+        assumption=''
+    ){
+
+        reasoning[key] = {
+
+            title,
+            formulas,
+            symbols,
+            explanation,
+            proof,
+            example,
+            norwegian,
+            assumption
+
+        };
+
+    }
+
+
+    /* ---------- NPV ---------- */
+
+    addReason(
+
+        'NPV',
+
+        'Why the NPV decision rule works',
+
+        [
+            'DF = 1 / (1 + r)ᵗ',
+            'PV = CF × DF',
+            'NPV = Σ [CFₜ / (1 + r)ᵗ], t = 0 to n'
+        ],
+
+        ['NPV','PV','CF','DF','r','t','n'],
+
+        'NPV compares the present value of all relevant future cash flows with the investment and other project outflows.',
+
+        [
+            'NPV > 0 means discounted inflows exceed discounted outflows.',
+            'NPV = 0 means the investment earns exactly the required return.',
+            'NPV < 0 means the investment does not meet the required return.',
+            'For conventional positive future inflows, increasing the discount rate reduces their present value.'
+        ],
+
+        [
+            'Initial investment = 1,000.',
+            'Cash flow after one year = 1,210.',
+            'Discount rate = 10% = 0.10.',
+            'PV = 1,210 / 1.10 = 1,100.',
+            'NPV = −1,000 + 1,100 = 100.',
+            'The investment creates 100 monetary units of present value above the required return.'
+        ],
+
+        'Vi diskonterer fremtidige kontantstrømmer til dagens verdi. Positiv NPV betyr at investeringen skaper verdi utover avkastningskravet.',
+
+        'The acceptance rule is an NPV criterion. Other project constraints may also influence the investment decision.'
+
+    );
+
+
+    addReason(
+
+        'PV',
+
+        'Why discounting reduces present value',
+
+        [
+            'DF = 1 / (1 + r)ᵗ',
+            'PV = CF / (1 + r)ᵗ'
+        ],
+
+        ['PV','CF','DF','r','t'],
+
+        'For a positive future cash flow and a positive discount rate, the discounting denominator increases as the cash flow moves further into the future.',
+
+        [
+            'A larger positive discount rate increases the denominator.',
+            'A longer period increases the denominator when r > 0.',
+            'A larger denominator reduces the present value of a positive cash flow.',
+            'At t = 0, the discount factor equals one.'
+        ],
+
+        [
+            'CF = 1,000, r = 0.10.',
+            'After one year: PV = 1,000 / 1.10 = 909.09.',
+            'After two years: PV = 1,000 / 1.10² = 826.45.'
+        ],
+
+        'Jo lenger frem i tid en positiv innbetaling ligger, desto mindre er den verdt i dag ved et positivt avkastningskrav.',
+
+        'The example assumes a positive discount rate and positive future cash flow.'
+
+    );
+
+
+    /* ---------- FPI AFTER PTA ---------- */
+
+    addReason(
+
+        'PTA_PROFIT',
+
+        'Why contractor profit decreases after PTA',
+
+        [
+            'TP = TC + TF',
+            'PTA = TC + (PC − TP) / CS',
+            'FP = PC when FC ≥ PTA',
+            'CP = FP − FC',
+            'Therefore: CP = PC − FC',
+            'ΔCP = −ΔFC'
+        ],
+
+        ['TC','TF','TP','PC','CS','PTA','FP','FC','CP'],
+
+        'Once the price ceiling becomes binding, the client payment cannot increase further. Contractor profit therefore falls by the entire amount of any additional actual cost.',
+
+        [
+            'The price ceiling fixes the final client payment.',
+            'Final contractor profit equals final payment minus final cost.',
+            'After PTA, FP remains equal to PC.',
+            'If FC increases by x, the new profit equals PC − (FC + x).',
+            'The change in profit is therefore exactly −x.'
+        ],
+
+        [
+            'TC = 15,000 and TF = 5,000.',
+            'TP = 20,000.',
+            'PC = 20,000 and CS = 0.80.',
+            'PTA = 15,000 + (20,000 − 20,000) / 0.80 = 15,000.',
+            'Scenario 1: FC = 18,000.',
+            'CP = 20,000 − 18,000 = 2,000.',
+            'Scenario 2: FC = 19,000.',
+            'CP = 20,000 − 19,000 = 1,000.',
+            'Cost increases by 1,000 and profit decreases by exactly 1,000.'
+        ],
+
+        'Etter PTA er prisen låst til pristaket. Hver ekstra krone i kostnad reduserer derfor leverandørens fortjeneste med én krone.',
+
+        'This assumes a standard FPI contract with an unchanged ceiling and no separate contractual adjustments.'
+
+    );
+
+
+    addReason(
+
+        'PTA',
+
+        'Why the client share is used in PTA',
+
+        [
+            'TP = TC + TF',
+            'CS + KS = 1',
+            'UP = TP + CS × (AC − TC)',
+            'At PTA: UP = PC',
+            'PC = TP + CS × (PTA − TC)',
+            'PTA = TC + (PC − TP) / CS'
+        ],
+
+        ['TP','TC','TF','CS','KS','UP','AC','PC','PTA'],
+
+        'PTA identifies when the unconstrained client price reaches the price ceiling. Therefore the client share determines how quickly the calculated client price increases with actual cost.',
+
+        [
+            'Before the ceiling binds, each additional unit of cost increases the unconstrained client price by CS.',
+            'The difference PC − TP is the remaining price margin at target cost.',
+            'Dividing that margin by CS gives the additional cost required to reach the ceiling.',
+            'Adding the additional cost to TC gives PTA.'
+        ],
+
+        [
+            'TC = 15,000, TF = 5,000.',
+            'TP = 20,000.',
+            'PC = 22,000, CS = 0.80.',
+            'Remaining price margin = 2,000.',
+            'Additional cost required = 2,000 / 0.80 = 2,500.',
+            'PTA = 15,000 + 2,500 = 17,500.'
+        ],
+
+        'Vi deler på kundens andel fordi det er kundens pris som skal nå pristaket, ikke leverandørens honorar.',
+
+        'The standard formula requires CS > 0 and a linear incentive-sharing arrangement.'
+
+    );
+
+
+    /* ---------- GENERAL FPI ---------- */
+
+    addReason(
+
+        'FPI',
+
+        'Mathematical relationship between cost, price and profit',
+
+        [
+            'TP = TC + TF',
+            'CD = TC − AC',
+            'AF = TF + KS × CD',
+            'UP = AC + AF',
+            'FP = min(UP, PC)',
+            'CP = FP − AC',
+            'For completed work: CP = FP − FC'
+        ],
+
+        [
+            'TP','TC','TF','CD','AC','KS',
+            'AF','UP','FP','PC','CP','FC'
+        ],
+
+        'FPI adjusts the contractor fee according to cost performance, but limits the total client payment through the contractual price ceiling.',
+
+        [
+            'Cost savings increase AF under the stated incentive arrangement.',
+            'Cost overruns reduce AF.',
+            'The unconstrained price combines actual cost and adjusted fee.',
+            'The ceiling limits the final client payment.',
+            'If the ceiling binds, final profit can be lower than the adjusted fee.'
+        ],
+
+        [
+            'TC = 15,000, TF = 5,000.',
+            'AC = 18,000, KS = 0.20.',
+            'PC = 20,000.',
+            'CD = 15,000 − 18,000 = −3,000.',
+            'AF = 5,000 + 0.20 × (−3,000) = 4,400.',
+            'UP = 18,000 + 4,400 = 22,400.',
+            'FP = min(22,400, 20,000) = 20,000.',
+            'CP = 20,000 − 18,000 = 2,000.'
+        ],
+
+        'Beregnet honorar er ikke nødvendigvis det leverandøren sitter igjen med. Pristaket må vurderes før endelig fortjeneste beregnes.',
+
+        'The formulas describe the simplified FPI model used in this study library.'
+
+    );
+
+
+    /* ---------- CPIF ---------- */
+
+    addReason(
+
+        'CPIF',
+
+        'Why the fee differs from the client payment',
+
+        [
+            'CD = TC − AC',
+            'AF = TF + KS × CD',
+            'FF = max(Fmin, min(Fmax, AF))',
+            'FP = AC + FF',
+            'CP = FP − AC = FF'
+        ],
+
+        [
+            'CD','TC','AC','AF','TF','KS',
+            'FF','Fmin','Fmax','FP','CP'
+        ],
+
+        'Under a standard CPIF arrangement, allowable actual costs are reimbursed and the contractor receives an incentive-adjusted fee subject to stated fee limits.',
+
+        [
+            'Actual cost and contractor fee are separate components.',
+            'The contractor share determines the incentive adjustment.',
+            'The minimum and maximum fee can constrain the calculated fee.',
+            'The client payment includes reimbursable cost plus final fee.'
+        ],
+
+        [
+            'TC = 10,000, TF = 2,000.',
+            'AC = 6,000, KS = 0.25.',
+            'Fmin = 1,000, Fmax = 2,500.',
+            'AF = 2,000 + 0.25 × 4,000 = 3,000.',
+            'FF = 2,500 because the maximum fee binds.',
+            'FP = 6,000 + 2,500 = 8,500.'
+        ],
+
+        'Kunden dekker tillatte faktiske kostnader og betaler et justert honorar. Honoraret begrenses av eventuelle avtalte minimums- og maksimumsverdier.',
+
+        'The profit relationship assumes that all actual costs in the simplified example are allowable and reimbursed.'
+
+    );
+
+
+    /* ---------- CONTRACT SHARING ---------- */
+
+    addReason(
+
+        'SHARING',
+
+        'Why the sharing ratio affects contractor profit',
+
+        [
+            'CS + KS = 1',
+            'CD = TC − AC',
+            'AF = TF + KS × CD'
+        ],
+
+        ['CS','KS','CD','TC','AC','AF','TF'],
+
+        'The contractor share determines how much of the cost saving or overrun changes the contractor incentive fee before applicable limits.',
+
+        [
+            'If AC < TC, CD is positive and the fee increases.',
+            'If AC > TC, CD is negative and the fee decreases.',
+            'The contractor share must be expressed as a decimal.',
+            'Price ceilings or fee limits may change the final result.'
+        ],
+
+        [
+            'TC = 10,000, TF = 2,000.',
+            'CS = 0.80, KS = 0.20.',
+            'AC = 9,000.',
+            'CD = 1,000.',
+            'AF = 2,000 + 0.20 × 1,000 = 2,200.'
+        ],
+
+        'Leverandøren får sin avtalte andel av besparelsen eller mister sin andel av kostnadsoverskridelsen før kontraktsgrensene vurderes.'
+
+    );
+
+
+    /* ---------- RISK ---------- */
+
+    addReason(
+
+        'RISK',
+
+        'Why probability and impact both matter',
+
+        ['RE = P × I'],
+
+        ['RE','P','I'],
+
+        'Risk exposure combines the probability of an event with its potential consequence.',
+
+        [
+            'A higher probability increases exposure when impact remains constant.',
+            'A higher impact increases exposure when probability remains constant.',
+            'Risks with different probabilities and consequences may have equal exposure.'
+        ],
+
+        [
+            'Risk A: P = 0.20, I = 50,000.',
+            'RE(A) = 0.20 × 50,000 = 10,000.',
+            'Risk B: P = 0.10, I = 100,000.',
+            'RE(B) = 0.10 × 100,000 = 10,000.',
+            'Both risks have equal expected monetary exposure.'
+        ],
+
+        'En risiko med lav sannsynlighet kan være like alvorlig målt i forventet tap som en risiko med høy sannsynlighet og mindre konsekvens.',
+
+        'Equal expected monetary exposure does not necessarily imply equal risk preference or identical mitigation decisions. Ordinal risk scores are not monetary expected values.'
+
+    );
+
+
+    /* ---------- FORWARD PASS ---------- */
+
+    addReason(
+
+        'FORWARD',
+
+        'Why the maximum predecessor finish is selected',
+
+        [
+            'ES = max(EF of predecessors)',
+            'EF = ES + D'
+        ],
+
+        ['ES','EF','D'],
+
+        'A successor must satisfy every Finish-to-Start predecessor constraint. Therefore it cannot start until the last required predecessor has finished.',
+
+        [
+            'Each predecessor imposes a minimum permissible start time.',
+            'The maximum of those times satisfies every constraint.',
+            'Adding the activity duration determines earliest finish.'
+        ],
+
+        [
+            'Activity A finishes at time 7.',
+            'Activity B finishes at time 10.',
+            'Activity C depends on A and B.',
+            'D(C) = 4.',
+            'ES(C) = max(7, 10) = 10.',
+            'EF(C) = 10 + 4 = 14.'
+        ],
+
+        'Ved flere forgjengere må aktiviteten vente på den som blir sist ferdig.',
+
+        'Standard Finish-to-Start dependencies with zero lag.'
+
+    );
+
+
+    /* ---------- BACKWARD PASS ---------- */
+
+    addReason(
+
+        'BACKWARD',
+
+        'Why the minimum successor start is selected',
+
+        [
+            'LF = min(LS of successors)',
+            'LS = LF − D'
+        ],
+
+        ['LF','LS','D'],
+
+        'A predecessor must finish early enough to satisfy the latest permissible start of every successor.',
+
+        [
+            'Each successor imposes a latest permissible finish on its predecessor.',
+            'The minimum value is the strictest time constraint.',
+            'Subtracting duration gives latest start.'
+        ],
+
+        [
+            'Successor B has LS = 15.',
+            'Successor C has LS = 12.',
+            'Activity A has D = 5.',
+            'LF(A) = min(15, 12) = 12.',
+            'LS(A) = 12 − 5 = 7.'
+        ],
+
+        'Ved backward pass velger vi den strengeste tidsbegrensningen blant etterfølgerne.',
+
+        'Standard Finish-to-Start dependencies with zero lag.'
+
+    );
+
+
+    /* ---------- FLOAT AND CRITICAL PATH ---------- */
+
+    addReason(
+
+        'FLOAT',
+
+        'Why Total Float measures permissible delay',
+
+        [
+            'TF = LS − ES',
+            'TF = LF − EF',
+            'FF = min(successor ES) − EF'
+        ],
+
+        ['TFLOAT','FFLOAT','LS','ES','LF','EF'],
+
+        'Total Float measures the difference between earliest and latest permissible activity timing. Free Float instead concerns immediate successor timing.',
+
+        [
+            'ES describes when the activity can start earliest.',
+            'LS describes when the activity can start latest without delaying planned project completion.',
+            'The difference is the available Total Float.',
+            'Free Float may be smaller because successor timing can be affected before the project finish is affected.'
+        ],
+
+        [
+            'ES = 5, EF = 10.',
+            'LS = 8, LF = 13.',
+            'TF = 8 − 5 = 3.',
+            'Cross-check: TF = 13 − 10 = 3.',
+            'If the earliest successor ES = 11, FF = 11 − 10 = 1.'
+        ],
+
+        'Aktiviteten har tre enheter total slakk, men bare én enhet fri slakk. Etter én enhet påvirkes etterfølgerens tidligste start.',
+
+        'The Free Float expression assumes immediate FS successors without lag.'
+
+    );
+
+
+    addReason(
+
+        'CRITICAL',
+
+        'Why the longest path determines project duration',
+
+        [
+            'Path Duration = Σ Activity Durations',
+            'Project Duration = max(Path Durations)',
+            'TF = LS − ES'
+        ],
+
+        ['D','TFLOAT','LS','ES'],
+
+        'The project cannot finish until every required path is completed. Therefore the longest-duration path determines the earliest project completion in a standard FS network.',
+
+        [
+            'Activities on different paths may run in parallel.',
+            'The project duration is not the sum of all activity durations.',
+            'The longest path constrains earliest project completion.',
+            'Critical activities have zero total float under standard earliest-completion CPM assumptions.'
+        ],
+
+        [
+            'Path A → C → E: 5 + 8 + 4 = 17.',
+            'Path B → D → E: 6 + 5 + 4 = 15.',
+            'Project Duration = max(17, 15) = 17.',
+            'A → C → E is the critical path.'
+        ],
+
+        'Den lengste veien gjennom nettverket bestemmer når hele prosjektet tidligst kan bli ferdig.',
+
+        'Standard Finish-to-Start network with zero lag and no additional scheduling constraints.'
+
+    );
+
+
+    /* ---------- ACTIVITY DEPENDENCIES ---------- */
+
+    addReason(
+
+        'DEPENDENCIES',
+
+        'Why the dependency type determines activity timing',
+
+        [
+            'FS: ES(B) ≥ EF(A) + L',
+            'SS: ES(B) ≥ ES(A) + L',
+            'FF: EF(B) ≥ EF(A) + L',
+            'SF: EF(B) ≥ ES(A) + L'
+        ],
+
+        ['ES','EF','D','L'],
+
+        'The first letter describes the predecessor event and the second letter describes the successor event.',
+
+        [
+            'Finish-to-Start constrains successor start using predecessor finish.',
+            'Start-to-Start constrains successor start using predecessor start.',
+            'Finish-to-Finish constrains successor finish using predecessor finish.',
+            'Start-to-Finish constrains successor finish using predecessor start.',
+            'Other dependencies may impose stronger constraints.'
+        ],
+
+        [
+            'A starts at time 4.',
+            'B has an SS relationship with A.',
+            'Lag = 3.',
+            'ES(B) ≥ ES(A) + L.',
+            'ES(B) ≥ 4 + 3 = 7.',
+            'If no other constraint applies, earliest start of B is 7.'
+        ],
+
+        'Les alltid første bokstav som hendelsen hos forgjengeren og andre bokstav som hendelsen hos etterfølgeren.'
+
+    );
+
+
+    /* ---------- CRASHING ---------- */
+
+    addReason(
+
+        'CRASHING',
+
+        'Why cost slope measures the cost of time reduction',
+
+        [
+            'Cost Slope = (CC − NC) / (NT − CT)'
+        ],
+
+        ['CC','NC','NT','CT'],
+
+        'Cost slope compares the additional direct activity cost with the achievable duration reduction.',
+
+        [
+            'CC − NC gives the additional cost.',
+            'NT − CT gives the time reduction.',
+            'Dividing additional cost by time reduction gives cost per time unit.',
+            'Shortening a non-critical activity does not necessarily shorten the project.'
+        ],
+
+        [
+            'CC = 1,600, NC = 1,000.',
+            'NT = 8 days, CT = 5 days.',
+            'Cost Slope = 600 / 3.',
+            'Cost Slope = 200 per day.'
+        ],
+
+        'Cost Slope forteller hvor mye det koster å forkorte aktiviteten med én tidsenhet.',
+
+        'The formula assumes linear direct costs between normal and crash conditions.'
+
+    );
+
+
+    /* ---------- EVA BASIC COMPONENTS ---------- */
+
+    addReason(
+
+        'EVA',
+
+        'Why planned value, earned value and actual cost differ',
+
+        [
+            'SV = BCWP − BCWS',
+            'CV = BCWP − ACWP',
+            'SPI = BCWP / BCWS',
+            'CPI = BCWP / ACWP'
+        ],
+
+        ['BCWS','BCWP','ACWP','SV','CV','SPI','CPI'],
+
+        'Earned Value Analysis separates planned work value, performed work value and actual expenditure. These three measures allow cost and schedule performance to be evaluated separately.',
+
+        [
+            'BCWS measures the budgeted value of scheduled work.',
+            'BCWP measures the budgeted value of performed work.',
+            'ACWP measures the actual expenditure.',
+            'Comparing BCWP with BCWS measures schedule performance.',
+            'Comparing BCWP with ACWP measures cost performance.'
+        ],
+
+        [
+            'BCWS = 1,000.',
+            'BCWP = 800.',
+            'ACWP = 950.',
+            'SV = 800 − 1,000 = −200.',
+            'CV = 800 − 950 = −150.',
+            'SPI = 800 / 1,000 = 0.80.',
+            'CPI = 800 / 950 = 0.842.'
+        ],
+
+        'BCWS er planlagt verdi, BCWP er opptjent budsjettverdi, og ACWP er faktisk kostnad. Vi sammenligner dem for å skille fremdriftsproblemer fra kostnadsproblemer.'
+
+    );
+
+
+    /* ---------- SCHEDULE VARIANCE ---------- */
+
+    addReason(
+
+        'SV',
+
+        'Why negative SV indicates behind-schedule performance',
+
+        ['SV = BCWP − BCWS'],
+
+        ['SV','BCWP','BCWS'],
+
+        'Schedule Variance compares the budgeted value of work performed with the budgeted value of work scheduled.',
+
+        [
+            'If BCWP < BCWS, SV is negative.',
+            'If BCWP = BCWS, SV is zero.',
+            'If BCWP > BCWS, SV is positive.',
+            'Actual expenditure is not part of this formula.'
+        ],
+
+        [
+            'BCWP = 800.',
+            'BCWS = 1,000.',
+            'SV = 800 − 1,000 = −200.',
+            'The project has completed 200 less budgeted work value than planned.'
+        ],
+
+        'Negativ SV betyr at prosjektet har utført mindre arbeid enn planlagt, målt i budsjettverdi.',
+
+        'SV is expressed in budget-value units, not directly in days or weeks.'
+
+    );
+
+
+    /* ---------- COST VARIANCE ---------- */
+
+    addReason(
+
+        'CV',
+
+        'Why negative CV indicates a cost overrun',
+
+        ['CV = BCWP − ACWP'],
+
+        ['CV','BCWP','ACWP'],
+
+        'Cost Variance compares the budgeted value earned with the actual cost incurred.',
+
+        [
+            'If BCWP < ACWP, CV is negative.',
+            'If BCWP = ACWP, CV is zero.',
+            'If BCWP > ACWP, CV is positive.',
+            'BCWS is not used because CV evaluates the cost of performed work.'
+        ],
+
+        [
+            'BCWP = 800.',
+            'ACWP = 950.',
+            'CV = 800 − 950 = −150.',
+            'The performed work has cost 150 more than its budgeted value.'
+        ],
+
+        'Negativ CV betyr at utført arbeid har kostet mer enn det skulle kostet.'
+
+    );
+
+
+    /* ---------- CPI ---------- */
+
+    addReason(
+
+        'CPI',
+
+        'Why CPI below one indicates unfavourable cost efficiency',
+
+        ['CPI = BCWP / ACWP'],
+
+        ['CPI','BCWP','ACWP'],
+
+        'CPI measures how much budgeted work value is earned per unit of actual expenditure.',
+
+        [
+            'CPI < 1 means BCWP is smaller than ACWP.',
+            'CPI = 1 means earned value equals actual expenditure.',
+            'CPI > 1 means earned value exceeds actual expenditure.',
+            'CPI is a dimensionless ratio rather than a monetary amount.'
+        ],
+
+        [
+            'BCWP = 800.',
+            'ACWP = 1,000.',
+            'CPI = 800 / 1,000 = 0.80.',
+            'Each monetary unit spent produces only 0.80 units of budgeted work value.'
+        ],
+
+        'CPI under 1 betyr at vi bruker mer penger enn budsjettverdien vi får tilbake.',
+
+        'This interpretation assumes ACWP > 0.'
+
+    );
+
+
+    /* ---------- SPI ---------- */
+
+    addReason(
+
+        'SPI',
+
+        'Why SPI below one indicates behind-schedule performance',
+
+        ['SPI = BCWP / BCWS'],
+
+        ['SPI','BCWP','BCWS'],
+
+        'SPI compares the budgeted value of performed work with the value that should have been performed by the status date.',
+
+        [
+            'SPI < 1 means BCWP is smaller than BCWS.',
+            'SPI = 1 means performed budget value equals scheduled budget value.',
+            'SPI > 1 means performed budget value exceeds scheduled budget value.',
+            'Actual expenditure does not determine SPI.'
+        ],
+
+        [
+            'BCWP = 800.',
+            'BCWS = 1,000.',
+            'SPI = 800 / 1,000 = 0.80.',
+            '80% of the scheduled budget value has been completed.'
+        ],
+
+        'SPI under 1 betyr at det er utført mindre arbeid enn planlagt ved måletidspunktet.',
+
+        'BCWS must be positive. SPI does not directly measure calendar delay or total project percentage completion.'
+
+    );
+
+
+    /* ---------- EAC GENERAL ---------- */
+
+    addReason(
+
+        'EAC',
+
+        'Why the EAC formula depends on future assumptions',
+
+        [
+            'EAC = ACWP + ETC',
+            'Typical variance: EAC = BAC / CPI',
+            'Atypical variance: EAC = ACWP + (BAC − BCWP)',
+            'New estimate: EAC = ACWP + New ETC'
+        ],
+
+        ['EAC','ACWP','ETC','BAC','BCWP','CPI'],
+
+        'EAC combines actual expenditure already incurred with a forecast for remaining work. Different assumptions about future costs produce different forecasts.',
+
+        [
+            'Typical variances are assumed to continue.',
+            'Atypical variances are assumed not to recur.',
+            'Fundamentally flawed estimates require a revised remaining-work estimate.',
+            'The past actual expenditure remains part of the total forecast in every method.'
+        ],
+
+        [
+            'BAC = 5,000, BCWP = 3,250.',
+            'ACWP = 3,500.',
+            'CPI = 3,250 / 3,500 = 0.928571.',
+            'Typical EAC = 5,000 / CPI = 5,384.62.',
+            'Atypical EAC = 3,500 + 1,750 = 5,250.',
+            'If revised ETC = 1,900, new EAC = 5,400.'
+        ],
+
+        'De tre EAC-formlene skiller seg fra hverandre fordi de bruker forskjellige antakelser om kostnadene for arbeidet som gjenstår.'
+
+    );
+
+
+    addReason(
+
+        'EAC_TYPICAL',
+
+        'Why BAC divided by CPI is used for typical variances',
+
+        [
+            'CPI = BCWP / ACWP',
+            'ETC = (BAC − BCWP) / CPI',
+            'EAC = ACWP + ETC',
+            'Equivalent: EAC = BAC / CPI'
+        ],
+
+        ['CPI','BCWP','ACWP','ETC','BAC','EAC'],
+
+        'If current cost efficiency continues, the remaining budgeted work must be adjusted using the observed CPI.',
+
+        [
+            'BAC − BCWP gives the budgeted value of unfinished work.',
+            'Dividing by CPI forecasts its actual cost under current efficiency.',
+            'Adding ACWP includes the actual cost already incurred.',
+            'Under this model the expression simplifies to BAC / CPI.'
+        ],
+
+        [
+            'BAC = 5,000, BCWP = 3,250.',
+            'ACWP = 3,500.',
+            'CPI = 3,250 / 3,500.',
+            'EAC = 5,000 / (3,250 / 3,500).',
+            'EAC = 5,384.62.'
+        ],
+
+        'Vi forventer at dagens kostnadseffektivitet fortsetter, derfor justeres kostnadsprognosen med CPI.'
+
+    );
+
+
+    addReason(
+
+        'EAC_ATYPICAL',
+
+        'Why a one-off variance uses the remaining original budget',
+
+        [
+            'ETC = BAC − BCWP',
+            'EAC = ACWP + ETC',
+            'EAC = ACWP + (BAC − BCWP)'
+        ],
+
+        ['ETC','BAC','BCWP','EAC','ACWP'],
+
+        'An atypical variance is not expected to recur. Consequently the remaining work is forecast using its original budgeted cost.',
+
+        [
+            'The past cost deviation has already occurred.',
+            'ACWP retains the actual expenditure including that deviation.',
+            'BAC − BCWP measures the original budget value of unfinished work.',
+            'No recurring cost inefficiency is assumed for the remaining work.'
+        ],
+
+        [
+            'BAC = 5,000.',
+            'BCWP = 3,250.',
+            'ACWP = 3,500.',
+            'ETC = 5,000 − 3,250 = 1,750.',
+            'EAC = 3,500 + 1,750 = 5,250.'
+        ],
+
+        'Vi beholder kostnadsoverskridelsen som allerede har skjedd, men antar at resten av prosjektet følger opprinnelig budsjett.'
+
+    );
+
+
+    addReason(
+
+        'EAC_NEW',
+
+        'Why a revised estimate is used when original estimates are flawed',
+
+        [
+            'ETC = Revised Estimate of Remaining Work',
+            'EAC = ACWP + ETC'
+        ],
+
+        ['ETC','EAC','ACWP'],
+
+        'When the original estimating assumptions are no longer valid, the remaining work should be re-estimated using relevant current information.',
+
+        [
+            'Actual costs already incurred remain part of EAC.',
+            'The original remaining budget may no longer be a valid cost forecast.',
+            'A revised remaining-work estimate replaces that assumption.'
+        ],
+
+        [
+            'ACWP = 3,500.',
+            'Revised ETC = 1,900.',
+            'EAC = 3,500 + 1,900.',
+            'EAC = 5,400.'
+        ],
+
+        'Vi lager et nytt kostnadsestimat for arbeidet som gjenstår fordi det opprinnelige estimatet ikke lenger er pålitelig.'
+
+    );
+
+
+    /* ---------- VAC ---------- */
+
+    addReason(
+
+        'VAC',
+
+        'Why negative VAC predicts a budget overrun',
+
+        ['VAC = BAC − EAC'],
+
+        ['VAC','BAC','EAC'],
+
+        'VAC compares the original total budget with the expected total final cost.',
+
+        [
+            'If EAC > BAC, VAC is negative.',
+            'If EAC = BAC, VAC is zero.',
+            'If EAC < BAC, VAC is positive.',
+            'VAC is a forecast at completion, unlike CV which measures performance to date.'
+        ],
+
+        [
+            'BAC = 5,000.',
+            'EAC = 5,400.',
+            'VAC = 5,000 − 5,400.',
+            'VAC = −400.',
+            'The project is forecast to exceed its budget by 400.'
+        ],
+
+        'Negativ VAC viser hvor mye prosjektet forventes å overskride budsjettet ved avslutning.'
+
+    );
+
+
+    /* =================================================
+       PART 4 — IDENTIFY RELEVANT QUESTION REASONING
+       ================================================= */
+
+    function normalise(text){
+
+        return String(text || '')
+
+            .toLowerCase()
+
+            .trim();
+
+    }
+
+
+    function reasoningFor(q){
+
+        if(!q) return null;
+
+        const t = topics[q.tid];
+
+        const name = normalise(t?.name);
+
+        const text = normalise(q.q);
+
+        const answer = normalise(q.a);
+
+        const chapter = Number(t?.ch || q.ch);
+
+
+        /* Question-specific reasoning takes priority. */
+
+        if(
+
+            chapter === 6 &&
+
+            /after|above|beyond|exceed/.test(text) &&
+
+            /\bpta\b|point of total assumption|price ceiling/.test(text) &&
+
+            /profit|additional cost/.test(text)
+
+        ){
+
+            return 'PTA_PROFIT';
+
+        }
+
+
+        if(chapter === 10 &&
+
+            (name.includes('eac') ||
+
+             /estimate at completion|\beac\b/.test(text))
+
+        ){
+
+            if(
+
+                name.includes('atypical') ||
+
+                /one-off|one off|not expected to recur/.test(text) ||
+
+                /one-off|one off|not expected to recur/.test(answer)
+
+            ){
+
+                return 'EAC_ATYPICAL';
+
+            }
+
+            if(
+
+                name.includes('new estimate') ||
+
+                /fundamentally flawed|revised estimate/.test(text)
+
+            ){
+
+                return 'EAC_NEW';
+
+            }
+
+            if(
+
+                name.includes('typical') ||
+
+                /efficiency continues|variances persist/.test(text)
+
+            ){
+
+                return 'EAC_TYPICAL';
+
+            }
+
+        }
+
+
+        /* Topic-specific mappings */
+
+        const mapping = {
+
+            'npv':'NPV',
+
+            'npv decision rule':'NPV',
+
+            'present value':'PV',
+
+            'discount factor':'PV',
+
+            'fpi':'FPI',
+
+            'cpif':'CPIF',
+
+            'pta':'PTA',
+
+            'point of total assumption':'PTA',
+
+            'target price':'FPI',
+
+            'adjusted fee':'SHARING',
+
+            'sharing ratio':'SHARING',
+
+            'final contractor profit':'FPI',
+
+            'price ceiling':'FPI',
+
+            'risk exposure':'RISK',
+
+            'forward pass':'FORWARD',
+
+            'backward pass':'BACKWARD',
+
+            'total float':'FLOAT',
+
+            'free float':'FLOAT',
+
+            'critical path':'CRITICAL',
+
+            'finish-to-start':'DEPENDENCIES',
+
+            'start-to-start':'DEPENDENCIES',
+
+            'finish-to-finish':'DEPENDENCIES',
+
+            'start-to-finish':'DEPENDENCIES',
+
+            'project crashing':'CRASHING',
+
+            'cost slope':'CRASHING',
+
+            'eva':'EVA',
+
+            'bcws / pv':'EVA',
+
+            'bcwp / ev':'EVA',
+
+            'acwp / ac':'EVA',
+
+            'bcws':'EVA',
+
+            'bcwp':'EVA',
+
+            'acwp':'EVA',
+
+            'sv':'SV',
+
+            'cv':'CV',
+
+            'spi':'SPI',
+
+            'cpi':'CPI',
+
+            'eac':'EAC',
+
+            'etc':'EAC',
+
+            'vac':'VAC'
+
+        };
+
+        if(mapping[name]){
+
+            return mapping[name];
+
+        }
+
+
+        /* Recognise formula-specific question wording. */
+
+        if(chapter === 6){
+
+            if(/\bpta\b|point of total assumption/.test(text)){
+
+                return 'PTA';
+
+            }
+
+            if(/\bcpif\b/.test(text)){
+
+                return 'CPIF';
+
+            }
+
+            if(/\bfpi\b/.test(text)){
+
+                return 'FPI';
+
+            }
+
+        }
+
+        if(chapter === 10){
+
+            if(/\bcpi\b|cost performance index/.test(text)){
+
+                return 'CPI';
+
+            }
+
+            if(/\bspi\b|schedule performance index/.test(text)){
+
+                return 'SPI';
+
+            }
+
+            if(/\bvac\b|variance at completion/.test(text)){
+
+                return 'VAC';
+
+            }
+
+            if(/\bcv\b|cost variance/.test(text)){
+
+                return 'CV';
+
+            }
+
+            if(/\bsv\b|schedule variance/.test(text)){
+
+                return 'SV';
+
+            }
+
+            if(/\beac\b|estimate at completion/.test(text)){
+
+                return 'EAC';
+
+            }
+
+        }
+
+        return null;
+
+    }
+
+
+    /* =================================================
+       PART 5 — IMPROVE SPECIFIC OPTION EXPLANATIONS
+       ================================================= */
+
+    function setReason(q,option,text){
+
+        if(!q.optionReasons){
+
+            q.optionReasons = {};
+
+        }
+
+        if(!q.optionReasons[option]){
+
+            q.optionReasons[option] = text;
+
+        }
+
+    }
+
+
+    function improveAlternatives(q){
+
+        if(!Array.isArray(q.opts) || !q.opts.length){
+
+            return;
+
+        }
+
+        const key = reasoningFor(q);
+
+        if(!key) return;
+
+
+        /* Exact explanations for the after-PTA question */
+
+        if(key === 'PTA_PROFIT'){
+
+            q.opts.forEach(option=>{
+
+                const text = normalise(option);
+
+                if(/profit remains constant/.test(text)){
+
+                    setReason(
+
+                        q,option,
+
+                        'Incorrect. After PTA, FP = PC and CP = PC − FC. Since PC remains constant while FC increases, CP cannot remain constant. A cost increase of 1,000 reduces profit by 1,000.'
+
+                    );
+
+                }else if(
+
+                    /client pays the full additional cost/.test(text)
+
+                ){
+
+                    setReason(
+
+                        q,option,
+
+                        'Incorrect. FP = min(UP, PC). The client payment is already capped at PC. Additional cost must therefore be absorbed by the contractor.'
+
+                    );
+
+                }else if(
+
+                    /profit decreases by the full additional cost/.test(text)
+
+                ){
+
+                    setReason(
+
+                        q,option,
+
+                        'Correct. CP = FP − FC. After PTA, FP = PC, so CP = PC − FC. Therefore ΔCP = −ΔFC. Every additional unit of cost reduces contractor profit by exactly one unit.'
+
+                    );
+
+                }else if(
+
+                    /sharing ratio is automatically reversed/.test(text)
+
+                ){
+
+                    setReason(
+
+                        q,option,
+
+                        'Incorrect. The contractual sharing ratio is not reversed. The price ceiling instead becomes binding, making FP constant. The contractor bears the entire marginal increase in cost.'
+
+                    );
+
+                }
+
+            });
+
+        }
+
+
+        /* Definition-based formula distractors */
+
+        const formulaDefinitions = [
+
+            {
+                regex:/^bcwp\s*\/\s*acwp$/i,
+                reason:'BCWP / ACWP calculates CPI, the Cost Performance Index. It measures cost efficiency.'
+            },
+
+            {
+                regex:/^bcwp\s*\/\s*bcws$/i,
+                reason:'BCWP / BCWS calculates SPI, the Schedule Performance Index. It measures schedule performance.'
+            },
+
+            {
+                regex:/^bcwp\s*[-−–]\s*acwp$/i,
+                reason:'BCWP − ACWP calculates CV, the Cost Variance.'
+            },
+
+            {
+                regex:/^bcwp\s*[-−–]\s*bcws$/i,
+                reason:'BCWP − BCWS calculates SV, the Schedule Variance.'
+            },
+
+            {
+                regex:/^bac\s*[-−–]\s*eac$/i,
+                reason:'BAC − EAC calculates VAC, the forecast budget variance at completion.'
+            },
+
+            {
+                regex:/^bac\s*\/\s*cpi$/i,
+                reason:'BAC / CPI forecasts EAC assuming current cost efficiency continues.'
+            },
+
+            {
+                regex:/^acwp\s*\/\s*bcwp$/i,
+                reason:'ACWP / BCWP is the reciprocal of CPI, not the standard Cost Performance Index.'
+            },
+
+            {
+                regex:/^bcws\s*\/\s*bcwp$/i,
+                reason:'BCWS / BCWP is the reciprocal of SPI, not the standard Schedule Performance Index.'
+            }
+
+        ];
+
+        q.opts.forEach(option=>{
+
+            const trimmed = String(option).trim();
+
+            const match = formulaDefinitions.find(
+
+                item=>item.regex.test(trimmed)
+
+            );
+
+            if(match){
+
+                setReason(q,option,match.reason);
+
+            }
+
+        });
+
+    }
+
+
+    bank.forEach(improveAlternatives);
+
+
+    /* =================================================
+       PART 6 — RENDER MATHEMATICAL REASONING
+       ================================================= */
+
+    function componentHTML(key){
+
+        const c = components[key];
+
+        if(!c) return '';
+
+        let symbol = key;
+
+        if(key === 'TFLOAT') symbol = 'TF';
+
+        if(key === 'FFLOAT') symbol = 'FF';
+
+        return `
+
+            <div class="v212-component">
+
+                <strong>
+
+                    <span class="v212-symbol">
+
+                        ${esc(symbol)}
+
+                    </span>
+
+                    — ${esc(c[0])}
+
+                </strong>
+
+                <p>${esc(c[1])}</p>
+
+                <p class="v212-no">
+
+                    NO: ${esc(c[2])}
+
+                </p>
+
+            </div>
+
+        `;
+
+    }
+
+
+    function reasoningHTML(key){
+
+        const r = reasoning[key];
+
+        if(!r) return '';
+
+        return `
+
+            <section class="v212-math-section">
+
+                <h3>
+
+                    Formula-Based Explanation
+
+                </h3>
+
+                <h4>${esc(r.title)}</h4>
+
+                <p>${esc(r.explanation)}</p>
+
+
+                <h4>1. Relevant formulas</h4>
+
+                ${r.formulas.map(f=>`
+
+                    <div class="v212-equation">
+
+                        ${esc(f)}
+
+                    </div>
+
+                `).join('')}
+
+
+                <details open>
+
+                    <summary>
+
+                        2. Components and abbreviations
+
+                    </summary>
+
+                    ${r.symbols.map(
+
+                        componentHTML
+
+                    ).join('')}
+
+                </details>
+
+
+                <h4>3. Why the mathematical relationship works</h4>
+
+                ${r.proof.map((line,index)=>`
+
+                    <div class="v212-step">
+
+                        <strong>Step ${index+1}</strong>
+
+                        <p>${esc(line)}</p>
+
+                    </div>
+
+                `).join('')}
+
+
+                <details open>
+
+                    <summary>
+
+                        4. Numerical example
+
+                    </summary>
+
+                    <div class="v212-example">
+
+                        <small>
+
+                            Illustrative study example
+
+                        </small>
+
+                        ${r.example.map(line=>`
+
+                            <p>${esc(line)}</p>
+
+                        `).join('')}
+
+                    </div>
+
+                </details>
+
+
+                <div class="v211-no">
+
+                    <strong>
+
+                        5. 🇳🇴 Enkel norsk forklaring
+
+                    </strong>
+
+                    <p>${esc(r.norwegian)}</p>
+
+                </div>
+
+
+                ${r.assumption ? `
+
+                    <div class="v212-note">
+
+                        <strong>
+
+                            Assumptions and limitations
+
+                        </strong>
+
+                        <p>${esc(r.assumption)}</p>
+
+                    </div>
+
+                ` : ''}
+
+
+                <small>
+
+                    Notation follows the V2.9
+
+                    teaching convention.
+
+                    FC = Final Cost;
+
+                    FP = Final Price.
+
+                </small>
+
+            </section>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       PART 7 — SAFE INTEGRATION WITH THEORY SOLUTIONS
+
+       V2.11 keeps its theory renderer private.
+       Temporarily attach a unique marker to the academic
+       explanation during rendering, then replace that
+       marker with the relevant formula section.
+
+       No question IDs or answer keys are changed.
+       ================================================= */
+
+    function extendTheorySolutions(renderer,items){
+
+        const candidates = [...new Set(
+
+            items.filter(q=>
+
+                q &&
+
+                Array.isArray(q.opts) &&
+
+                q.opts.length &&
+
+                reasoningFor(q)
+
+            )
+
+        )];
+
+        if(!candidates.length){
+
+            return renderer();
+
+        }
+
+        const changes = [];
+
+        let html = '';
+
+
+        try{
+
+            candidates.forEach((q,index)=>{
+
+                improveAlternatives(q);
+
+                const key = reasoningFor(q);
+
+                const marker =
+
+                    'V212FORMULAMARKER' +
+
+                    index +
+
+                    'END';
+
+                const hadOriginal =
+
+                    Object.prototype.hasOwnProperty.call(
+
+                        q,
+
+                        'explanationEN'
+
+                    );
+
+                const original = q.explanationEN;
+
+                const topic = topics[q.tid];
+
+                const base =
+
+                    original ||
+
+                    topic?.en ||
+
+                    q.ex ||
+
+                    '';
+
+                changes.push({
+
+                    q,
+
+                    key,
+
+                    marker,
+
+                    original,
+
+                    hadOriginal
+
+                });
+
+                q.explanationEN =
+
+                    base + ' ' + marker;
+
+            });
+
+            html = renderer();
+
+        }finally{
+
+            changes.forEach(change=>{
+
+                if(change.hadOriginal){
+
+                    change.q.explanationEN =
+
+                        change.original;
+
+                }else{
+
+                    delete change.q.explanationEN;
+
+                }
+
+            });
+
+        }
+
+
+        const container =
+
+            document.createElement('div');
+
+        container.innerHTML = html;
+
+
+        changes.forEach(change=>{
+
+            const sections = container.querySelectorAll(
+
+                '.v211-theory'
+
+            );
+
+            sections.forEach(section=>{
+
+                const paragraph = [...section.querySelectorAll(
+
+                    'p'
+
+                )].find(p=>
+
+                    p.textContent.includes(change.marker)
+
+                );
+
+                if(!paragraph) return;
+
+                const academicSection =
+
+                    paragraph.closest(
+
+                        '.v211-theory-section'
+
+                    );
+
+                if(
+
+                    academicSection &&
+
+                    !section.querySelector('.v212-math-section')
+
+                ){
+
+                    academicSection.insertAdjacentHTML(
+
+                        'afterend',
+
+                        reasoningHTML(change.key)
+
+                    );
+
+                }
+
+            });
+
+        });
+
+
+        /* Remove temporary markers from every text node. */
+
+        const walker = document.createTreeWalker(
+
+            container,
+
+            NodeFilter.SHOW_TEXT
+
+        );
+
+        let node;
+
+        while((node = walker.nextNode())){
+
+            node.nodeValue = node.nodeValue.replace(
+
+                /V212FORMULAMARKER\d+END/g,
+
+                ''
+
+            );
+
+        }
+
+
+        return container.innerHTML;
+
+    }
+
+
+    /* =================================================
+       PART 8 — PRACTICE QUESTIONS AND PAST EXAMS
+       ================================================= */
+
+    const previousPracticeV212 = practice;
+
+    practice = function(){
+
+        if(!showAnswer){
+
+            return previousPracticeV212();
+
+        }
+
+        const q = questions()[questionIndex];
+
+        if(!q){
+
+            return previousPracticeV212();
+
+        }
+
+        return extendTheorySolutions(
+
+            previousPracticeV212,
+
+            [q]
+
+        );
+
+    };
+
+
+    /* =================================================
+       PART 9 — EXAM SIMULATOR
+
+       Only display reasoning after examination submission.
+       ================================================= */
+
+    const previousSimulatorV212 = simulator;
+
+    simulator = function(){
+
+        if(!exam || !exam.done){
+
+            return previousSimulatorV212();
+
+        }
+
+        return extendTheorySolutions(
+
+            previousSimulatorV212,
+
+            exam.qs || []
+
+        );
+
+    };
+
+
+    /* =================================================
+       PART 10 — MISTAKE TRACKER
+       ================================================= */
+
+    const previousMistakesV212 = mistakes;
+
+    mistakes = function(){
+
+        const incorrectIds = new Set(
+
+            db.answers
+
+                .filter(a=>!a.ok)
+
+                .map(a=>a.id)
+
+        );
+
+        const items = bank.filter(
+
+            q=>incorrectIds.has(q.id)
+
+        );
+
+        return extendTheorySolutions(
+
+            previousMistakesV212,
+
+            items
+
+        );
+
+    };
+
+
+    /* =================================================
+       PART 11 — IMPROVE SOURCE AND VERSION INFORMATION
+       ================================================= */
+
+    const previousSettingsV212 = settings;
+
+    settings = function(){
+
+        const supported = bank.filter(q=>
+
+            q.opts?.length &&
+
+            reasoningFor(q)
+
+        ).length;
+
+        return previousSettingsV212() + `
+
+            <div class="card">
+
+                <h2>
+
+                    Version 2.12 — Formula-Based Theory
+
+                </h2>
+
+                <p>
+
+                    ${supported} theory or multiple-choice
+
+                    practice items currently match the
+
+                    formula reasoning library.
+
+                </p>
+
+                <p>✓ Mathematical reasoning</p>
+
+                <p>✓ Relevant formulas in theory solutions</p>
+
+                <p>✓ Full component definitions</p>
+
+                <p>✓ Formula-based numerical examples</p>
+
+                <p>✓ Specific PTA alternative explanations</p>
+
+                <p>✓ Improved EVA formula distractor explanations</p>
+
+                <p>✓ Norwegian explanations</p>
+
+                <p>✓ Consistent V2.9 notation</p>
+
+                <p>✓ Practice Questions and Past Exams</p>
+
+                <p>✓ Exam Simulator after submission</p>
+
+                <p>✓ Mistake Tracker</p>
+
+                <p>
+
+                    Formula-based examples are illustrative
+
+                    unless explicitly identified as
+
+                    original examination calculations.
+
+                </p>
+
+                <p>
+
+                    Questions without a relevant formula
+
+                    retain their existing theory explanation.
+
+                </p>
+
+                <p>
+
+                    Existing answer keys, question IDs,
+
+                    bookmarks, flashcards and study
+
+                    progress are preserved.
+
+                </p>
+
+                <small>
+
+                    Not all individual distractors have
+
+                    separately authored explanations.
+
+                    Unsupported explanations are not
+
+                    automatically invented.
+
+                </small>
+
+            </div>
+
+        `;
+
+    };
+
+
+    db.contentVersion = '2.12';
+
+    save();
+
+    render();
+
+    console.log(
+
+        'IND510 Exam Hub V2.12 loaded.',
+
+        Object.keys(reasoning).length,
+
+        'formula reasoning templates.'
+
+    );
+
+})();
+</script>
    
   
 </body>
