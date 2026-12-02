@@ -31526,6 +31526,742 @@ console.log(
 
 })();
 </script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.18
+   Quick Navigation & Full Answer Highlighting
+   ===================================================== */
+
+(function upgradeV218(){
+
+    /* ================================================
+       1. ANSWER HIGHLIGHTING AND BUTTON STYLING
+       ================================================ */
+
+    const style = document.createElement('style');
+
+    style.textContent = `
+
+        /* Selected answer before submission */
+
+        .v211-option.selected:not(.correct-option):not(.wrong-option),
+        .v217-option:has(input:checked) {
+
+            background: #7953ce12;
+            border-color: #7953ce;
+
+        }
+
+
+        /* Correct answer — entire box */
+
+        .v211-option.correct-option,
+        .v218-correct {
+
+            background: #21865319 !important;
+            border: 2px solid #218653 !important;
+            box-shadow: none !important;
+
+        }
+
+
+        /* Incorrect selected answer — entire box */
+
+        .v211-option.wrong-option,
+        .v218-incorrect {
+
+            background: #d74d6219 !important;
+            border: 2px solid #d74d62 !important;
+            box-shadow: none !important;
+
+        }
+
+
+        /* Detailed alternative review boxes */
+
+        .v211-review-option.correct {
+
+            background: #2186530d;
+            border-left: 4px solid #218653;
+
+        }
+
+        .v211-review-option.incorrect:has(.v218-wrong-label) {
+
+            background: #d74d6219;
+            border-left: 4px solid #d74d62;
+
+        }
+
+
+        /* Correct and incorrect result boxes */
+
+        .v218-feedback-correct {
+
+            background: #21865312 !important;
+            border: 2px solid #218653 !important;
+            border-radius: 12px;
+
+        }
+
+        .v218-feedback-incorrect {
+
+            background: #d74d6212 !important;
+            border: 2px solid #d74d62 !important;
+            border-radius: 12px;
+
+        }
+
+        .v218-feedback-neutral {
+
+            border: 1px solid var(--border);
+            border-radius: 12px;
+
+        }
+
+
+        /* Answer status labels */
+
+        .v218-answer-status {
+
+            margin-left: auto;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 6px;
+            white-space: nowrap;
+
+        }
+
+        .v218-right-label {
+
+            color: #218653;
+            background: #21865312;
+
+        }
+
+        .v218-wrong-label {
+
+            color: #d74d62;
+            background: #d74d6212;
+
+        }
+
+
+        /* Quick navigation */
+
+        .v218-quick-navigation {
+
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 9px;
+            margin: 12px 0;
+
+        }
+
+        .v218-next {
+
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border-color: #7953ce !important;
+            color: #7953ce !important;
+            font-weight: 700;
+            cursor: pointer;
+
+        }
+
+        .v218-next:hover:not(:disabled) {
+
+            background: #7953ce15;
+
+        }
+
+        .v218-next:disabled {
+
+            opacity: .45;
+            cursor: not-allowed;
+
+        }
+
+
+        /* Dark mode */
+
+        body.dark .v211-option.correct-option,
+        body.dark .v218-correct,
+        body.dark .v218-feedback-correct {
+
+            background: #21865330 !important;
+            border-color: #62ce95 !important;
+
+        }
+
+        body.dark .v211-option.wrong-option,
+        body.dark .v218-incorrect,
+        body.dark .v218-feedback-incorrect {
+
+            background: #d74d6230 !important;
+            border-color: #ff8795 !important;
+
+        }
+
+        body.dark .v218-right-label {
+
+            color: #62ce95;
+
+        }
+
+        body.dark .v218-wrong-label {
+
+            color: #ff8795;
+
+        }
+
+        body.dark .v218-next {
+
+            color: #bba5ff !important;
+
+        }
+
+
+        @media(max-width:650px){
+
+            .v218-answer-status {
+
+                white-space: normal;
+                font-size: 11px;
+                padding: 4px 6px;
+
+            }
+
+            .v218-quick-navigation {
+
+                gap: 7px;
+
+            }
+
+            .v218-next {
+
+                flex-grow: 1;
+
+            }
+
+        }
+
+    `;
+
+    document.head.appendChild(style);
+
+
+    /* ================================================
+       2. FIND EXISTING QUESTION BUTTONS
+       ================================================ */
+
+    function buttonText(button){
+
+        return button.textContent
+            .replace(/\s+/g,' ')
+            .trim()
+            .toLowerCase();
+
+    }
+
+    function findButton(root,text){
+
+        return Array.from(
+            root.querySelectorAll('button')
+        ).find(button =>
+
+            !button.classList.contains('v218-next') &&
+            buttonText(button) === text.toLowerCase()
+
+        );
+
+    }
+
+
+    /* ================================================
+       3. QUICK NEXT QUESTION
+
+       Delegate to the original Next question button.
+       This preserves existing random mode, exam order,
+       bookmarks and question filters.
+       ================================================ */
+
+    window.quickNextV218 = function(){
+
+        const root = document.getElementById('content');
+
+        if(!root) return;
+
+        const original = findButton(
+            root,
+            'Next question'
+        );
+
+        if(!original || original.disabled) return;
+
+        original.click();
+
+        window.scrollTo({
+
+            top:0,
+            behavior:'instant'
+
+        });
+
+    };
+
+
+    function addQuickNext(root){
+
+        if(!root) return;
+
+        if(root.querySelector('.v218-next')) return;
+
+        const reveal = findButton(
+            root,
+            'Reveal solution'
+        );
+
+        const originalNext = findButton(
+            root,
+            'Next question'
+        );
+
+        if(!reveal || !originalNext) return;
+
+        const next = document.createElement('button');
+
+        next.type = 'button';
+
+        next.className = 'v218-next';
+
+        next.textContent = 'Next question →';
+
+        next.title =
+
+            'Continue without scrolling through the solution';
+
+        next.disabled = originalNext.disabled;
+
+        next.addEventListener(
+            'click',
+            window.quickNextV218
+        );
+
+        reveal.insertAdjacentElement(
+            'afterend',
+            next
+        );
+
+    }
+
+
+    /* ================================================
+       4. ADD ANSWER STATUS LABELS
+
+       Use the existing V2.11 answer evaluation.
+       Do not change the academic answer keys.
+       ================================================ */
+
+    function statusLabel(text,correct){
+
+        const label = document.createElement('span');
+
+        label.className =
+
+            'v218-answer-status ' +
+
+            (correct
+
+                ? 'v218-right-label'
+
+                : 'v218-wrong-label');
+
+        label.textContent = text;
+
+        return label;
+
+    }
+
+
+    function highlightAlternatives(root){
+
+        const alternatives = root.querySelectorAll(
+            '.v211-option'
+        );
+
+        alternatives.forEach(option => {
+
+            const existing = option.querySelector(
+                '.v218-answer-status'
+            );
+
+            if(existing) existing.remove();
+
+            const control = option.querySelector(
+                'input'
+            );
+
+            const correctOption =
+                option.classList.contains(
+                    'correct-option'
+                );
+
+            const wrongOption =
+                option.classList.contains(
+                    'wrong-option'
+                );
+
+            if(correctOption){
+
+                option.appendChild(
+
+                    statusLabel(
+
+                        control?.checked
+
+                            ? '✓ Correct'
+
+                            : '✓ Correct answer',
+
+                        true
+
+                    )
+
+                );
+
+            }else if(wrongOption){
+
+                option.appendChild(
+
+                    statusLabel(
+                        '✕ Incorrect',
+                        false
+                    )
+
+                );
+
+            }
+
+        });
+
+    }
+
+
+    /* ================================================
+       5. HIGHLIGHT THE MAIN RESULT BOX
+
+       Supports both theory and numerical answers.
+       ================================================ */
+
+    function highlightFeedback(root){
+
+        if(!showAnswer) return;
+
+        const text = String(feedback || '').trim();
+
+        let resultType = 'neutral';
+
+        if(/^correct\b/i.test(text)){
+
+            resultType = 'correct';
+
+        }else if(
+
+            /not quite|incorrect|wrong/i.test(text)
+
+        ){
+
+            resultType = 'incorrect';
+
+        }
+
+        const headings = Array.from(
+
+            root.querySelectorAll(
+                'h2,h3,h4,strong,b'
+            )
+
+        );
+
+        const feedbackHeading = headings.find(node => {
+
+            const value =
+                node.textContent.trim();
+
+            return /^(Correct!?|Not quite.*|Incorrect!?|Wrong answer.*|Solution(?: review)?)$/i
+                .test(value);
+
+        });
+
+        if(!feedbackHeading) return;
+
+        const resultBox = feedbackHeading.closest(
+            '.card, .feedback, .solution'
+        );
+
+        if(!resultBox) return;
+
+        /*
+           Avoid colouring the entire question card
+           if no separate feedback box exists.
+        */
+
+        if(
+
+            resultBox.querySelector('#answer') ||
+
+            resultBox.querySelector('.v211-options')
+
+        ){
+
+            feedbackHeading.style.color =
+
+                resultType === 'correct'
+
+                    ? '#218653'
+
+                    : resultType === 'incorrect'
+
+                        ? '#d74d62'
+
+                        : '';
+
+            return;
+
+        }
+
+        resultBox.classList.remove(
+
+            'v218-feedback-correct',
+
+            'v218-feedback-incorrect',
+
+            'v218-feedback-neutral'
+
+        );
+
+        resultBox.classList.add(
+
+            'v218-feedback-' + resultType
+
+        );
+
+    }
+
+
+    /* ================================================
+       6. IMPROVE SMART STUDY RESULT BOXES
+       ================================================ */
+
+    function highlightSmartStudy(root){
+
+        root.querySelectorAll(
+            '.v217-result'
+        ).forEach(box => {
+
+            const heading = box.querySelector('h3');
+
+            const text = heading?.textContent.trim() || '';
+
+            box.classList.remove(
+
+                'v218-feedback-correct',
+
+                'v218-feedback-incorrect',
+
+                'v218-feedback-neutral'
+
+            );
+
+            if(/^Correct!?$/i.test(text)){
+
+                box.classList.add(
+                    'v218-feedback-correct'
+                );
+
+            }else if(/^Incorrect!?$/i.test(text)){
+
+                box.classList.add(
+                    'v218-feedback-incorrect'
+                );
+
+            }else if(/revealed/i.test(text)){
+
+                box.classList.add(
+                    'v218-feedback-neutral'
+                );
+
+            }
+
+        });
+
+    }
+
+
+    /* ================================================
+       7. INTEGRATE WITH EXISTING PAGE RENDERER
+       ================================================ */
+
+    const previousRenderV218 = render;
+
+    function enhancePage(){
+
+        const root = document.getElementById('content');
+
+        if(!root) return;
+
+        if(
+
+            page === 'Practice Questions' ||
+
+            page === 'Past Exams'
+
+        ){
+
+            addQuickNext(root);
+
+            highlightAlternatives(root);
+
+            highlightFeedback(root);
+
+        }
+
+        if(page === 'Smart Study'){
+
+            highlightSmartStudy(root);
+
+        }
+
+        /*
+           Never reveal answer colours during an
+           active timed examination.
+        */
+
+        if(
+
+            page === 'Exam Simulator' &&
+
+            typeof exam !== 'undefined' &&
+
+            exam?.done
+
+        ){
+
+            highlightAlternatives(root);
+
+        }
+
+    }
+
+
+    render = function(){
+
+        previousRenderV218();
+
+        /*
+           V2.11 synchronises the correct-option and
+           wrong-option classes after rendering.
+        */
+
+        queueMicrotask(enhancePage);
+
+    };
+
+
+    /* ================================================
+       8. KEEP QUICK BUTTON IN SYNC
+       ================================================ */
+
+    const previousCheckV218 = checkQuestion;
+
+    checkQuestion = function(){
+
+        const result = previousCheckV218();
+
+        queueMicrotask(enhancePage);
+
+        return result;
+
+    };
+
+
+    /* ================================================
+       9. SETTINGS AND VERSION INFORMATION
+       ================================================ */
+
+    const previousSettingsV218 = settings;
+
+    settings = function(){
+
+        return previousSettingsV218() + `
+
+            <div class="card">
+
+                <h2>
+
+                    Version 2.18 — Quick Navigation
+
+                </h2>
+
+                <p>✓ Next question beside Reveal solution</p>
+
+                <p>✓ Original bottom navigation retained</p>
+
+                <p>✓ Full green correct-answer backgrounds</p>
+
+                <p>✓ Full red incorrect-answer backgrounds</p>
+
+                <p>✓ Missed correct answers highlighted</p>
+
+                <p>✓ Multiple Response highlighting</p>
+
+                <p>✓ Correct and incorrect feedback boxes</p>
+
+                <p>✓ Smart Study result highlighting</p>
+
+                <p>✓ Dark mode support</p>
+
+                <p>✓ Existing Random Mode preserved</p>
+
+                <p>✓ Existing examination order preserved</p>
+
+                <p>
+
+                    No changes to answer keys,
+
+                    mathematical calculations,
+
+                    bookmarks or study progress.
+
+                </p>
+
+            </div>
+
+        `;
+
+    };
+
+
+    db.contentVersion = '2.18';
+
+    save();
+
+    render();
+
+    console.log(
+
+        'IND510 Exam Hub V2.18 loaded.'
+
+    );
+
+})();
+</script>
    
   
 </body>
