@@ -13630,6 +13630,2024 @@ console.log('IND510 Exam Hub V2.3 loaded.');
 
 })();
 </script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.11
+   Multiple Response and Detailed Theory Solutions
+   ===================================================== */
+
+(function upgradeV211(){
+
+    /* =================================================
+       PART 1 — STYLING
+       ================================================= */
+
+    const style = document.createElement('style');
+
+    style.textContent = `
+
+        .v211-options {
+            display: grid;
+            gap: 9px;
+            margin: 16px 0;
+        }
+
+        .v211-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            border-radius: 10px;
+            cursor: pointer;
+            line-height: 1.55;
+        }
+
+        .v211-option.selected {
+            border: 2px solid #7953ce;
+            box-shadow: 0 0 0 2px #7953ce15;
+        }
+
+        .v211-option input {
+            width: 19px !important;
+            min-width: 19px !important;
+            height: 19px;
+            margin: 0 !important;
+            accent-color: #7953ce;
+            flex-shrink: 0;
+        }
+
+        .v211-option.correct-option {
+            border: 2px solid #218653;
+        }
+
+        .v211-option.wrong-option {
+            border: 2px solid #d74d62;
+        }
+
+        .v211-theory {
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 20px;
+            margin-top: 20px;
+            background: var(--card);
+        }
+
+        .v211-theory h2 {
+            color: var(--accent);
+            margin-top: 0;
+        }
+
+        .v211-theory-section {
+            margin: 18px 0;
+            line-height: 1.7;
+        }
+
+        .v211-review-option {
+            padding: 13px;
+            margin: 10px 0;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+        }
+
+        .v211-review-option.correct {
+            border-left: 4px solid #218653;
+        }
+
+        .v211-review-option.incorrect {
+            border-left: 4px solid #d74d62;
+        }
+
+        .v211-no {
+            background: var(--bg);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 14px;
+            line-height: 1.7;
+        }
+
+        .v211-question-type {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 7px;
+            border: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 700;
+            margin: 8px 0;
+        }
+
+        .v211-selection-count {
+            font-size: 13px;
+            color: var(--muted);
+            margin: 8px 0;
+        }
+
+        .v211-option-status {
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 7px;
+        }
+
+        @media(max-width:600px){
+
+            .v211-option {
+                padding: 11px;
+            }
+
+            .v211-theory {
+                padding: 13px;
+            }
+
+        }
+
+    `;
+
+    document.head.appendChild(style);
+
+
+    /* =================================================
+       PART 2 — MULTIPLE RESPONSE DATA FORMAT
+
+       Keep the existing question-bank format.
+
+       q.multi = true
+       q.multiAnswers = [correct alternatives]
+       q.optionReasons = {alternative: explanation}
+       ================================================= */
+
+    function addMultipleResponse(data){
+
+        const existing = bank.find(
+            q => q.sourceKey === data.sourceKey
+        );
+
+        if(existing) return existing;
+
+        const before = bank.length;
+
+        add(
+
+            data.topic,
+
+            data.question,
+
+            data.answers.join(' | '),
+
+            data.explanation,
+
+            data.options,
+
+            data.origin
+
+        );
+
+        if(bank.length === before){
+
+            console.warn(
+                'Could not add multiple response:',
+                data.sourceKey
+            );
+
+            return null;
+
+        }
+
+        const q = bank[bank.length-1];
+
+        Object.assign(q,{
+
+            multi:true,
+
+            multiAnswers:data.answers,
+
+            optionReasons:data.reasons || {},
+
+            explanationEN:data.explanation,
+
+            explanationNO:data.norwegian || '',
+
+            sourceKey:data.sourceKey,
+
+            sourceNote:data.sourceNote || ''
+
+        });
+
+        return q;
+
+    }
+
+
+    /* =================================================
+       PART 3 — SOURCE-CHECKED EXAM QUESTION
+
+       Autumn 2024, Q2, Beatrice.
+
+       Original alternatives retained.
+       Answer established from Gardiner Chapter 1
+       and the supplied EXAM HELP notes.
+       ================================================= */
+
+    addMultipleResponse({
+
+        sourceKey:'H24-Q2-BEATRICE',
+
+        topic:'Management activities',
+
+        origin:'H24 Q2 · Original multiple response format',
+
+        question:
+
+            'According to Gardiner (2005), the activities of a project manager can be categorized into four main activities. Which of the following are these four main activities?',
+
+        options:[
+
+            'Quality management',
+
+            'Organizing',
+
+            'Budgeting',
+
+            'Earned value analysis',
+
+            'Scheduling',
+
+            'Risk management',
+
+            'Stakeholder management',
+
+            'Planning',
+
+            'Leading',
+
+            'Capital management',
+
+            'Controlling',
+
+            'Procurement management',
+
+            'Strategy making'
+
+        ],
+
+        answers:[
+
+            'Organizing',
+
+            'Planning',
+
+            'Leading',
+
+            'Controlling'
+
+        ],
+
+        explanation:
+
+            'Gardiner identifies planning, organising, controlling and leading or motivating as four overarching management activities. The other alternatives may be important project management responsibilities, techniques or functional areas, but they are not the four categories requested by this question.',
+
+        norwegian:
+
+            'Gardiner deler ledelsesarbeidet inn i fire overordnede aktiviteter: planlegging, organisering, kontroll og ledelse eller motivering. Budsjettering, risikostyring og andre oppgaver er viktige, men de er ikke de fire hovedkategoriene som oppgaven spør etter.',
+
+        sourceNote:
+
+            'Autumn 2024, Question 2 — Beatrice, p. 6. Answer supported by Gardiner (2005), Chapter 1, and EXAM HELP.pdf. No official H24 marking scheme supplied.',
+
+        reasons:{
+
+            'Quality management':
+
+                'Quality management is a project management area concerned with quality requirements and performance. It is not one of the four overarching activities named in the question.',
+
+            'Organizing':
+
+                'Organising establishes responsibilities, structures, resources and coordination arrangements for the work.',
+
+            'Budgeting':
+
+                'Budgeting allocates financial resources and supports planning and cost control. It is not a separate overarching activity in this four-part classification.',
+
+            'Earned value analysis':
+
+                'Earned Value Analysis is a project performance measurement technique that supports controlling.',
+
+            'Scheduling':
+
+                'Scheduling establishes the timing and sequence of project activities. It is a technique within project planning and control.',
+
+            'Risk management':
+
+                'Risk management addresses uncertainty and responses to risks. It is not one of the four overarching activities in this classification.',
+
+            'Stakeholder management':
+
+                'Stakeholder management concerns identifying and managing stakeholder interests and relationships. It is not one of the four named categories.',
+
+            'Planning':
+
+                'Planning establishes project objectives and determines the activities and resources required to achieve them.',
+
+            'Leading':
+
+                'Leading concerns directing, motivating and influencing people so that project objectives can be achieved.',
+
+            'Capital management':
+
+                'Capital management concerns financial resources and investment decisions. It is not one of the four specified management activities.',
+
+            'Controlling':
+
+                'Controlling monitors actual performance against plans and initiates appropriate corrective action.',
+
+            'Procurement management':
+
+                'Procurement management concerns obtaining and administering goods and services from external suppliers.',
+
+            'Strategy making':
+
+                'Strategy making concerns broader strategic direction and choices. It is not one of the four activities listed by Gardiner in this classification.'
+
+        }
+
+    });
+
+
+    /* =================================================
+       PART 4 — ADDITIONAL MULTIPLE RESPONSE PRACTICE
+
+       Clearly identify generated exam-style questions.
+       Do not present them as original examination items.
+       ================================================= */
+
+    addMultipleResponse({
+
+        sourceKey:'GENERATED-PRIMARY-CHARACTERISTICS-MS',
+
+        topic:'Primary characteristics',
+
+        origin:'Generated practice · Multiple Response',
+
+        question:
+
+            'Which of the following are the three primary characteristics of a project according to Gardiner?',
+
+        options:[
+
+            'Temporary',
+
+            'Unique',
+
+            'Progressive elaboration',
+
+            'Short product lifetime',
+
+            'Permanent operations',
+
+            'Competition for resources',
+
+            'Organisational complexity'
+
+        ],
+
+        answers:[
+
+            'Temporary',
+
+            'Unique',
+
+            'Progressive elaboration'
+
+        ],
+
+        explanation:
+
+            'Projects are distinguished from other activities by being temporary, unique and requiring progressive elaboration. Competition for resources and organisational complexity are secondary characteristics rather than primary characteristics.',
+
+        norwegian:
+
+            'Et prosjekt er midlertidig, unikt og utvikles gradvis i detalj. Ressurskonkurranse og organisatorisk kompleksitet er sekundære kjennetegn.',
+
+        reasons:{
+
+            'Temporary':
+
+                'A project has a defined beginning and end, even when it lasts for several years.',
+
+            'Unique':
+
+                'The deliverable or the process of producing it has unique characteristics.',
+
+            'Progressive elaboration':
+
+                'Project details are developed progressively as information becomes available.',
+
+            'Short product lifetime':
+
+                'The project is temporary, but its deliverables may continue to exist for many years.',
+
+            'Permanent operations':
+
+                'Permanent repetitive operations are not temporary project undertakings.',
+
+            'Competition for resources':
+
+                'Competition for resources is identified as a secondary characteristic.',
+
+            'Organisational complexity':
+
+                'Organisational complexity is a secondary characteristic rather than a primary one.'
+
+        }
+
+    });
+
+
+    /* =================================================
+       PART 5 — ANSWER SERIALIZATION AND SCORING
+
+       Store selected alternatives as one string to remain
+       compatible with existing answer history and exams.
+       ================================================= */
+
+    function isMultiple(q){
+
+        return Boolean(
+
+            q &&
+
+            q.multi === true &&
+
+            Array.isArray(q.multiAnswers)
+
+        );
+
+    }
+
+
+    function selectedAnswers(q, answer){
+
+        const raw = String(answer || '');
+
+        if(!raw.trim()) return [];
+
+        if(!isMultiple(q)){
+
+            return [raw.trim()];
+
+        }
+
+        return raw
+
+            .split(' | ')
+
+            .map(s=>s.trim())
+
+            .filter(s=>s && q.opts.includes(s));
+
+    }
+
+
+    function expectedAnswers(q){
+
+        if(isMultiple(q)){
+
+            return q.multiAnswers;
+
+        }
+
+        return [String(q.a)];
+
+    }
+
+
+    const previousCorrectV211 = correct;
+
+    correct = function(q,answer){
+
+        if(!isMultiple(q)){
+
+            return previousCorrectV211(q,answer);
+
+        }
+
+        const chosen = new Set(
+            selectedAnswers(q,answer)
+        );
+
+        const expected = new Set(
+            q.multiAnswers
+        );
+
+        /*
+           Exact-set scoring:
+           Every correct alternative must be selected,
+           and no incorrect alternative may be selected.
+        */
+
+        return chosen.size === expected.size &&
+
+            [...expected].every(
+
+                value=>chosen.has(value)
+
+            );
+
+    };
+
+
+    /* =================================================
+       PART 6 — QUESTION INTERFACE
+
+       Numeric questions retain their existing interface.
+       Single Choice uses radio buttons.
+       Multiple Response uses checkboxes.
+       ================================================= */
+
+    const previousQuestionBodyV211 = questionBody;
+
+    function uniqueOptions(q){
+
+        return [...new Set(q.opts)];
+
+    }
+
+
+    questionBody = function(q){
+
+        if(!q || !q.opts || !q.opts.length){
+
+            return previousQuestionBodyV211(q);
+
+        }
+
+        const multi = isMultiple(q);
+
+        const options = uniqueOptions(q);
+
+        return `
+
+            <small>
+
+                Chapter ${q.ch} · ${esc(q.origin)}
+
+            </small>
+
+            <div>
+
+                <span class="v211-question-type">
+
+                    ${multi
+
+                        ? 'Multiple Response'
+
+                        : 'Single Choice'}
+
+                </span>
+
+            </div>
+
+            <h2>${esc(q.q)}</h2>
+
+            <p class="muted">
+
+                ${multi
+
+                    ? 'Select one or more alternatives.'
+
+                    : 'Select one alternative.'}
+
+            </p>
+
+            <div
+
+                class="v211-options"
+
+                data-question-id="${esc(String(q.id))}"
+
+                data-multiple="${multi}"
+
+            >
+
+                ${options.map((option,index)=>`
+
+                    <label class="v211-option">
+
+                        <input
+
+                            type="${multi?'checkbox':'radio'}"
+
+                            name="v211-answer-option"
+
+                            value="${esc(option)}"
+
+                            onchange="updateChoiceV211()"
+
+                        >
+
+                        <span>
+
+                            <strong>
+
+                                ${String.fromCharCode(65+index)}.
+
+                            </strong>
+
+                            ${esc(option)}
+
+                        </span>
+
+                    </label>
+
+                `).join('')}
+
+            </div>
+
+            <div
+
+                id="v211-selection-count"
+
+                class="v211-selection-count"
+
+            >
+
+                No alternatives selected
+
+            </div>
+
+            <input
+
+                id="answer"
+
+                type="text"
+
+                hidden
+
+                style="display:none"
+
+                autocomplete="off"
+
+                aria-hidden="true"
+
+            >
+
+        `;
+
+    };
+
+
+    /* =================================================
+       PART 7 — SELECTION AND EXAM ANSWER PERSISTENCE
+       ================================================= */
+
+    window.updateChoiceV211 = function(){
+
+        const container = document.querySelector(
+
+            '.v211-options'
+
+        );
+
+        const field = el('answer');
+
+        if(!container || !field) return;
+
+        if(
+
+            page === 'Practice Questions' &&
+
+            showAnswer
+
+        ){
+
+            syncChoicesV211();
+
+            return;
+
+        }
+
+        const chosen = Array.from(
+
+            container.querySelectorAll('input:checked')
+
+        ).map(input=>input.value);
+
+        field.value = chosen.join(' | ');
+
+        container.querySelectorAll('.v211-option')
+
+            .forEach(label=>{
+
+                const control = label.querySelector('input');
+
+                label.classList.toggle(
+
+                    'selected',
+
+                    control.checked
+
+                );
+
+            });
+
+        const counter = el('v211-selection-count');
+
+        if(counter){
+
+            counter.textContent =
+
+                chosen.length +
+
+                (chosen.length===1
+
+                    ? ' alternative selected'
+
+                    : ' alternatives selected');
+
+        }
+
+        /* Save immediately during the exam */
+
+        if(
+
+            page === 'Exam Simulator' &&
+
+            exam &&
+
+            !exam.done
+
+        ){
+
+            exam.answers[exam.i] = field.value;
+
+            save();
+
+        }
+
+    };
+
+
+    function syncChoicesV211(){
+
+        const container = document.querySelector(
+
+            '.v211-options'
+
+        );
+
+        const field = el('answer');
+
+        if(!container || !field) return;
+
+        let q = null;
+
+        if(
+
+            page === 'Exam Simulator' &&
+
+            exam &&
+
+            !exam.done
+
+        ){
+
+            q = exam.qs[exam.i];
+
+        }else if(page === 'Practice Questions'){
+
+            q = questions()[questionIndex];
+
+        }
+
+        if(!q) return;
+
+        const chosen = selectedAnswers(q,field.value);
+
+        const reveal =
+
+            page === 'Practice Questions' &&
+
+            showAnswer;
+
+        const expected = reveal
+
+            ? expectedAnswers(q)
+
+            : [];
+
+        container.querySelectorAll('.v211-option')
+
+            .forEach(label=>{
+
+                const control = label.querySelector('input');
+
+                control.checked =
+
+                    chosen.includes(control.value);
+
+                control.disabled = reveal;
+
+                label.classList.toggle(
+
+                    'selected',
+
+                    control.checked
+
+                );
+
+                label.classList.toggle(
+
+                    'correct-option',
+
+                    reveal &&
+
+                    expected.includes(control.value)
+
+                );
+
+                label.classList.toggle(
+
+                    'wrong-option',
+
+                    reveal &&
+
+                    control.checked &&
+
+                    !expected.includes(control.value)
+
+                );
+
+            });
+
+        const counter = el('v211-selection-count');
+
+        if(counter){
+
+            counter.textContent =
+
+                chosen.length +
+
+                (chosen.length===1
+
+                    ? ' alternative selected'
+
+                    : ' alternatives selected');
+
+        }
+
+    }
+
+
+    /* =================================================
+       PART 8 — DETAILED THEORY EXPLANATIONS
+       ================================================= */
+
+    const conceptExplanations = {
+
+        'Project':{
+
+            en:
+
+                'A project is distinguished from ongoing operations by its temporary nature and unique intended outcome. Temporary describes the undertaking, not necessarily the lifetime of its deliverable.',
+
+            no:
+
+                'Prosjektet har en slutt og skal skape noe unikt. Resultatet kan likevel eksistere lenge etter at prosjektet er ferdig.'
+
+        },
+
+        'Primary characteristics':{
+
+            en:
+
+                'The primary characteristics distinguish projects from other activities: temporary nature, uniqueness and progressive elaboration. Resource competition and organisational complexity belong to the secondary characteristics.',
+
+            no:
+
+                'De tre primære kjennetegnene skiller prosjekter fra andre aktiviteter.'
+
+        },
+
+        'Management activities':{
+
+            en:
+
+                'Planning determines objectives and methods. Organising establishes responsibilities and resources. Controlling compares actual performance with plans. Leading or motivating directs and supports the people carrying out the work.',
+
+            no:
+
+                'Planlegg arbeidet, organiser ressursene, kontroller gjennomføringen og led menneskene.'
+
+        },
+
+        'Triple constraint':{
+
+            en:
+
+                'Time, scope and cost are interrelated project constraints. Changing the required scope can affect both the necessary resources and the project duration.',
+
+            no:
+
+                'Tid, omfang og kostnad påvirker hverandre. En endring i én begrensning kan påvirke de andre.'
+
+        },
+
+        'Feedback':{
+
+            en:
+
+                'Feedback uses information about actual system output or performance to identify deviations and support corrective action.',
+
+            no:
+
+                'Feedback bruker informasjon om det som har skjedd, slik at avvik kan korrigeres.'
+
+        },
+
+        'Feed-forward':{
+
+            en:
+
+                'Feed-forward anticipates future deviations and enables preventive action before the undesirable outcome occurs. Its advantage is the possibility of preventing rather than correcting a problem.',
+
+            no:
+
+                'Feed-forward forsøker å oppdage og forebygge problemer før de oppstår.'
+
+        },
+
+        'Project Life Cycle Model':{
+
+            en:
+
+                'The project life cycle provides a structured progression through initiation and definition, planning, execution and control, and closure. Each phase has a different management purpose.',
+
+            no:
+
+                'Prosjektet defineres, planlegges, gjennomføres og kontrolleres, og avsluttes deretter.'
+
+        },
+
+        'Stakeholder':{
+
+            en:
+
+                'Stakeholders are not limited to the project team. The concept also includes relevant individuals and organisations whose interests may be affected by project execution or completion.',
+
+            no:
+
+                'Interessenter er ikke bare prosjektgruppen, men også personer og organisasjoner som kan bli påvirket av prosjektet.'
+
+        },
+
+        'Procurement process':{
+
+            en:
+
+                'The procurement process covers requirements planning, solicitation, awarding and contract administration. The stages distinguish defining the requirement, obtaining supplier offers, awarding the contract and administering its performance.',
+
+            no:
+
+                'Først defineres behovet, deretter innhentes tilbud, kontrakten tildeles og følges opp.'
+
+        },
+
+        'FPI':{
+
+            en:
+
+                'A Fixed Price Incentive contract adjusts contractor profit according to an agreed sharing arrangement. Under the simplified FPI model, the client payment is limited by a price ceiling, transferring further cost increases to the contractor once that ceiling binds.',
+
+            no:
+
+                'Prisen justeres ut fra kostnadsavvik og fordelingsnøkkel, men kunden betaler ikke over pristaket.'
+
+        },
+
+        'CPIF':{
+
+            en:
+
+                'A Cost Plus Incentive Fee contract reimburses allowable actual costs and adjusts the contractor fee according to agreed cost performance incentives and applicable fee limits.',
+
+            no:
+
+                'Kunden dekker tillatte faktiske kostnader og betaler et honorar som justeres etter kostnadsresultatet.'
+
+        },
+
+        'Pure risk':{
+
+            en:
+
+                'Pure risk involves the possibility of loss or no loss, rather than an opportunity to make a gain. This distinguishes it from speculative risk.',
+
+            no:
+
+                'Ren risiko innebærer tap eller fravær av tap, ikke mulighet for gevinst.'
+
+        },
+
+        'Speculative risk':{
+
+            en:
+
+                'Speculative risk involves uncertainty with the possibility of favourable and unfavourable outcomes. It therefore differs from pure risk, which does not offer an opportunity for gain.',
+
+            no:
+
+                'Spekulativ risiko kan gi både gevinst og tap.'
+
+        },
+
+        'WBS':{
+
+            en:
+
+                'A Work Breakdown Structure decomposes project scope into progressively smaller and more manageable components. It describes the work or deliverables included in the project, rather than their chronological sequence.',
+
+            no:
+
+                'WBS bryter prosjektets omfang ned i mindre deler. Den er ikke en tidsplan.'
+
+        },
+
+        'Critical path':{
+
+            en:
+
+                'In a standard Finish-to-Start network without lag, the longest-duration path determines the earliest possible project completion. Critical activities have zero total float when the backward pass uses the earliest project completion date.',
+
+            no:
+
+                'Den kritiske linjen bestemmer prosjektets tidligste slutt. Forsinkelser på denne linjen kan forsinke prosjektet.'
+
+        },
+
+        'Total float':{
+
+            en:
+
+                'Total Float measures permissible activity delay without delaying the planned project finish. It is distinct from Free Float, which concerns the earliest timing of immediate successors.',
+
+            no:
+
+                'Total Float er slakk i forhold til prosjektets slutt, mens Free Float gjelder etterfølgende aktiviteter.'
+
+        },
+
+        'BCWS / PV':{
+
+            en:
+
+                'BCWS represents the budgeted value of work scheduled by the status date. It measures planned performance rather than actual expenditure or completed work.',
+
+            no:
+
+                'BCWS er budsjettverdien av det arbeidet som skulle vært utført.'
+
+        },
+
+        'BCWP / EV':{
+
+            en:
+
+                'BCWP represents the budgeted value of the work actually performed. It must not be confused with the actual cost of performing that work.',
+
+            no:
+
+                'BCWP er budsjettverdien av det som faktisk er gjort, ikke det som er betalt.'
+
+        },
+
+        'ACWP / AC':{
+
+            en:
+
+                'ACWP measures actual expenditure associated with the work performed. It is compared with BCWP when assessing cost performance.',
+
+            no:
+
+                'ACWP er den faktiske kostnaden ved arbeidet som er utført.'
+
+        },
+
+        'CPI':{
+
+            en:
+
+                'CPI compares BCWP with ACWP. A CPI below one means that the earned budget value is smaller than the actual expenditure. It therefore indicates unfavourable cost efficiency.',
+
+            no:
+
+                'CPI under 1 betyr at arbeidet har kostet mer enn budsjettverdien av det som er utført.'
+
+        },
+
+        'SPI':{
+
+            en:
+
+                'SPI compares BCWP with BCWS. A value below one means that less budgeted work value has been completed than was scheduled at the status date.',
+
+            no:
+
+                'SPI under 1 betyr at mindre arbeid er utført enn planlagt, målt i budsjettverdi.'
+
+        },
+
+        'EAC':{
+
+            en:
+
+                'Estimate at Completion forecasts total project cost. The correct forecast method depends on whether current cost deviations are expected to persist, are one-off events or require revised estimates of remaining work.',
+
+            no:
+
+                'EAC er forventet sluttkostnad. Velg formel ut fra hva oppgaven antar om fremtidige kostnader.'
+
+        },
+
+        'VAC':{
+
+            en:
+
+                'Variance at Completion compares the original budget with the forecast total project cost. A negative VAC indicates an expected budget overrun.',
+
+            no:
+
+                'VAC viser forventet budsjettavvik ved prosjektets slutt. Negativ VAC betyr forventet overskridelse.'
+
+        }
+
+    };
+
+
+    function normalise(text){
+
+        return String(text || '')
+
+            .trim()
+
+            .toLowerCase();
+
+    }
+
+
+    function findConcept(option){
+
+        const name = normalise(option);
+
+        return topics.find(
+
+            t => normalise(t.name) === name
+
+        );
+
+    }
+
+
+    function getTheoryExplanation(q){
+
+        const topic = topics[q.tid];
+
+        if(!topic){
+
+            return {
+
+                en:q.explanationEN || '',
+
+                no:q.explanationNO || '',
+
+                specific:q.ex || ''
+
+            };
+
+        }
+
+        const additional =
+
+            conceptExplanations[topic.name];
+
+        return {
+
+            en:
+
+                q.explanationEN ||
+
+                additional?.en ||
+
+                topic.en ||
+
+                '',
+
+            no:
+
+                q.explanationNO ||
+
+                additional?.no ||
+
+                topic.no ||
+
+                '',
+
+            specific:q.ex || ''
+
+        };
+
+    }
+
+
+    /* =================================================
+       PART 9 — EXPLAIN INDIVIDUAL ALTERNATIVES
+
+       Use explicitly authored explanations first.
+
+       For concept-matching questions, use the definition
+       of the alternative itself where available.
+
+       Do not invent unsupported distractor rationales.
+       ================================================= */
+
+    function explainAlternative(q, option){
+
+        const explicit =
+
+            q.optionReasons?.[option];
+
+        if(explicit){
+
+            return explicit;
+
+        }
+
+        const expected = expectedAnswers(q);
+
+        const isRight = expected.includes(option);
+
+        const alternativeTopic = findConcept(option);
+
+        const explanation = getTheoryExplanation(q);
+
+        if(isRight){
+
+            return explanation.en ||
+
+                explanation.specific ||
+
+                'This alternative matches the existing answer key.';
+
+        }
+
+        if(
+
+            alternativeTopic &&
+
+            /^Which concept/i.test(q.q)
+
+        ){
+
+            return 'This alternative describes a different concept: ' +
+
+                alternativeTopic.en +
+
+                ' Compare its defining characteristics with the wording in the question.';
+
+        }
+
+        return 'This alternative is not included in the answer key. A specific explanation for this distractor has not yet been authored.';
+
+    }
+
+
+    /* =================================================
+       PART 10 — THEORY SOLUTION RENDERING
+       ================================================= */
+
+    function theorySolution(q,answer){
+
+        if(
+
+            !q ||
+
+            !q.opts ||
+
+            !q.opts.length
+
+        ) return '';
+
+        const expected = expectedAnswers(q);
+
+        const selected = selectedAnswers(q,answer);
+
+        const explanation = getTheoryExplanation(q);
+
+        const hits = expected.filter(
+
+            option=>selected.includes(option)
+
+        ).length;
+
+        const wrong = selected.filter(
+
+            option=>!expected.includes(option)
+
+        ).length;
+
+        const answered =
+
+            selected.length > 0;
+
+        const completelyCorrect =
+
+            answered && correct(q,answer);
+
+        const topic = topics[q.tid];
+
+        return `
+
+            <section class="v211-theory">
+
+                <h2>Detailed Theory Solution</h2>
+
+                <div class="v211-theory-section">
+
+                    <h3>
+
+                        ${answered
+
+                            ? completelyCorrect
+
+                                ? '✓ Correct answer'
+
+                                : 'Review your answer'
+
+                            : 'Solution review'}
+
+                    </h3>
+
+                    <strong>Your answer</strong>
+
+                    <p>
+
+                        ${answered
+
+                            ? esc(selected.join('; '))
+
+                            : 'No answer submitted'}
+
+                    </p>
+
+                    <strong>Correct answer</strong>
+
+                    <ul>
+
+                        ${expected.map(option=>`
+
+                            <li>${esc(option)}</li>
+
+                        `).join('')}
+
+                    </ul>
+
+                    ${isMultiple(q) && answered ? `
+
+                        <p>
+
+                            Correct selections:
+
+                            ${hits} / ${expected.length}
+
+                        </p>
+
+                        <p>
+
+                            Incorrect selections: ${wrong}
+
+                        </p>
+
+                        <p>
+
+                            Correct alternatives missed:
+
+                            ${expected.length-hits}
+
+                        </p>
+
+                        <small>
+
+                            Study scoring: all correct
+
+                            alternatives and no incorrect
+
+                            alternatives must be selected
+
+                            for a fully correct response.
+
+                        </small>
+
+                    ` : ''}
+
+                </div>
+
+                <div class="v211-theory-section">
+
+                    <h3>Academic explanation</h3>
+
+                    <p>
+
+                        ${esc(explanation.en)}
+
+                    </p>
+
+                </div>
+
+                ${explanation.specific &&
+
+                  explanation.specific !== explanation.en ? `
+
+                    <div class="v211-theory-section">
+
+                        <h3>Question-specific explanation</h3>
+
+                        <p>
+
+                            ${esc(explanation.specific)}
+
+                        </p>
+
+                    </div>
+
+                ` : ''}
+
+                <div class="v211-theory-section">
+
+                    <h3>Review each alternative</h3>
+
+                    ${uniqueOptions(q).map((option,index)=>{
+
+                        const right =
+
+                            expected.includes(option);
+
+                        const chosen =
+
+                            selected.includes(option);
+
+                        return `
+
+                            <div class="v211-review-option
+
+                                ${right?'correct':'incorrect'}">
+
+                                <strong>
+
+                                    ${String.fromCharCode(65+index)}.
+
+                                    ${esc(option)}
+
+                                </strong>
+
+                                <div
+
+                                    class="v211-option-status"
+
+                                    style="color:${right
+
+                                        ? '#218653'
+
+                                        : '#d74d62'}"
+
+                                >
+
+                                    ${right
+
+                                        ? '✓ Correct alternative'
+
+                                        : '✕ Incorrect alternative'}
+
+                                </div>
+
+                                <p>
+
+                                    ${esc(
+
+                                        explainAlternative(q,option)
+
+                                    )}
+
+                                </p>
+
+                                ${answered ? `
+
+                                    <small>
+
+                                        ${chosen
+
+                                            ? 'You selected this alternative.'
+
+                                            : 'You did not select this alternative.'}
+
+                                        ${right && !chosen
+
+                                            ? ' Correct alternative missed.'
+
+                                            : ''}
+
+                                    </small>
+
+                                ` : ''}
+
+                            </div>
+
+                        `;
+
+                    }).join('')}
+
+                </div>
+
+                ${explanation.no ? `
+
+                    <div class="v211-no">
+
+                        <strong>
+
+                            🇳🇴 Enkel norsk forklaring
+
+                        </strong>
+
+                        <p>
+
+                            ${esc(explanation.no)}
+
+                        </p>
+
+                    </div>
+
+                ` : ''}
+
+                <div class="v211-theory-section">
+
+                    <small>
+
+                        Relevant source:
+
+                        ${topic
+
+                            ? esc(ref(topic))
+
+                            : 'Existing question bank'}
+
+                    </small>
+
+                    ${q.sourceNote ? `
+
+                        <p>
+
+                            <small>
+
+                                ${esc(q.sourceNote)}
+
+                            </small>
+
+                        </p>
+
+                    ` : ''}
+
+                </div>
+
+            </section>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       PART 11 — PRACTICE QUESTIONS AND PAST EXAMS
+       ================================================= */
+
+    let lastSubmitted = null;
+
+    const previousCheckV211 = checkQuestion;
+
+    checkQuestion = function(){
+
+        const q = questions()[questionIndex];
+
+        const field = el('answer');
+
+        if(q && field && !showAnswer){
+
+            lastSubmitted = {
+
+                id:q.id,
+
+                answer:field.value
+
+            };
+
+        }
+
+        previousCheckV211();
+
+        syncChoicesV211();
+
+    };
+
+
+    const previousPracticeV211 = practice;
+
+    practice = function(){
+
+        const html = previousPracticeV211();
+
+        if(!showAnswer) return html;
+
+        const q = questions()[questionIndex];
+
+        if(!q || !q.opts.length) return html;
+
+        const container = document.createElement('div');
+
+        container.innerHTML = html;
+
+        const field = container.querySelector('#answer');
+
+        const card = field?.closest('.card');
+
+        if(!card) return html;
+
+        const submitted =
+
+            lastSubmitted?.id === q.id &&
+
+            feedback !== 'Solution'
+
+                ? lastSubmitted.answer
+
+                : '';
+
+        if(field){
+
+            field.value = submitted;
+
+            field.setAttribute(
+
+                'value',
+
+                submitted
+
+            );
+
+        }
+
+        card.insertAdjacentHTML(
+
+            'beforeend',
+
+            theorySolution(q,submitted)
+
+        );
+
+        return container.innerHTML;
+
+    };
+
+
+    /* =================================================
+       PART 12 — EXAM SIMULATOR RESULTS
+
+       No explanations or answer indicators during
+       an active exam.
+       ================================================= */
+
+    const previousSimulatorV211 = simulator;
+
+    simulator = function(){
+
+        const html = previousSimulatorV211();
+
+        if(!exam || !exam.done) return html;
+
+        const container = document.createElement('div');
+
+        container.innerHTML = html;
+
+        const cards = Array.from(
+
+            container.querySelectorAll('.card')
+
+        );
+
+        exam.qs.forEach((q,index)=>{
+
+            if(
+
+                !q.opts ||
+
+                !q.opts.length ||
+
+                !cards[index]
+
+            ) return;
+
+            cards[index].insertAdjacentHTML(
+
+                'beforeend',
+
+                `<details>
+
+                    <summary style="
+
+                        cursor:pointer;
+
+                        font-weight:700;
+
+                        color:var(--accent);
+
+                    ">
+
+                        Show detailed theory explanation
+
+                    </summary>
+
+                    ${theorySolution(
+
+                        q,
+
+                        exam.answers[index] || ''
+
+                    )}
+
+                </details>`
+
+            );
+
+        });
+
+        return container.innerHTML;
+
+    };
+
+
+    /* =================================================
+       PART 13 — MISTAKE TRACKER
+       ================================================= */
+
+    const previousMistakesV211 = mistakes;
+
+    mistakes = function(){
+
+        const container = document.createElement('div');
+
+        container.innerHTML = previousMistakesV211();
+
+        const errors =
+
+            db.answers.filter(a=>!a.ok).reverse();
+
+        const cards = Array.from(
+
+            container.querySelectorAll('.card')
+
+        );
+
+        errors.forEach((error,index)=>{
+
+            const q = bank.find(
+
+                item=>item.id===error.id
+
+            );
+
+            if(
+
+                !q ||
+
+                !q.opts ||
+
+                !q.opts.length ||
+
+                !cards[index]
+
+            ) return;
+
+            cards[index].insertAdjacentHTML(
+
+                'beforeend',
+
+                `<details>
+
+                    <summary>
+
+                        Review theory and alternatives
+
+                    </summary>
+
+                    ${theorySolution(q,error.a)}
+
+                </details>`
+
+            );
+
+        });
+
+        return container.innerHTML;
+
+    };
+
+
+    /* =================================================
+       PART 14 — PRESERVE SELECTED OPTIONS DURING RENDER
+
+       Compatible with bookmarks, hints and existing
+       answer fields.
+       ================================================= */
+
+    const previousRenderV211 = render;
+
+    render = function(){
+
+        previousRenderV211();
+
+        syncChoicesV211();
+
+        /*
+           Earlier patches can restore the answer field
+           immediately after render. Synchronise again
+           once that synchronous operation is finished.
+        */
+
+        queueMicrotask(syncChoicesV211);
+
+    };
+
+
+    /* =================================================
+       PART 15 — CLEAR STALE PRACTICE SUBMISSIONS
+       ================================================= */
+
+    const previousNavigateV211 = navigateQuestion;
+
+    navigateQuestion = function(direction){
+
+        lastSubmitted = null;
+
+        previousNavigateV211(direction);
+
+    };
+
+
+    const previousJumpV211 =
+
+        window.jumpQuestionV27;
+
+    if(typeof previousJumpV211 === 'function'){
+
+        window.jumpQuestionV27 = function(){
+
+            lastSubmitted = null;
+
+            previousJumpV211();
+
+        };
+
+    }
+
+
+    /* =================================================
+       PART 16 — SETTINGS AND VERSION INFORMATION
+       ================================================= */
+
+    const previousSettingsV211 = settings;
+
+    settings = function(){
+
+        return previousSettingsV211() + `
+
+            <div class="card">
+
+                <h2>
+
+                    Version 2.11 — Multiple Response
+
+                </h2>
+
+                <p>✓ Single Choice radio buttons</p>
+
+                <p>✓ Multiple Response checkboxes</p>
+
+                <p>✓ Multiple correct alternatives</p>
+
+                <p>✓ Exact-set answer validation</p>
+
+                <p>✓ Correct and incorrect indicators</p>
+
+                <p>✓ Missed correct alternatives</p>
+
+                <p>✓ Academic theory explanations</p>
+
+                <p>✓ Individual alternative explanations</p>
+
+                <p>✓ Norwegian explanations</p>
+
+                <p>✓ Exam Simulator answer persistence</p>
+
+                <p>✓ Theory solutions after submission</p>
+
+                <p>✓ Mistake Tracker theory review</p>
+
+                <h3>Question coverage</h3>
+
+                <p>
+
+                    ${bank.filter(q=>isMultiple(q)).length}
+
+                    Multiple Response questions
+
+                </p>
+
+                <p>
+
+                    ${bank.filter(q=>
+
+                        q.opts.length && !isMultiple(q)
+
+                    ).length}
+
+                    Single Choice questions
+
+                </p>
+
+                <p>
+
+                    Existing simplified examination
+
+                    questions are retained to preserve
+
+                    question IDs and study progress.
+
+                </p>
+
+                <p>
+
+                    Original-format multiple response
+
+                    questions are added separately.
+
+                </p>
+
+                <p>
+
+                    Individual distractor explanations
+
+                    are provided where available.
+
+                    Unsupported rationales are not
+
+                    automatically invented.
+
+                </p>
+
+                <h3>Scoring</h3>
+
+                <p>
+
+                    Multiple Response questions use
+
+                    exact-set scoring for study purposes.
+
+                    This does not claim to reproduce
+
+                    the original university partial-credit
+
+                    marking algorithm.
+
+                </p>
+
+            </div>
+
+        `;
+
+    };
+
+
+    db.contentVersion = '2.11';
+
+    save();
+
+    render();
+
+    console.log(
+
+        'IND510 Exam Hub V2.11 loaded.'
+
+    );
+
+})();
+</script>
    
   
 </body>
