@@ -2960,6 +2960,171 @@ console.log('IND510 Exam Hub V2.3 loaded.');
 
 })();
 </script>
+
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.4
+   Random questions without repeated selections
+   ===================================================== */
+
+(function upgradeV24(){
+
+    let randomPool = [];
+    let lastFilter = '';
+
+    const previousNavigateV24 = navigateQuestion;
+
+    /* Fisher-Yates shuffle */
+
+    function shuffleQuestions(items){
+
+        const result = [...items];
+
+        for(let i = result.length - 1; i > 0; i--){
+
+            const j = Math.floor(
+                Math.random() * (i + 1)
+            );
+
+            [result[i], result[j]] =
+                [result[j], result[i]];
+
+        }
+
+        return result;
+
+    }
+
+    /* Override only the Random action */
+
+    navigateQuestion = function(direction){
+
+        if(direction !== 'random'){
+
+            previousNavigateV24(direction);
+
+            return;
+
+        }
+
+        const qs = questions();
+
+        if(!qs.length) return;
+
+        const filterKey = JSON.stringify(
+            qs.map(q => q.id)
+        );
+
+        /* Start a new shuffled round when
+           the selected question pool changes
+           or all questions have been drawn. */
+
+        if(
+            filterKey !== lastFilter ||
+            randomPool.length === 0
+        ){
+
+            randomPool = shuffleQuestions(
+                qs.map(q => q.id)
+            );
+
+            lastFilter = filterKey;
+
+        }
+
+        const currentId = qs[questionIndex]?.id;
+
+        /* Avoid immediately repeating
+           the currently displayed question. */
+
+        if(
+            randomPool.length > 1 &&
+            randomPool[0] === currentId
+        ){
+
+            const first = randomPool.shift();
+
+            randomPool.push(first);
+
+        }
+
+        /* If only the current question remains,
+           it has already been displayed. */
+
+        if(
+            randomPool.length === 1 &&
+            randomPool[0] === currentId &&
+            qs.length > 1
+        ){
+
+            randomPool = shuffleQuestions(
+                qs
+                    .filter(q => q.id !== currentId)
+                    .map(q => q.id)
+            );
+
+        }
+
+        const nextId = randomPool.shift();
+
+        const nextIndex = qs.findIndex(
+            q => q.id === nextId
+        );
+
+        if(nextIndex < 0) return;
+
+        questionIndex = nextIndex;
+
+        showAnswer = false;
+        feedback = '';
+
+        render();
+
+    };
+
+    /* Version information */
+
+    const previousSettingsV24 = settings;
+
+    settings = function(){
+
+        return previousSettingsV24() + `
+
+            <div class="card">
+
+                <h2>Version 2.4 — Random Shuffle</h2>
+
+                <p>Random questions are drawn from
+                a shuffled question pool.</p>
+
+                <p>No repeated random selections
+                within the same shuffle round.</p>
+
+                <p>Chapter and question-type
+                filters are respected.</p>
+
+                <p>Existing questions, flashcards,
+                features and progress are preserved.</p>
+
+            </div>
+
+        `;
+
+    };
+
+    db.contentVersion = '2.4';
+
+    save();
+
+    render();
+
+    console.log(
+        'IND510 Exam Hub V2.4 loaded.'
+    );
+
+})();
+</script>
    
   
 </body>
