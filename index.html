@@ -9246,6 +9246,2843 @@ console.log('IND510 Exam Hub V2.3 loaded.');
 
 })();
 </script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.9
+   Advanced Unified Formula Library
+
+   - Shared formula sheet and popup
+   - Consistent notation
+   - Component definitions
+   - Formula selection
+   - Worked examples
+   - Interpretation
+   - Common examination mistakes
+   - Norwegian explanations
+   ===================================================== */
+
+(function upgradeV29(){
+
+    /* =================================================
+       PART 1 — SHARED COMPONENT LIBRARY
+       ================================================= */
+
+    const symbols = {
+
+        NPV: [
+            'Net Present Value',
+            'The sum of all project cash flows discounted to time zero.',
+            'Netto nåverdi av prosjektets kontantstrømmer.'
+        ],
+
+        PV: [
+            'Present Value',
+            'The value today of a future cash flow.',
+            'Dagens verdi av en fremtidig kontantstrøm.'
+        ],
+
+        CF: [
+            'Cash Flow',
+            'Cash received or paid at a specified time. Inflows are positive and outflows are negative.',
+            'Innbetalinger er positive, utbetalinger er negative.'
+        ],
+
+        r: [
+            'Discount Rate',
+            'The required rate of return per period, expressed as a decimal. For example, 10% = 0.10.',
+            'Avkastningskravet per periode.'
+        ],
+
+        t: [
+            'Time Period',
+            'The number of periods between time zero and the cash flow.',
+            'Antall perioder frem til kontantstrømmen.'
+        ],
+
+        n: [
+            'Number of Periods',
+            'The final period included in the investment analysis.',
+            'Antall perioder som inngår i analysen.'
+        ],
+
+        DF: [
+            'Discount Factor',
+            'The multiplier used to convert a future cash flow to its present value.',
+            'Faktoren som regner en fremtidig kontantstrøm om til dagens verdi.'
+        ],
+
+        TC: [
+            'Target Cost',
+            'The agreed target cost of completing the contracted work, excluding contractor profit.',
+            'Avtalt målkostnad uten leverandørens fortjeneste.'
+        ],
+
+        TF: [
+            'Target Fee',
+            'The agreed contractor fee or profit when actual cost equals target cost.',
+            'Avtalt honorar eller fortjeneste ved målkostnaden.'
+        ],
+
+        TP: [
+            'Target Price',
+            'The sum of target cost and target fee. The client price at target cost, subject to contract terms.',
+            'Målkostnad pluss målhonorar.'
+        ],
+
+        AC: [
+            'Actual Cost',
+            'The actual cost incurred in performing the contracted work.',
+            'Faktisk kostnad for arbeidet.'
+        ],
+
+        FC: [
+            'Final Cost',
+            'The final actual cost when the work is completed. In a completed-contract example, FC equals the final AC.',
+            'Endelig faktisk kostnad når arbeidet er ferdig. Ikke det samme som kundens pris.'
+        ],
+
+        PC: [
+            'Price Ceiling',
+            'The maximum total client price under the stated FPI contract.',
+            'Det maksimale beløpet kunden skal betale.'
+        ],
+
+        CS: [
+            'Client Share',
+            'The client proportion of cost savings or overruns before applicable contractual limits.',
+            'Kundens andel av kostnadsavvik.'
+        ],
+
+        KS: [
+            'Contractor Share',
+            'The contractor proportion of cost savings or overruns before contractual limits. KS = 1 − CS.',
+            'Leverandørens andel av kostnadsavvik.'
+        ],
+
+        CD: [
+            'Cost Deviation',
+            'Defined in this formula library as target cost minus actual cost. Positive means a saving; negative means an overrun.',
+            'Positiv verdi betyr besparelse. Negativ verdi betyr kostnadsoverskridelse.'
+        ],
+
+        AF: [
+            'Adjusted Fee',
+            'The target fee adjusted for the contractor share of the cost deviation, before applying limits.',
+            'Justert honorar før kontraktsgrenser.'
+        ],
+
+        FF: [
+            'Final Fee',
+            'The final CPIF contractor fee after applying stated minimum and maximum fee limits.',
+            'Endelig honorar etter eventuelle honorargrenser.'
+        ],
+
+        Fmin: [
+            'Minimum Fee',
+            'The lowest contractor fee permitted under the stated CPIF contract.',
+            'Laveste tillatte honorar.'
+        ],
+
+        Fmax: [
+            'Maximum Fee',
+            'The highest contractor fee permitted under the stated CPIF contract.',
+            'Høyeste tillatte honorar.'
+        ],
+
+        UP: [
+            'Unconstrained Price',
+            'The calculated price before applying the FPI price ceiling.',
+            'Beregnet pris før pristaket vurderes.'
+        ],
+
+        FP: [
+            'Final Price',
+            'The final amount payable by the client after applying relevant contractual terms.',
+            'Endelig pris kunden betaler.'
+        ],
+
+        CP: [
+            'Contractor Profit',
+            'Final client payment minus the contractor actual cost in the simplified contract model.',
+            'Leverandørens fortjeneste: pris minus kostnad.'
+        ],
+
+        PTA: [
+            'Point of Total Assumption',
+            'The actual cost threshold at which the FPI price ceiling becomes binding.',
+            'Kostnadsnivået hvor pristaket nås.'
+        ],
+
+        ES: [
+            'Earliest Start',
+            'The earliest time at which an activity can begin while satisfying its dependencies.',
+            'Tidligste mulige starttidspunkt.'
+        ],
+
+        EF: [
+            'Earliest Finish',
+            'The earliest time at which an activity can be completed.',
+            'Tidligste mulige sluttidspunkt.'
+        ],
+
+        LS: [
+            'Latest Start',
+            'The latest time an activity can start without delaying the planned project completion.',
+            'Seneste start uten å forsinke prosjektets slutt.'
+        ],
+
+        LF: [
+            'Latest Finish',
+            'The latest time an activity can finish without delaying the planned project completion.',
+            'Seneste slutt uten å forsinke prosjektets slutt.'
+        ],
+
+        D: [
+            'Activity Duration',
+            'The amount of time required to perform an activity.',
+            'Aktivitetens varighet.'
+        ],
+
+        L: [
+            'Time Lag',
+            'A specified time offset associated with an activity dependency.',
+            'Tidsforskyvning mellom avhengige aktiviteter.'
+        ],
+
+        TFLOAT: [
+            'Total Float (TF)',
+            'The permissible activity delay without delaying the project completion date.',
+            'Hvor lenge aktiviteten kan forsinkes uten å forsinke prosjektets slutt.'
+        ],
+
+        FFLOAT: [
+            'Free Float (FF)',
+            'The permissible delay without delaying the earliest start of a succeeding activity, for standard FS relationships.',
+            'Hvor lenge aktiviteten kan forsinkes uten å påvirke etterfølgerens tidligste start.'
+        ],
+
+        NT: [
+            'Normal Time',
+            'The activity duration under normal execution conditions.',
+            'Normal aktivitetsvarighet.'
+        ],
+
+        CT: [
+            'Crash Time',
+            'The shortened activity duration under the stated crashing conditions.',
+            'Forkortet aktivitetsvarighet.'
+        ],
+
+        NC: [
+            'Normal Cost',
+            'The direct activity cost under normal execution conditions.',
+            'Kostnaden ved normal gjennomføring.'
+        ],
+
+        CC: [
+            'Crash Cost',
+            'The direct activity cost when the duration is reduced to crash time.',
+            'Kostnaden ved forkortet gjennomføring.'
+        ],
+
+        P: [
+            'Probability',
+            'The likelihood of an event. Use a decimal between zero and one for a numerical probability.',
+            'Sannsynligheten for at en hendelse inntreffer.'
+        ],
+
+        I: [
+            'Impact',
+            'The magnitude of the consequences if a risk event occurs.',
+            'Konsekvensen dersom hendelsen inntreffer.'
+        ],
+
+        RE: [
+            'Risk Exposure',
+            'The probability-weighted consequence of a risk, when compatible numerical measures are used.',
+            'Sannsynlighetsvektet konsekvens.'
+        ],
+
+        BCWS: [
+            'Budgeted Cost of Work Scheduled',
+            'The budgeted value of work scheduled to be completed by the status date. Modern equivalent: Planned Value (PV).',
+            'Budsjettverdien av arbeidet som skulle vært utført.'
+        ],
+
+        BCWP: [
+            'Budgeted Cost of Work Performed',
+            'The budgeted value of the work actually performed by the status date. Modern equivalent: Earned Value (EV).',
+            'Budsjettverdien av arbeidet som faktisk er utført.'
+        ],
+
+        ACWP: [
+            'Actual Cost of Work Performed',
+            'The actual expenditure incurred for the work performed. Modern equivalent: Actual Cost (AC).',
+            'Faktisk kostnad for arbeidet som er utført.'
+        ],
+
+        SV: [
+            'Schedule Variance',
+            'The difference between performed and scheduled budget value.',
+            'Fremdriftsavvik målt i budsjettverdi.'
+        ],
+
+        CV: [
+            'Cost Variance',
+            'The difference between performed budget value and actual expenditure.',
+            'Avvik mellom opptjent budsjettverdi og faktisk kostnad.'
+        ],
+
+        SPI: [
+            'Schedule Performance Index',
+            'The ratio of performed budget value to scheduled budget value.',
+            'Utført arbeid sammenlignet med planlagt arbeid, målt i budsjettverdi.'
+        ],
+
+        CPI: [
+            'Cost Performance Index',
+            'The ratio of performed budget value to actual expenditure.',
+            'Opptjent budsjettverdi per krone brukt.'
+        ],
+
+        BAC: [
+            'Budget at Completion',
+            'The total original budget for the complete project scope.',
+            'Prosjektets opprinnelige totalbudsjett.'
+        ],
+
+        ETC: [
+            'Estimate to Complete',
+            'A forecast of the cost required to complete the remaining work.',
+            'Forventet kostnad for arbeidet som gjenstår.'
+        ],
+
+        EAC: [
+            'Estimate at Completion',
+            'The forecast total project cost at completion, including actual expenditure to date.',
+            'Forventet total sluttkostnad.'
+        ],
+
+        VAC: [
+            'Variance at Completion',
+            'The difference between the original total budget and forecast final cost.',
+            'Forventet budsjettavvik når prosjektet er ferdig.'
+        ]
+
+    };
+
+
+    /* =================================================
+       PART 2 — STRUCTURED FORMULA LIBRARY
+
+       All entries use the same structure:
+       Purpose, Formula, Components, When to use,
+       Worked example, Interpretation, Common mistakes,
+       Norwegian explanation.
+       ================================================= */
+
+    const library = [];
+
+    function addFormula(
+        id,
+        chapter,
+        topic,
+        title,
+        purpose,
+        equations,
+        keys,
+        when,
+        example,
+        interpretation,
+        mistakes,
+        norwegian
+    ){
+
+        library.push({
+
+            id,
+            chapter,
+            topic,
+            title,
+            purpose,
+            equations,
+            keys,
+            when,
+            example,
+            interpretation,
+            mistakes,
+            norwegian
+
+        });
+
+    }
+
+
+    /* =================================================
+       CHAPTER 4 — INVESTMENT DECISION MAKING
+       ================================================= */
+
+    addFormula(
+
+        'discount-factor',4,'NPV',
+
+        'Discount Factor (DF)',
+
+        'Converts a future cash flow into an equivalent present value multiplier.',
+
+        [
+            'DF = 1 / (1 + r)ᵗ'
+        ],
+
+        ['DF','r','t'],
+
+        'Use before calculating the present value of a future cash flow.',
+
+        [
+            'Given: r = 10% = 0.10, t = 2 years.',
+            'Calculate the denominator: (1 + 0.10)² = 1.21.',
+            'DF = 1 / 1.21.',
+            'DF = 0.826446.'
+        ],
+
+        'One monetary unit received in two years is worth approximately 0.8264 units today at a 10% discount rate.',
+
+        [
+            'Use 0.10 instead of 10.',
+            'Use the correct number of periods.',
+            'Do not round the discount factor too early.'
+        ],
+
+        'Diskonteringsfaktoren forteller hvor mye én fremtidig krone er verdt i dag.'
+
+    );
+
+
+    addFormula(
+
+        'present-value',4,'Present value',
+
+        'Present Value (PV)',
+
+        'Calculates the present value of an individual future cash flow.',
+
+        [
+            'PV = CF / (1 + r)ᵗ',
+            'PV = CF × DF'
+        ],
+
+        ['PV','CF','r','t','DF'],
+
+        'Use when discounting one cash flow to time zero.',
+
+        [
+            'Given: CF = 1,000 NOK, r = 10%, t = 2.',
+            'Convert the rate: r = 0.10.',
+            'PV = 1,000 / (1.10)².',
+            'PV = 1,000 / 1.21.',
+            'PV = 826.45 NOK.'
+        ],
+
+        'Receiving 1,000 NOK in two years is equivalent to receiving approximately 826.45 NOK today at the stated discount rate.',
+
+        [
+            'Future cash flow and present value are different.',
+            'Year zero is not discounted.',
+            'PV means Present Value here, not Planned Value in EVA.'
+        ],
+
+        'Nåverdi viser hva en fremtidig innbetaling eller utbetaling er verdt i dag.'
+
+    );
+
+
+    addFormula(
+
+        'npv',4,'NPV',
+
+        'Net Present Value (NPV)',
+
+        'Measures the net economic value of an investment after discounting all relevant cash flows.',
+
+        [
+            'NPV = Σ [CFₜ / (1 + r)ᵗ], t = 0 to n',
+            'NPV = CF₀ + CF₁/(1+r) + CF₂/(1+r)² + ...',
+            'NPV = Sum of all present values'
+        ],
+
+        ['NPV','CF','PV','r','t','n'],
+
+        'Use when evaluating the financial attractiveness of a project or investment.',
+
+        [
+            'Given: initial investment = 1,000 NOK.',
+            'Annual cash flow = 400 NOK for 3 years.',
+            'Discount rate = 10% = 0.10.',
+            'Year 0: PV₀ = −1,000.',
+            'Year 1: PV₁ = 400 / 1.10 = 363.6364.',
+            'Year 2: PV₂ = 400 / 1.10² = 330.5785.',
+            'Year 3: PV₃ = 400 / 1.10³ = 300.5259.',
+            'NPV = −1,000 + 363.6364 + 330.5785 + 300.5259.',
+            'NPV = −5.26 NOK.'
+        ],
+
+        'NPV > 0: accept on the NPV criterion. NPV = 0: earns exactly the required return. NPV < 0: reject on the NPV criterion.',
+
+        [
+            'Initial investment normally has a negative sign.',
+            'Do not discount the year-zero cash flow.',
+            'Discount each cash flow using its own period.',
+            'NPV is a monetary value, not a percentage.',
+            'Use consistent cash-flow periods and discount rates.'
+        ],
+
+        'Diskonter hver kontantstrøm separat. Summer deretter alle nåverdiene, inkludert investeringen.'
+
+    );
+
+
+    /* =================================================
+       CHAPTER 6 — CONTRACT CALCULATIONS
+       ================================================= */
+
+    addFormula(
+
+        'target-price',6,'Target Price',
+
+        'Target Price (TP)',
+
+        'Calculates the target total price before cost-performance adjustments.',
+
+        ['TP = TC + TF'],
+
+        ['TP','TC','TF'],
+
+        'Use when calculating the agreed target price or preparing a PTA calculation.',
+
+        [
+            'TC = 15,000 NOK.',
+            'TF = 5,000 NOK.',
+            'TP = 15,000 + 5,000.',
+            'TP = 20,000 NOK.'
+        ],
+
+        'The target price includes both the target cost and the target fee.',
+
+        [
+            'Target Price is not Target Cost.',
+            'Do not use actual cost when calculating target price.',
+            'Target Price is not necessarily the Final Price.'
+        ],
+
+        'Målpris er målkostnad pluss avtalt honorar eller fortjeneste.'
+
+    );
+
+
+    addFormula(
+
+        'sharing-ratio',6,'Sharing ratio',
+
+        'Client and Contractor Sharing Ratio',
+
+        'Identifies how cost deviations are allocated between the client and contractor.',
+
+        [
+            'CS + KS = 1',
+            'KS = 1 − CS',
+            'CS = 1 − KS'
+        ],
+
+        ['CS','KS'],
+
+        'Use before calculating an incentive fee or PTA.',
+
+        [
+            'Client / Contractor = 80 / 20.',
+            'CS = 80 / 100 = 0.80.',
+            'KS = 20 / 100 = 0.20.',
+            'Check: 0.80 + 0.20 = 1.'
+        ],
+
+        'Use KS for fee adjustments and CS in the PTA denominator.',
+
+        [
+            'Check the stated order of the sharing ratio.',
+            'Convert percentages to decimals.',
+            'Do not interchange the client and contractor shares.'
+        ],
+
+        'Fordelingen 80/20 betyr her at kunden har 80 prosent og leverandøren 20 prosent av kostnadsavviket før kontraktsgrenser.'
+
+    );
+
+
+    addFormula(
+
+        'cost-deviation',6,'Adjusted Fee',
+
+        'Cost Deviation (CD)',
+
+        'Determines whether actual cost is above or below target cost.',
+
+        ['CD = TC − AC'],
+
+        ['CD','TC','AC'],
+
+        'Use as the first numerical step in calculating an incentive-adjusted fee.',
+
+        [
+            'TC = 15,000 NOK.',
+            'AC = 18,000 NOK.',
+            'CD = 15,000 − 18,000.',
+            'CD = −3,000 NOK.'
+        ],
+
+        'A negative result represents a cost overrun under this sign convention. A positive result represents a saving.',
+
+        [
+            'Do not reverse the subtraction without also changing the incentive formula.',
+            'This CD notation is distinct from EVA Cost Variance.'
+        ],
+
+        'Vi trekker faktisk kostnad fra målkostnad. Negativt resultat betyr kostnadsoverskridelse.'
+
+    );
+
+
+    addFormula(
+
+        'adjusted-fee',6,'Adjusted Fee',
+
+        'Adjusted Fee (AF)',
+
+        'Calculates the incentive-adjusted contractor fee before contractual limits.',
+
+        [
+            'CD = TC − AC',
+            'AF = TF + KS × CD',
+            'AF = TF + KS × (TC − AC)'
+        ],
+
+        ['AF','TF','KS','CD','TC','AC'],
+
+        'Use in both FPI and CPIF incentive calculations.',
+
+        [
+            'TC = 15,000, AC = 18,000.',
+            'TF = 5,000, KS = 0.20.',
+            'CD = 15,000 − 18,000 = −3,000.',
+            'Incentive adjustment = 0.20 × (−3,000) = −600.',
+            'AF = 5,000 − 600.',
+            'AF = 4,400 NOK.'
+        ],
+
+        'The contractor fee is reduced by 600 NOK before any price ceiling or fee limits are applied.',
+
+        [
+            'Use Contractor Share, not Client Share.',
+            'A cost overrun reduces the adjusted fee.',
+            'Adjusted Fee is not necessarily final profit.'
+        ],
+
+        'Leverandørens andel av kostnadsavviket justerer målhonoraret opp eller ned.'
+
+    );
+
+
+    addFormula(
+
+        'pta',6,'PTA',
+
+        'Point of Total Assumption (PTA)',
+
+        'Identifies the actual cost level at which the FPI price reaches the contractual ceiling.',
+
+        [
+            'TP = TC + TF',
+            'PTA = TC + (PC − TP) / CS',
+            'PTA = TC + (PC − TC − TF) / CS'
+        ],
+
+        ['PTA','TC','PC','TP','TF','CS'],
+
+        'Use when identifying where the FPI price ceiling becomes binding. The formula assumes a positive client share and the standard linear sharing model.',
+
+        [
+            'TC = 15,000 NOK.',
+            'TF = 5,000 NOK.',
+            'PC = 22,000 NOK.',
+            'CS = 80% = 0.80.',
+            'TP = 15,000 + 5,000 = 20,000.',
+            'PC − TP = 22,000 − 20,000 = 2,000.',
+            'PTA = 15,000 + 2,000 / 0.80.',
+            'PTA = 17,500 NOK.'
+        ],
+
+        'At AC = 17,500 NOK, the client price reaches the ceiling. Additional cost increases then reduce contractor profit without increasing the client payment.',
+
+        [
+            'Use Client Share in the denominator.',
+            'Subtract Target Price, not Target Cost, from the ceiling.',
+            'PTA is a cost threshold, not a client price.',
+            'The standard formula is undefined when CS = 0.'
+        ],
+
+        'PTA er kostnadsnivået der kunden har nådd pristaket. Etter dette må leverandøren bære hele merkostnaden.'
+
+    );
+
+
+    addFormula(
+
+        'fpi-price',6,'FPI',
+
+        'Fixed Price Incentive — Final Price (FP)',
+
+        'Calculates the final client payment under an FPI contract, subject to the price ceiling.',
+
+        [
+            'CD = TC − AC',
+            'AF = TF + KS × CD',
+            'UP = AC + AF',
+            'FP = min(UP, PC)'
+        ],
+
+        ['TC','AC','TF','KS','CD','AF','UP','PC','FP'],
+
+        'Use when an FPI question asks for the final price paid by the client.',
+
+        [
+            'TC = 15,000, TF = 5,000.',
+            'AC = 18,000, PC = 20,000.',
+            'CS = 0.80, KS = 0.20.',
+            'CD = 15,000 − 18,000 = −3,000.',
+            'AF = 5,000 + 0.20 × (−3,000) = 4,400.',
+            'UP = 18,000 + 4,400 = 22,400.',
+            'FP = min(22,400, 20,000).',
+            'FP = 20,000 NOK.'
+        ],
+
+        'The price ceiling is binding. The client pays 20,000 NOK rather than the unconstrained price of 22,400 NOK.',
+
+        [
+            'Always calculate the unconstrained price first.',
+            'Always check the price ceiling.',
+            'Final Price includes cost and profit.',
+            'Final Price is not Final Cost.'
+        ],
+
+        'Beregn først honoraret og prisen uten pristak. Velg deretter den laveste verdien av beregnet pris og pristak.'
+
+    );
+
+
+    addFormula(
+
+        'contractor-profit',6,'Final Contractor Profit',
+
+        'Final Contractor Profit (CP)',
+
+        'Calculates final contractor profit or loss after contractual price limits.',
+
+        [
+            'CP = FP − AC',
+            'For completed work: CP = FP − FC'
+        ],
+
+        ['CP','FP','AC','FC'],
+
+        'Use when an examination question asks for contractor profit rather than the final client price.',
+
+        [
+            'FP = 20,000 NOK.',
+            'Final AC = FC = 18,000 NOK.',
+            'CP = FP − FC.',
+            'CP = 20,000 − 18,000.',
+            'CP = 2,000 NOK.'
+        ],
+
+        'The contractor earns 2,000 NOK in the simplified completed-contract example. A negative CP represents a loss.',
+
+        [
+            'Do not confuse Final Price with Final Cost.',
+            'Do not report the Adjusted Fee as profit when the FPI ceiling is binding.',
+            'Contractor Profit can be negative.',
+            'FC means the final actual cost, not a forecast cost.'
+        ],
+
+        'Fortjenesten er det leverandøren mottar fra kunden minus kostnaden ved å utføre arbeidet.'
+
+    );
+
+
+    addFormula(
+
+        'cpif',6,'CPIF',
+
+        'Cost Plus Incentive Fee — Final Fee and Price',
+
+        'Calculates the contractor fee and total client payment under a CPIF contract with stated fee limits.',
+
+        [
+            'CD = TC − AC',
+            'AF = TF + KS × CD',
+            'FF = max(Fmin, min(Fmax, AF))',
+            'FP = AC + FF'
+        ],
+
+        [
+            'TC','AC','TF','KS','CD',
+            'AF','FF','Fmin','Fmax','FP'
+        ],
+
+        'Use when allowable actual costs are reimbursed and the contractor fee is adjusted according to the agreed incentive arrangement.',
+
+        [
+            'TC = 10,000, TF = 2,000.',
+            'AC = 6,000, KS = 0.25.',
+            'Fmin = 1,000, Fmax = 2,500.',
+            'CD = 10,000 − 6,000 = 4,000.',
+            'AF = 2,000 + 0.25 × 4,000 = 3,000.',
+            'The maximum fee is 2,500.',
+            'FF = max(1,000, min(2,500, 3,000)).',
+            'FF = 2,500 NOK.',
+            'FP = 6,000 + 2,500 = 8,500 NOK.'
+        ],
+
+        'The maximum fee is binding. The final contractor fee is 2,500 NOK and total client payment is 8,500 NOK.',
+
+        [
+            'Do not apply an FPI price ceiling to a standard CPIF calculation.',
+            'Apply fee limits only when stated.',
+            'Distinguish Adjusted Fee, Final Fee and Final Price.',
+            'Check whether the question asks for fee or total payment.'
+        ],
+
+        'Kunden refunderer tillatte faktiske kostnader og betaler et justert honorar innenfor eventuelle minimums- og maksimumsgrenser.'
+
+    );
+
+
+    /* =================================================
+       CHAPTER 7 — RISK
+       ================================================= */
+
+    addFormula(
+
+        'risk-exposure',7,'Risk exposure',
+
+        'Risk Exposure (RE)',
+
+        'Calculates a probability-weighted consequence for a risk event.',
+
+        [
+            'RE = P × I'
+        ],
+
+        ['RE','P','I'],
+
+        'Use when a probability and compatible numerical consequence are provided.',
+
+        [
+            'Probability = 20% = 0.20.',
+            'Potential financial loss = 50,000 NOK.',
+            'RE = 0.20 × 50,000.',
+            'RE = 10,000 NOK.'
+        ],
+
+        'The expected monetary loss associated with this event is 10,000 NOK under the stated assumptions.',
+
+        [
+            'Convert percentages to decimals.',
+            'An ordinal rating of 3 is not a probability of 300%.',
+            'A qualitative risk matrix score is not an expected monetary loss.',
+            'Risk appetite and risk categories depend on the stated framework.'
+        ],
+
+        'Multipliser sannsynligheten for hendelsen med konsekvensen. Ved en risikomatrise med skårer beregnes en risikoskår, ikke nødvendigvis et pengebeløp.'
+
+    );
+
+
+    /* =================================================
+       CHAPTER 9 — NETWORK ANALYSIS
+       ================================================= */
+
+    addFormula(
+
+        'forward-pass',9,'Forward pass',
+
+        'Forward Pass — Earliest Start and Finish',
+
+        'Determines the earliest feasible start and finish times in a standard FS activity network.',
+
+        [
+            'ES = max(EF of all predecessors)',
+            'EF = ES + D',
+            'Project Duration = max(EF of terminal activities)'
+        ],
+
+        ['ES','EF','D'],
+
+        'Use from the beginning of the network towards the end. These equations assume Finish-to-Start relationships with zero lag.',
+
+        [
+            'Activity A has EF = 7.',
+            'Activity B has EF = 10.',
+            'Activity C depends on both A and B.',
+            'Duration of C = 4.',
+            'ES(C) = max(7, 10) = 10.',
+            'EF(C) = 10 + 4 = 14.'
+        ],
+
+        'C can start at time 10 and finish at time 14.',
+
+        [
+            'Use maximum EF, not minimum EF.',
+            'Do not add all predecessor finish times.',
+            'Use the correct dependency relationship.',
+            'These formulas assume a zero-based time convention.'
+        ],
+
+        'Gå gjennom nettverket fra start til slutt. En aktivitet må vente på den forgjengeren som blir sist ferdig.'
+
+    );
+
+
+    addFormula(
+
+        'backward-pass',9,'Backward pass',
+
+        'Backward Pass — Latest Finish and Start',
+
+        'Determines the latest permissible activity finish and start times without delaying the planned project completion.',
+
+        [
+            'LF = min(LS of all successors)',
+            'LS = LF − D'
+        ],
+
+        ['LF','LS','D'],
+
+        'Use from the project finish backwards through a standard FS network with zero lag.',
+
+        [
+            'Successor B has LS = 15.',
+            'Successor C has LS = 12.',
+            'Predecessor A has D = 5.',
+            'LF(A) = min(15, 12) = 12.',
+            'LS(A) = 12 − 5 = 7.'
+        ],
+
+        'Activity A must start no later than time 7 and finish no later than time 12.',
+
+        [
+            'Use minimum successor LS.',
+            'Subtract duration rather than adding it.',
+            'Start the backward pass from the specified project completion time.'
+        ],
+
+        'Gå fra slutten tilbake mot starten. Velg den strengeste tidsbegrensningen blant etterfølgerne.'
+
+    );
+
+
+    addFormula(
+
+        'total-float',9,'Total float',
+
+        'Total Float (TF)',
+
+        'Determines the allowable activity delay without delaying project completion.',
+
+        [
+            'TF = LS − ES',
+            'TF = LF − EF'
+        ],
+
+        ['TFLOAT','LS','ES','LF','EF'],
+
+        'Use after completing the forward and backward passes.',
+
+        [
+            'ES = 5, EF = 10.',
+            'LS = 8, LF = 13.',
+            'TF = LS − ES = 8 − 5 = 3.',
+            'Cross-check: TF = LF − EF = 13 − 10 = 3.'
+        ],
+
+        'The activity can be delayed by three time units without delaying the planned project finish. In standard earliest-completion CPM, critical activities have zero total float.',
+
+        [
+            'EF − ES gives activity duration, not float.',
+            'Total Float is not necessarily Free Float.',
+            'More than one critical path may exist.'
+        ],
+
+        'Total Float er hvor mye en aktivitet kan forsinkes uten at hele prosjektets slutt blir forsinket.'
+
+    );
+
+
+    addFormula(
+
+        'free-float',9,'Free float',
+
+        'Free Float (FF)',
+
+        'Determines the permissible delay without delaying the earliest start of any immediate successor.',
+
+        [
+            'FF = min(ES of successors) − EF'
+        ],
+
+        ['FFLOAT','ES','EF'],
+
+        'Use for activities with immediate FS successors and zero lag.',
+
+        [
+            'Activity A has EF = 8.',
+            'Successor B has ES = 11.',
+            'Successor C has ES = 13.',
+            'FF = min(11, 13) − 8.',
+            'FF = 11 − 8 = 3.'
+        ],
+
+        'A can be delayed by three time units without changing either successor earliest start.',
+
+        [
+            'Use the earliest successor start, not the latest.',
+            'Use the minimum when several successors exist.',
+            'Do not automatically assume FF equals TF.'
+        ],
+
+        'Free Float er slakk som kan brukes uten å påvirke etterfølgerens tidligste start.'
+
+    );
+
+
+    addFormula(
+
+        'critical-path',9,'Critical path',
+
+        'Critical Path and Project Duration',
+
+        'Identifies the longest-duration path through a standard activity network.',
+
+        [
+            'Path Duration = Sum of activity durations on the path',
+            'Project Duration = max(Path Durations)'
+        ],
+
+        ['D','ES','EF','TFLOAT'],
+
+        'Use in standard Finish-to-Start networks without lag, or use a complete scheduling calculation for more complex relationships.',
+
+        [
+            'Path 1: A → C → E.',
+            'Durations: 5 + 8 + 4 = 17.',
+            'Path 2: B → D → E.',
+            'Durations: 6 + 5 + 4 = 15.',
+            'Project Duration = max(17, 15).',
+            'Critical Path = A → C → E.',
+            'Project Duration = 17 time units.'
+        ],
+
+        'The longest path determines the earliest project finish under the given assumptions.',
+
+        [
+            'Do not sum every activity in the project.',
+            'Parallel activities do not necessarily increase total duration.',
+            'There may be multiple equally long critical paths.'
+        ],
+
+        'Finn den lengste veien gjennom nettverket. Denne bestemmer prosjektets tidligste slutt.'
+
+    );
+
+
+    addFormula(
+
+        'dependencies',9,'Network diagram',
+
+        'Activity Dependencies and Time Lag',
+
+        'Represents start and finish constraints between predecessor A and successor B.',
+
+        [
+            'FS: ES(B) ≥ EF(A) + L',
+            'SS: ES(B) ≥ ES(A) + L',
+            'FF: EF(B) ≥ EF(A) + L',
+            'SF: EF(B) ≥ ES(A) + L'
+        ],
+
+        ['ES','EF','D','L'],
+
+        'Use when an activity relationship includes specific start or finish constraints and an optional lag.',
+
+        [
+            'Activity A starts at time 4.',
+            'B has an SS relationship with A.',
+            'Lag L = 3.',
+            'ES(B) ≥ ES(A) + L.',
+            'ES(B) ≥ 4 + 3 = 7.',
+            'If no other constraint applies, B can start at time 7.'
+        ],
+
+        'The relationship imposes a minimum timing constraint. Other dependencies may require a later start or finish.',
+
+        [
+            'The first letter describes the predecessor event.',
+            'The second letter describes the successor event.',
+            'A lag is not necessarily an activity duration.',
+            'Do not apply standard FS pass formulas blindly to all dependency types.'
+        ],
+
+        'Identifiser først hvilken hendelse hos forgjengeren som styrer hvilken hendelse hos etterfølgeren.'
+
+    );
+
+
+    addFormula(
+
+        'crashing',9,'Project crashing',
+
+        'Project Crashing — Cost Slope',
+
+        'Calculates the additional direct cost per unit of activity duration reduction.',
+
+        [
+            'Cost Slope = (CC − NC) / (NT − CT)'
+        ],
+
+        ['CC','NC','NT','CT'],
+
+        'Use when comparing activity-shortening alternatives, assuming linear costs between normal and crash conditions.',
+
+        [
+            'NC = 1,000 NOK.',
+            'CC = 1,600 NOK.',
+            'NT = 8 days.',
+            'CT = 5 days.',
+            'Additional cost = 1,600 − 1,000 = 600.',
+            'Time saving = 8 − 5 = 3 days.',
+            'Cost Slope = 600 / 3.',
+            'Cost Slope = 200 NOK/day.'
+        ],
+
+        'Reducing this activity by one day costs 200 NOK under the assumed linear relationship.',
+
+        [
+            'Crash activities that reduce the overall project duration.',
+            'Recalculate the critical path after each change.',
+            'Cost slope is cost per time unit, not total cost.',
+            'Normal Time must exceed Crash Time for this formula.'
+        ],
+
+        'Beregn hvor mye det koster å forkorte aktiviteten med én tidsenhet.'
+
+    );
+
+
+    /* =================================================
+       CHAPTER 10 — EARNED VALUE ANALYSIS
+       ================================================= */
+
+    addFormula(
+
+        'eva-components',10,'EVA',
+
+        'Earned Value Analysis — Basic Components',
+
+        'Establishes the three principal measures used to evaluate cost and schedule performance.',
+
+        [
+            'BCWS = Planned budget value at the status date',
+            'BCWP = Performed budget value at the status date',
+            'ACWP = Actual expenditure at the status date'
+        ],
+
+        ['BCWS','BCWP','ACWP','BAC'],
+
+        'Identify these measures before calculating variances, indices or completion forecasts.',
+
+        [
+            'Total project budget: BAC = 1,000.',
+            'Planned work by the status date has budget value 600.',
+            'BCWS = 600.',
+            'Actually completed work has budget value 500.',
+            'BCWP = 500.',
+            'The actual expenditure on completed work is 550.',
+            'ACWP = 550.'
+        ],
+
+        'The performed budget value is below the planned budget value and below the actual expenditure. This indicates behind-schedule and over-budget performance.',
+
+        [
+            'BCWP is not the actual amount paid.',
+            'BAC is the entire budget, not BCWS at the current status date.',
+            'All three measures should refer to the same status date and compatible scope.'
+        ],
+
+        'Skill mellom hva arbeidet skulle vært verdt, hva utført arbeid er budsjettert til og hva arbeidet faktisk har kostet.'
+
+    );
+
+
+    addFormula(
+
+        'schedule-variance',10,'SV',
+
+        'Schedule Variance (SV)',
+
+        'Measures the difference between performed and scheduled budget value.',
+
+        ['SV = BCWP − BCWS'],
+
+        ['SV','BCWP','BCWS'],
+
+        'Use when the question asks whether project performance is ahead of or behind the planned schedule in earned-value terms.',
+
+        [
+            'BCWP = 3,250.',
+            'BCWS = 3,400.',
+            'SV = 3,250 − 3,400.',
+            'SV = −150.'
+        ],
+
+        'SV > 0: ahead of schedule. SV = 0: on schedule in earned-value terms. SV < 0: behind schedule.',
+
+        [
+            'Do not use ACWP to calculate SV.',
+            'SV is measured in budget-value units, not days.',
+            'SV does not directly predict the project completion date.'
+        ],
+
+        'Negativ SV betyr at det er utført mindre arbeid enn planlagt, målt i budsjettverdi.'
+
+    );
+
+
+    addFormula(
+
+        'cost-variance',10,'CV',
+
+        'Cost Variance (CV)',
+
+        'Measures the difference between earned budget value and actual expenditure.',
+
+        ['CV = BCWP − ACWP'],
+
+        ['CV','BCWP','ACWP'],
+
+        'Use when the question asks whether the completed work has cost more or less than its budgeted value.',
+
+        [
+            'BCWP = 3,250.',
+            'ACWP = 3,500.',
+            'CV = 3,250 − 3,500.',
+            'CV = −250.'
+        ],
+
+        'CV > 0: cost underrun. CV = 0: on budget. CV < 0: cost overrun for the work performed.',
+
+        [
+            'Do not reverse the subtraction.',
+            'Do not use BCWS.',
+            'CV describes the performed work, not necessarily the final project budget outcome.'
+        ],
+
+        'Negativ CV betyr at utført arbeid har kostet mer enn budsjettverdien av arbeidet.'
+
+    );
+
+
+    addFormula(
+
+        'spi',10,'SPI',
+
+        'Schedule Performance Index (SPI)',
+
+        'Measures schedule performance as a ratio of performed to scheduled budget value.',
+
+        ['SPI = BCWP / BCWS'],
+
+        ['SPI','BCWP','BCWS'],
+
+        'Use when the question asks for a relative schedule performance measure.',
+
+        [
+            'BCWP = 3,250.',
+            'BCWS = 3,400.',
+            'SPI = 3,250 / 3,400.',
+            'SPI = 0.955882.',
+            'Rounded SPI = 0.956.'
+        ],
+
+        'SPI > 1: ahead of schedule. SPI = 1: on schedule. SPI < 1: behind schedule in earned-value terms.',
+
+        [
+            'Use BCWS in the denominator.',
+            'SPI is a ratio, not a monetary amount.',
+            'SPI does not directly represent the percentage of the entire project completed.',
+            'SPI is undefined if BCWS = 0.'
+        ],
+
+        'Prosjektet har utført omtrent 95,6 prosent av den planlagte budsjettverdien ved måletidspunktet.'
+
+    );
+
+
+    addFormula(
+
+        'cpi',10,'CPI',
+
+        'Cost Performance Index (CPI)',
+
+        'Measures how efficiently actual expenditure is converted into earned budget value.',
+
+        ['CPI = BCWP / ACWP'],
+
+        ['CPI','BCWP','ACWP'],
+
+        'Use when evaluating cost efficiency or preparing an EAC forecast based on continuing cost performance.',
+
+        [
+            'BCWP = 3,250.',
+            'ACWP = 3,500.',
+            'CPI = 3,250 / 3,500.',
+            'CPI = 0.928571.',
+            'Rounded CPI = 0.929.'
+        ],
+
+        'CPI > 1: favourable cost efficiency. CPI = 1: on budget. CPI < 1: unfavourable cost efficiency.',
+
+        [
+            'Do not divide ACWP by BCWP.',
+            'Do not use BCWS in the denominator.',
+            'CPI has no monetary unit.',
+            'CPI is undefined if ACWP = 0.'
+        ],
+
+        'For hver krone som brukes, oppnår prosjektet omtrent 0,93 kroner i budsjettert verdi.'
+
+    );
+
+
+    addFormula(
+
+        'bac',10,'BAC',
+
+        'Budget at Completion (BAC)',
+
+        'Identifies the total original budget for completing the project scope.',
+
+        [
+            'BAC = Total original project budget',
+            'BAC = BCWS at planned project completion'
+        ],
+
+        ['BAC','BCWS','BCWP'],
+
+        'Use as the original budget baseline for EAC, ETC and VAC calculations.',
+
+        [
+            'Original total project budget = 5,000.',
+            'Current BCWS = 3,400.',
+            'Current BCWP = 3,250.',
+            'BAC remains 5,000 under the unchanged baseline.'
+        ],
+
+        'BAC represents the complete project budget, not only the work scheduled or performed at the current status date.',
+
+        [
+            'Do not confuse BAC with BCWS.',
+            'BAC is not the forecast final cost.',
+            'BAC should reflect the budget baseline specified in the question.'
+        ],
+
+        'BAC er hele prosjektets budsjett, ikke bare budsjettet frem til dagens dato.'
+
+    );
+
+
+    addFormula(
+
+        'remaining-budget',10,'EAC',
+
+        'Remaining Original Budget',
+
+        'Calculates the budgeted value of project work that remains unfinished.',
+
+        ['Remaining Original Budget = BAC − BCWP'],
+
+        ['BAC','BCWP'],
+
+        'Use before calculating the atypical-variance EAC forecast.',
+
+        [
+            'BAC = 5,000.',
+            'BCWP = 3,250.',
+            'Remaining Original Budget = 5,000 − 3,250.',
+            'Remaining Original Budget = 1,750.'
+        ],
+
+        'The unfinished project work has an original budgeted value of 1,750. This does not necessarily equal the forecast actual cost of completing that work.',
+
+        [
+            'Do not subtract ACWP when calculating remaining budgeted work value.',
+            'Remaining budget and Estimate to Complete are not always equal.'
+        ],
+
+        'Dette er den opprinnelige budsjettverdien av arbeidet som gjenstår.'
+
+    );
+
+
+    addFormula(
+
+        'etc',10,'EAC',
+
+        'Estimate to Complete (ETC)',
+
+        'Forecasts the additional expenditure required to complete unfinished project work.',
+
+        [
+            'ETC = EAC − ACWP',
+            'If current CPI continues:',
+            'ETC = (BAC − BCWP) / CPI',
+            'If remaining work follows original budget:',
+            'ETC = BAC − BCWP'
+        ],
+
+        ['ETC','EAC','ACWP','BAC','BCWP','CPI'],
+
+        'Use when the question asks for remaining forecast cost rather than total forecast project cost.',
+
+        [
+            'BAC = 5,000, BCWP = 3,250.',
+            'ACWP = 3,500.',
+            'CPI = 3,250 / 3,500 = 0.928571.',
+            'Assume current cost efficiency continues.',
+            'ETC = (5,000 − 3,250) / (3,250 / 3,500).',
+            'ETC = 1,884.62.'
+        ],
+
+        'The project is forecast to require another 1,884.62 monetary units to complete its remaining work.',
+
+        [
+            'ETC excludes costs already incurred.',
+            'EAC includes actual expenditure to date.',
+            'Choose the forecast assumption before calculating ETC.'
+        ],
+
+        'ETC er forventet kostnad for å gjøre ferdig arbeidet som gjenstår.'
+
+    );
+
+
+    addFormula(
+
+        'eac-general',10,'EAC',
+
+        'Estimate at Completion (EAC) — General Relationship',
+
+        'Forecasts total project cost by combining actual costs with estimated remaining costs.',
+
+        ['EAC = ACWP + ETC'],
+
+        ['EAC','ACWP','ETC'],
+
+        'Use whenever the actual expenditure and a forecast cost to complete are available.',
+
+        [
+            'ACWP = 3,500.',
+            'ETC = 1,900.',
+            'EAC = 3,500 + 1,900.',
+            'EAC = 5,400.'
+        ],
+
+        'The expected total cost at project completion is 5,400 monetary units.',
+
+        [
+            'EAC is a forecast, not a known final actual cost.',
+            'Do not add BAC to ACWP.',
+            'Check how the remaining cost estimate was derived.'
+        ],
+
+        'Forventet sluttkostnad er det som allerede er brukt, pluss det vi forventer å bruke på resten.'
+
+    );
+
+
+    addFormula(
+
+        'eac-typical',10,'EAC – Typical Variance',
+
+        'EAC Method 1 — Typical Variances',
+
+        'Forecasts final cost assuming current cost efficiency continues for the remaining work.',
+
+        [
+            'CPI = BCWP / ACWP',
+            'EAC = BAC / CPI',
+            'Equivalent: EAC = ACWP + (BAC − BCWP) / CPI'
+        ],
+
+        ['EAC','BAC','CPI','BCWP','ACWP'],
+
+        'Use when current cost variances are typical and expected to persist.',
+
+        [
+            'BAC = 5,000.',
+            'BCWP = 3,250.',
+            'ACWP = 3,500.',
+            'CPI = 3,250 / 3,500 = 0.928571.',
+            'EAC = 5,000 / (3,250 / 3,500).',
+            'EAC = 5,384.62.'
+        ],
+
+        'The project is forecast to exceed its original budget if current cost efficiency continues.',
+
+        [
+            'Use CPI, not SPI.',
+            'Do not round CPI prematurely.',
+            'Use only when continuing cost efficiency is the stated assumption.',
+            'The forecast requires a valid positive CPI.'
+        ],
+
+        'Vi forventer at dagens kostnadseffektivitet fortsetter resten av prosjektet.'
+
+    );
+
+
+    addFormula(
+
+        'eac-atypical',10,'EAC – Atypical Variance',
+
+        'EAC Method 2 — Atypical Variances',
+
+        'Forecasts final cost assuming existing variances are one-off events and remaining work follows the original budget.',
+
+        [
+            'Remaining Budget = BAC − BCWP',
+            'EAC = ACWP + (BAC − BCWP)'
+        ],
+
+        ['EAC','ACWP','BAC','BCWP'],
+
+        'Use when the question states that the existing cost variance is atypical or not expected to recur.',
+
+        [
+            'BAC = 5,000.',
+            'BCWP = 3,250.',
+            'ACWP = 3,500.',
+            'Remaining Budget = 5,000 − 3,250 = 1,750.',
+            'EAC = 3,500 + 1,750.',
+            'EAC = 5,250.'
+        ],
+
+        'The existing cost overrun is retained, but no additional inefficiency is assumed for remaining work.',
+
+        [
+            'Do not use BAC/CPI for a stated one-off variance.',
+            'Remaining budget is BAC − BCWP, not BAC − ACWP.',
+            'Past cost overruns are not erased.'
+        ],
+
+        'Kostnadsoverskridelsen har allerede skjedd, men resten av prosjektet antas gjennomført etter opprinnelig budsjett.'
+
+    );
+
+
+    addFormula(
+
+        'eac-new',10,'EAC – New Estimate',
+
+        'EAC Method 3 — New Estimate',
+
+        'Forecasts final cost using a revised estimate for the remaining project work.',
+
+        [
+            'ETC = New Estimate of Remaining Work',
+            'EAC = ACWP + ETC'
+        ],
+
+        ['EAC','ACWP','ETC'],
+
+        'Use when original estimating assumptions are fundamentally flawed or no longer appropriate, and a new remaining-work estimate is provided.',
+
+        [
+            'ACWP = 3,500.',
+            'New estimate of remaining work = 1,900.',
+            'ETC = 1,900.',
+            'EAC = 3,500 + 1,900.',
+            'EAC = 5,400.'
+        ],
+
+        'The revised expected total cost is 5,400 monetary units.',
+
+        [
+            'The new estimate must refer to remaining work.',
+            'Do not add actual expenditure twice.',
+            'Do not automatically use the original remaining budget.'
+        ],
+
+        'Når de opprinnelige estimatene ikke lenger er relevante, lager man et nytt estimat for alt gjenstående arbeid.'
+
+    );
+
+
+    addFormula(
+
+        'vac',10,'VAC',
+
+        'Variance at Completion (VAC)',
+
+        'Measures the forecast difference between the original total budget and final project cost.',
+
+        ['VAC = BAC − EAC'],
+
+        ['VAC','BAC','EAC'],
+
+        'Use after calculating the appropriate EAC forecast.',
+
+        [
+            'BAC = 5,000.',
+            'EAC = 5,384.615385.',
+            'VAC = 5,000 − 5,384.615385.',
+            'VAC = −384.62.'
+        ],
+
+        'VAC > 0: forecast budget underrun. VAC = 0: forecast completion on budget. VAC < 0: forecast budget overrun.',
+
+        [
+            'Use EAC, not current ACWP.',
+            'Do not reverse the subtraction.',
+            'VAC is a forecast, while CV measures performance to date.'
+        ],
+
+        'Negativ VAC forteller hvor mye prosjektet forventes å overskride totalbudsjettet ved avslutning.'
+
+    );
+
+
+    /* =================================================
+       PART 3 — FORMULA PRESENTATION
+       ================================================= */
+
+    const styleV29 = document.createElement('style');
+
+    styleV29.textContent = `
+
+        .v29-formula-card {
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            background: var(--card);
+            padding: 20px;
+            margin: 14px 0;
+        }
+
+        .v29-formula-card h3 {
+            margin: 8px 0 12px;
+            font-size: 20px;
+        }
+
+        .v29-equation {
+            padding: 15px;
+            background: var(--bg);
+            border-radius: 9px;
+            font-family: Georgia, serif;
+            font-size: 19px;
+            line-height: 1.65;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+            margin: 8px 0;
+        }
+
+        .v29-component {
+            border-bottom: 1px solid var(--border);
+            padding: 12px 0;
+        }
+
+        .v29-component p {
+            margin: 5px 0;
+        }
+
+        .v29-symbol {
+            color: var(--accent);
+            font-weight: 800;
+        }
+
+        .v29-section {
+            padding: 12px 0;
+        }
+
+        .v29-section h4 {
+            margin: 0 0 9px;
+        }
+
+        .v29-example {
+            border-left: 3px solid var(--accent);
+            padding-left: 12px;
+            margin: 12px 0;
+        }
+
+        .v29-example p {
+            margin: 8px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .v29-no {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .v29-formula-card details {
+            border-top: 1px solid var(--border);
+            padding: 12px 0;
+        }
+
+        .v29-formula-card summary {
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .v29-warning {
+            border-left: 3px solid #d5a12b;
+            padding-left: 12px;
+            line-height: 1.7;
+        }
+
+        .v29-formula-controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 16px 0;
+        }
+
+        .v29-formula-controls input {
+            flex: 1;
+            min-width: 160px;
+        }
+
+        #formula-panel-v26 {
+            width: 460px;
+        }
+
+        #formula-panel-v26 .v29-formula-card {
+            padding: 13px;
+        }
+
+        #formula-panel-v26 .v29-formula-card h3 {
+            font-size: 17px;
+        }
+
+        #formula-panel-v26 .v29-equation {
+            font-size: 15px;
+            padding: 11px;
+        }
+
+        #formula-panel-v26 .v29-component {
+            font-size: 13px;
+        }
+
+        #formula-panel-v26 .v29-section {
+            font-size: 13px;
+        }
+
+        #formula-panel-v26 .v29-no {
+            font-size: 12px;
+        }
+
+        @media(max-width:750px){
+
+            #formula-panel-v26 {
+                width: auto;
+                height: 75vh;
+            }
+
+            .v29-equation {
+                font-size: 16px;
+            }
+
+        }
+
+    `;
+
+    document.head.appendChild(styleV29);
+
+
+    /* ---------- COMPONENT DEFINITIONS ---------- */
+
+    function componentHTML(key){
+
+        const s = symbols[key];
+
+        if(!s) return '';
+
+        let displayKey = key;
+
+        if(key === 'TFLOAT') displayKey = 'TF';
+        if(key === 'FFLOAT') displayKey = 'FF';
+
+        return `
+
+            <div class="v29-component">
+
+                <strong>
+                    <span class="v29-symbol">
+                        ${esc(displayKey)}
+                    </span>
+                    — ${esc(s[0])}
+                </strong>
+
+                <p>${esc(s[1])}</p>
+
+                <p class="v29-no">
+                    NO: ${esc(s[2])}
+                </p>
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* ---------- TEXTBOOK REFERENCE ---------- */
+
+    function referenceHTML(item){
+
+        const topic = topics.find(
+            t => t.name === item.topic
+        );
+
+        return topic
+            ? esc(ref(topic))
+            : 'Gardiner (2005), Chapter ' +
+                item.chapter;
+
+    }
+
+
+    /* ---------- SHARED FORMULA CARD ---------- */
+
+    function formulaCard(item, compact=false){
+
+        const topic = topics.find(
+            t => t.name === item.topic
+        );
+
+        return `
+
+            <article
+                class="v29-formula-card"
+                data-formula-id="${esc(item.id)}"
+            >
+
+                <div class="line">
+
+                    <small>
+                        CHAPTER ${item.chapter}
+                    </small>
+
+                    ${topic ? tag(topic) : ''}
+
+                </div>
+
+                <h3>${esc(item.title)}</h3>
+
+                <div class="v29-section">
+
+                    <h4>Purpose</h4>
+
+                    <p>
+                        ${esc(item.purpose)}
+                    </p>
+
+                </div>
+
+                <div class="v29-section">
+
+                    <h4>Formula</h4>
+
+                    <div class="v29-equation">
+                        ${esc(item.equations.join('\n'))}
+                    </div>
+
+                </div>
+
+                <details ${compact?'':'open'}>
+
+                    <summary>
+                        Components and abbreviations
+                    </summary>
+
+                    ${item.keys.map(componentHTML).join('')}
+
+                </details>
+
+                <details ${compact?'':'open'}>
+
+                    <summary>
+                        When to use
+                    </summary>
+
+                    <div class="v29-section">
+                        ${esc(item.when)}
+                    </div>
+
+                </details>
+
+                <details ${compact?'':'open'}>
+
+                    <summary>
+                        Worked example
+                    </summary>
+
+                    <div class="v29-example">
+
+                        ${item.example.map((line,index)=>`
+
+                            <p>
+
+                                <small>
+                                    ${index+1}.
+                                </small>
+
+                                ${esc(line)}
+
+                            </p>
+
+                        `).join('')}
+
+                    </div>
+
+                </details>
+
+                <details ${compact?'':'open'}>
+
+                    <summary>
+                        Interpretation
+                    </summary>
+
+                    <div class="v29-section">
+                        ${esc(item.interpretation)}
+                    </div>
+
+                </details>
+
+                <details>
+
+                    <summary>
+                        Common exam mistakes
+                    </summary>
+
+                    <div class="v29-warning">
+
+                        <ul>
+
+                            ${item.mistakes.map(m=>`
+
+                                <li>${esc(m)}</li>
+
+                            `).join('')}
+
+                        </ul>
+
+                    </div>
+
+                </details>
+
+                <details ${compact?'':'open'}>
+
+                    <summary>
+                        🇳🇴 Enkel norsk forklaring
+                    </summary>
+
+                    <p class="v29-no">
+                        ${esc(item.norwegian)}
+                    </p>
+
+                </details>
+
+                <small>
+
+                    Relevant textbook section:
+
+                    ${referenceHTML(item)}
+
+                </small>
+
+            </article>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       PART 4 — RETAIN FORMULAS NOT EXPLICITLY INDEXED
+       ================================================= */
+
+    function getLibrary(){
+
+        const explicitTopics = new Set(
+            library.map(f => f.topic)
+        );
+
+        const additional = active.filter(t =>
+
+            t.formula &&
+            !explicitTopics.has(t.name)
+
+        ).map(t => ({
+
+            id:'existing-'+t.id,
+
+            chapter:t.ch,
+
+            topic:t.name,
+
+            title:t.name,
+
+            purpose:t.en,
+
+            equations:[t.formula],
+
+            keys:[],
+
+            when:'Use according to the assumptions and information provided in the question.',
+
+            example:[
+                'Refer to the existing practice questions for numerical examples.'
+            ],
+
+            interpretation:t.en,
+
+            mistakes:[
+                'Check units, definitions and assumptions before applying the formula.'
+            ],
+
+            norwegian:t.no
+
+        }));
+
+        return [
+
+            ...library,
+
+            ...additional
+
+        ].sort((a,b)=>a.chapter-b.chapter);
+
+    }
+
+
+    /* =================================================
+       PART 5 — SHARED SEARCH
+       ================================================= */
+
+    function filterFormulas(query,chapter){
+
+        const words = query.toLowerCase()
+
+            .trim()
+
+            .split(/\s+/)
+
+            .filter(Boolean);
+
+        return getLibrary().filter(item=>{
+
+            const searchable = [
+
+                item.title,
+
+                item.topic,
+
+                item.purpose,
+
+                item.equations.join(' '),
+
+                item.when,
+
+                item.norwegian,
+
+                ...item.keys.map(k =>
+
+                    k + ' ' +
+
+                    (symbols[k] || []).join(' ')
+
+                )
+
+            ].join(' ').toLowerCase();
+
+            const chapterMatches =
+
+                chapter === 'all' ||
+
+                Number(chapter) === item.chapter;
+
+            return chapterMatches &&
+
+                words.every(word =>
+
+                    searchable.includes(word)
+
+                );
+
+        });
+
+    }
+
+
+    function notationNotice(){
+
+        return `
+
+            <details>
+
+                <summary>
+
+                    Abbreviations and notation
+
+                </summary>
+
+                <p>
+
+                    Abbreviations are defined within
+                    each formula.
+
+                    Some short labels, including FC,
+                    PC, CS, KS, CD, AF and FP, are
+                    teaching notation used consistently
+                    within this formula library.
+
+                </p>
+
+                <p>
+
+                    FC = Final Cost.<br>
+                    FP = Final Price.<br>
+                    EAC = Estimate at Completion.
+
+                </p>
+
+                <p>
+
+                    TF means Target Fee in contracts,
+                    but Total Float in network analysis.
+
+                    FF means Final Fee in contracts,
+                    but Free Float in network analysis.
+
+                    PV means Present Value in Chapter 4
+                    and Planned Value in modern EVA notation.
+
+                </p>
+
+                <p class="v29-no">
+
+                    Bruk alltid forkortelsen slik den
+                    er definert i eksamensoppgaven.
+
+                </p>
+
+            </details>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       PART 6 — MAIN FORMULA SHEET
+       ================================================= */
+
+    let mainSearch = '';
+    let mainChapter = 'all';
+
+    function chapterOptions(selected){
+
+        const categories = [
+
+            ['all','All formulas'],
+            ['4','Chapter 4 — NPV'],
+            ['6','Chapter 6 — FPI / CPIF'],
+            ['7','Chapter 7 — Risk'],
+            ['9','Chapter 9 — Network Analysis'],
+            ['10','Chapter 10 — EVA']
+
+        ];
+
+        return categories.map(([value,label])=>`
+
+            <option
+
+                value="${value}"
+
+                ${selected===value?'selected':''}
+
+            >
+
+                ${esc(label)}
+
+            </option>
+
+        `).join('');
+
+    }
+
+
+    function renderMainResults(){
+
+        const target = el('formula-main-results-v29');
+
+        if(!target) return;
+
+        const items = filterFormulas(
+            mainSearch,
+            mainChapter
+        );
+
+        target.innerHTML = `
+
+            <p class="muted">
+                ${items.length} matching formulas
+            </p>
+
+            ${items.length
+
+                ? items.map(item =>
+                    formulaCard(item,false)
+                ).join('')
+
+                : '<div class="card">No matching formulas.</div>'
+
+            }
+
+        `;
+
+    }
+
+
+    window.searchMainFormulaV29 = function(value){
+
+        mainSearch = value;
+
+        renderMainResults();
+
+    };
+
+
+    window.filterMainFormulaV29 = function(value){
+
+        mainChapter = value;
+
+        renderMainResults();
+
+    };
+
+
+    window.expandFormulaDetailsV29 = function(open){
+
+        const area = el('formula-main-results-v29');
+
+        if(!area) return;
+
+        area.querySelectorAll('details')
+
+            .forEach(d => d.open = open);
+
+    };
+
+
+    formulas = function(){
+
+        const results = filterFormulas(
+            mainSearch,
+            mainChapter
+        );
+
+        return `
+
+            <h1>Formula Sheet</h1>
+
+            <p>
+
+                Detailed formula reference ·
+                English academic terminology ·
+                Norwegian explanations
+
+            </p>
+
+            <div class="card">
+
+                <h2>Exam Formula Library</h2>
+
+                <p>
+
+                    ${getLibrary().length} formula
+                    and calculation-method entries.
+
+                    Every detailed entry follows a
+                    consistent learning structure.
+
+                </p>
+
+                ${notationNotice()}
+
+            </div>
+
+            <div class="v29-formula-controls">
+
+                <input
+
+                    type="search"
+
+                    placeholder="Search CPI, Final Cost, PTA..."
+
+                    value="${esc(mainSearch)}"
+
+                    oninput="searchMainFormulaV29(this.value)"
+
+                >
+
+                <select
+
+                    onchange="filterMainFormulaV29(this.value)"
+
+                >
+
+                    ${chapterOptions(mainChapter)}
+
+                </select>
+
+            </div>
+
+            <div class="controls">
+
+                <button
+
+                    onclick="expandFormulaDetailsV29(true)"
+
+                >
+
+                    Expand all
+
+                </button>
+
+                <button
+
+                    onclick="expandFormulaDetailsV29(false)"
+
+                >
+
+                    Collapse all
+
+                </button>
+
+            </div>
+
+            <div id="formula-main-results-v29">
+
+                <p class="muted">
+                    ${results.length} matching formulas
+                </p>
+
+                ${results.length
+
+                    ? results.map(item=>
+                        formulaCard(item,false)
+                    ).join('')
+
+                    : '<div class="card">No matching formulas.</div>'
+
+                }
+
+            </div>
+
+        `;
+
+    };
+
+
+    /* =================================================
+       PART 7 — UPDATE EXISTING FORMULA POPUP
+
+       Retain the existing V2.6 launcher and panel.
+       Replace its formula results with the same
+       detailed library used in the main sheet.
+       ================================================= */
+
+    const popup = el('formula-panel-v26');
+
+    const popupLauncher = el('formula-launcher-v26');
+
+    const popupSearch = el('formula-search-v26');
+
+    const popupChapter = el('formula-chapter-v26');
+
+    const popupResults = el('formula-results-v26');
+
+
+    function renderPopupFormulas(){
+
+        if(!popupResults) return;
+
+        const query = popupSearch
+
+            ? popupSearch.value
+
+            : '';
+
+        const chapter = popupChapter
+
+            ? popupChapter.value
+
+            : 'all';
+
+        const items = filterFormulas(
+            query,
+            chapter
+        );
+
+        popupResults.innerHTML = `
+
+            <p class="muted">
+
+                ${items.length} matching formulas
+
+            </p>
+
+            ${notationNotice()}
+
+            ${items.length
+
+                ? items.map(item =>
+
+                    formulaCard(item,true)
+
+                ).join('')
+
+                : '<p>No matching formulas.</p>'
+
+            }
+
+        `;
+
+    }
+
+
+    if(popupSearch){
+
+        popupSearch.placeholder =
+
+            'Search formula, abbreviation or meaning...';
+
+        /*
+           The existing V2.6 listener runs first.
+           This listener then installs the detailed results.
+        */
+
+        popupSearch.addEventListener(
+
+            'input',
+
+            renderPopupFormulas
+
+        );
+
+    }
+
+
+    if(popupChapter){
+
+        const selected = popupChapter.value;
+
+        popupChapter.innerHTML =
+
+            chapterOptions(selected);
+
+        popupChapter.value = selected;
+
+        popupChapter.addEventListener(
+
+            'change',
+
+            renderPopupFormulas
+
+        );
+
+    }
+
+
+    if(popupLauncher){
+
+        popupLauncher.addEventListener(
+
+            'click',
+
+            function(){
+
+                if(popup && !popup.hidden){
+
+                    renderPopupFormulas();
+
+                }
+
+            }
+
+        );
+
+    }
+
+
+    if(popup){
+
+        const footer = popup.querySelector(
+
+            '.formula-panel-footer-v26'
+
+        );
+
+        if(footer){
+
+            footer.textContent =
+
+                'V2.9 · Shared detailed formula library';
+
+        }
+
+    }
+
+
+    /* =================================================
+       PART 8 — SYNCHRONISE CORE FORMULA NOTATION
+
+       Update existing formula text without changing
+       question answers or topic/card IDs.
+       ================================================= */
+
+    const standardFormulas = {
+
+        'NPV':
+            'NPV = Σ [CFₜ / (1 + r)ᵗ], t = 0 to n',
+
+        'Present value':
+            'PV = CF / (1 + r)ᵗ',
+
+        'Target Price':
+            'TP = TC + TF',
+
+        'Adjusted Fee':
+            'AF = TF + KS × (TC − AC)',
+
+        'FPI':
+            'AF = TF + KS × (TC − AC); UP = AC + AF; FP = min(UP, PC)',
+
+        'CPIF':
+            'AF = TF + KS × (TC − AC); FF = max(Fmin, min(Fmax, AF)); FP = AC + FF',
+
+        'PTA':
+            'TP = TC + TF; PTA = TC + (PC − TP) / CS',
+
+        'Final Contractor Profit':
+            'CP = FP − AC; for completed work: CP = FP − FC',
+
+        'Sharing ratio':
+            'CS + KS = 1; KS = 1 − CS',
+
+        'Risk exposure':
+            'RE = P × I',
+
+        'Forward pass':
+            'ES = max(predecessor EF); EF = ES + D (FS, zero lag)',
+
+        'Backward pass':
+            'LF = min(successor LS); LS = LF − D (FS, zero lag)',
+
+        'Total float':
+            'TF = LS − ES = LF − EF',
+
+        'Free float':
+            'FF = min(successor ES) − EF (FS, zero lag)',
+
+        'Start-to-Start':
+            'ES(B) ≥ ES(A) + L',
+
+        'Finish-to-Start':
+            'ES(B) ≥ EF(A) + L',
+
+        'Finish-to-Finish':
+            'EF(B) ≥ EF(A) + L',
+
+        'Start-to-Finish':
+            'EF(B) ≥ ES(A) + L',
+
+        'Project crashing':
+            'Cost Slope = (CC − NC) / (NT − CT)',
+
+        'SV':
+            'SV = BCWP − BCWS',
+
+        'CV':
+            'CV = BCWP − ACWP',
+
+        'SPI':
+            'SPI = BCWP / BCWS',
+
+        'CPI':
+            'CPI = BCWP / ACWP',
+
+        'BAC':
+            'BAC = Total original project budget',
+
+        'EAC':
+            'EAC = ACWP + ETC',
+
+        'EAC – Typical Variance':
+            'EAC = BAC / CPI',
+
+        'EAC – Atypical Variance':
+            'EAC = ACWP + (BAC − BCWP)',
+
+        'EAC – New Estimate':
+            'EAC = ACWP + New Estimate',
+
+        'VAC':
+            'VAC = BAC − EAC'
+
+    };
+
+
+    topics.forEach(t => {
+
+        if(standardFormulas[t.name]){
+
+            t.formula = standardFormulas[t.name];
+
+        }
+
+    });
+
+
+    /* Update existing formula flashcards */
+
+    allCards.forEach(card => {
+
+        const t = topics[card.tid];
+
+        if(
+
+            t &&
+
+            t.formula &&
+
+            String(card.id).endsWith(':f')
+
+        ){
+
+            card.a = t.formula;
+
+        }
+
+    });
+
+
+    /* Add a short abbreviation explanation to
+       formula flashcards without changing their IDs. */
+
+    const previousFlashcardsV29 = flashcards;
+
+    flashcards = function(){
+
+        const html = previousFlashcardsV29();
+
+        if(!flipped) return html;
+
+        const current = cards()[cardIndex];
+
+        if(
+
+            !current ||
+
+            !String(current.id).endsWith(':f')
+
+        ) return html;
+
+        const topic = topics[current.tid];
+
+        if(!topic) return html;
+
+        const matches = library.filter(
+
+            f => f.topic === topic.name
+
+        );
+
+        if(!matches.length) return html;
+
+        const keys = [
+
+            ...new Set(
+
+                matches.flatMap(f => f.keys)
+
+            )
+
+        ];
+
+        const container = document.createElement('div');
+
+        container.innerHTML = html;
+
+        const flash = container.querySelector('.flash');
+
+        if(flash){
+
+            const definitions = document.createElement('details');
+
+            definitions.className = 'card';
+
+            definitions.innerHTML = `
+
+                <summary>
+
+                    Formula components and abbreviations
+
+                </summary>
+
+                ${keys.map(componentHTML).join('')}
+
+            `;
+
+            flash.after(definitions);
+
+        }
+
+        return container.innerHTML;
+
+    };
+
+
+    /* =================================================
+       PART 9 — VERSION AND SOURCE INFORMATION
+       ================================================= */
+
+    const previousSettingsV29 = settings;
+
+    settings = function(){
+
+        return previousSettingsV29() + `
+
+            <div class="card">
+
+                <h2>
+
+                    Version 2.9 — Advanced Formula Sheet
+
+                </h2>
+
+                <p>
+
+                    ${getLibrary().length} shared formula
+
+                    and calculation-method entries.
+
+                </p>
+
+                <p>✓ Detailed component definitions</p>
+
+                <p>✓ Consistent formula-library notation</p>
+
+                <p>✓ Formula selection guidance</p>
+
+                <p>✓ Worked numerical examples</p>
+
+                <p>✓ Interpretation of results</p>
+
+                <p>✓ Common examination mistakes</p>
+
+                <p>✓ Norwegian explanations</p>
+
+                <p>✓ Search by abbreviation or meaning</p>
+
+                <p>✓ Shared main sheet and popup</p>
+
+                <p>✓ Formula flashcard component reference</p>
+
+                <p>
+
+                    Existing answers, question IDs,
+                    bookmarks and study progress
+                    are preserved.
+
+                </p>
+
+                <h3>Notation and source disclaimer</h3>
+
+                <p>
+
+                    Standard textbook and exam concepts
+                    are retained where available.
+
+                    Additional abbreviated symbols are
+                    teaching conventions used by this library.
+
+                    They are not claimed to be official
+                    Gardiner notation.
+
+                </p>
+
+                <p>
+
+                    Worked examples are illustrative
+                    study calculations, unless explicitly
+                    identified as previous examination material.
+
+                </p>
+
+                <p>
+
+                    Textbook references identify relevant
+                    sections rather than verbatim quotations.
+
+                </p>
+
+            </div>
+
+        `;
+
+    };
+
+
+    db.contentVersion = '2.9';
+
+    save();
+
+    renderPopupFormulas();
+
+    render();
+
+    console.log(
+
+        'IND510 Exam Hub V2.9 loaded:',
+
+        getLibrary().length,
+
+        'formula entries.'
+
+    );
+
+})();
+</script>
    
   
 </body>
