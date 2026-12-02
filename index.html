@@ -20329,6 +20329,366 @@ console.log(
 
 })();
 </script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.14
+   Clean Slider Values and Whole Number Display
+   ===================================================== */
+
+(function upgradeV214(){
+
+    const formatWhole = value =>
+        Math.round(value).toLocaleString('en-GB');
+
+
+    /* Adaptive slider increments */
+
+    function getStep(max){
+
+        if(max >= 100000) return 1000;
+
+        if(max >= 1000) return 100;
+
+        return 10;
+
+    }
+
+
+    /* Update contract calculation display */
+
+    window.updateVisualContractV213 = function(input){
+
+        const area = input.closest(
+            '.v213-contract-controls'
+        );
+
+        if(!area) return;
+
+        const d = JSON.parse(
+            area.dataset.contract
+        );
+
+        const step = Number(input.step) || 100;
+
+        const fc = Math.max(
+
+            Number(input.min),
+
+            Math.min(
+
+                Number(input.max),
+
+                Math.round(
+                    Number(input.value) / step
+                ) * step
+
+            )
+
+        );
+
+        input.value = fc;
+
+
+        /* Retain full mathematical precision */
+
+        const ks = 1 - d.cs;
+
+        const cd = d.tc - fc;
+
+        const af = d.tf + ks * cd;
+
+        const isFPI =
+            area.dataset.kind === 'FPI';
+
+        const up = fc + af;
+
+        const ff = Math.max(
+
+            d.minfee,
+
+            Math.min(d.maxfee, af)
+
+        );
+
+        const fp = isFPI
+
+            ? Math.min(up, d.pc)
+
+            : fc + ff;
+
+        const cp = fp - fc;
+
+
+        /* Display clean whole numbers */
+
+        area.querySelector(
+            '.v213-fc'
+        ).textContent = formatWhole(fc);
+
+        area.querySelector(
+            '.v213-fp'
+        ).textContent = formatWhole(fp);
+
+        area.querySelector(
+            '.v213-cost'
+        ).textContent = formatWhole(fc);
+
+        area.querySelector(
+            '.v213-cp'
+        ).textContent = formatWhole(cp);
+
+        area.querySelector(
+            '.v213-cp'
+        ).style.color =
+            cp < 0 ? '#d74d62' : '#218653';
+
+
+        /* Formula explanation */
+
+        area.querySelector(
+            '.v213-contract-formula'
+        ).innerHTML = `
+
+            CP = FP − FC<br>
+
+            CP = ${formatWhole(fp)}
+
+            − ${formatWhole(fc)}
+
+            = ${formatWhole(cp)}
+
+        `;
+
+
+        /* Explain applicable contractual limits */
+
+        let status = '';
+
+        if(isFPI){
+
+            status = up >= d.pc
+
+                ? 'Price ceiling is binding. Further cost increases reduce contractor profit one-for-one.'
+
+                : 'The incentive sharing arrangement applies.';
+
+        }else{
+
+            if(af > d.maxfee){
+
+                status = 'Maximum Fee is binding.';
+
+            }else if(af < d.minfee){
+
+                status = 'Minimum Fee is binding.';
+
+            }else{
+
+                status = 'Adjusted Fee is within the contractual fee limits.';
+
+            }
+
+        }
+
+        area.querySelector(
+            '.v213-contract-status'
+        ).textContent = status;
+
+    };
+
+
+    /* Add increment/decrement buttons */
+
+    window.adjustSliderV214 = function(button,direction){
+
+        const area = button.closest(
+            '.v213-contract-controls'
+        );
+
+        const slider = area.querySelector(
+            'input[type="range"]'
+        );
+
+        if(!slider) return;
+
+        const step = Number(slider.step);
+
+        const next =
+            Number(slider.value) + direction * step;
+
+        slider.value = Math.max(
+
+            Number(slider.min),
+
+            Math.min(Number(slider.max),next)
+
+        );
+
+        updateVisualContractV213(slider);
+
+    };
+
+
+    /* Configure current and future contract sliders */
+
+    function configureSlidersV214(){
+
+        document.querySelectorAll(
+
+            '.v213-contract-controls input[type="range"]'
+
+        ).forEach(slider => {
+
+            if(slider.dataset.v214Ready === 'true'){
+
+                return;
+
+            }
+
+            slider.dataset.v214Ready = 'true';
+
+            const max = Number(slider.max);
+
+            const step = getStep(max);
+
+            const originalValue =
+                Number(slider.value);
+
+            slider.step = step;
+
+            slider.min = 0;
+
+            slider.max =
+                Math.ceil(max / step) * step;
+
+            slider.value =
+                Math.round(originalValue / step) * step;
+
+            slider.style.accentColor = '#7953ce';
+
+            const controls =
+                document.createElement('div');
+
+            controls.style.cssText = `
+
+                display:flex;
+                align-items:center;
+                justify-content:space-between;
+                gap:10px;
+                margin:10px 0 18px;
+
+            `;
+
+            controls.innerHTML = `
+
+                <button
+
+                    type="button"
+
+                    onclick="adjustSliderV214(this,-1)"
+
+                >
+
+                    − ${formatWhole(step)}
+
+                </button>
+
+                <small class="muted">
+
+                    Step size: ${formatWhole(step)}
+
+                </small>
+
+                <button
+
+                    type="button"
+
+                    onclick="adjustSliderV214(this,1)"
+
+                >
+
+                    + ${formatWhole(step)}
+
+                </button>
+
+            `;
+
+            slider.after(controls);
+
+            updateVisualContractV213(slider);
+
+        });
+
+    }
+
+
+    /* Automatically update newly rendered graphs */
+
+    const observerV214 = new MutationObserver(
+
+        configureSlidersV214
+
+    );
+
+    observerV214.observe(document.body,{
+
+        childList:true,
+
+        subtree:true
+
+    });
+
+    configureSlidersV214();
+
+
+    /* Version information */
+
+    const previousSettingsV214 = settings;
+
+    settings = function(){
+
+        return previousSettingsV214() + `
+
+            <div class="card">
+
+                <h2>
+                    Version 2.14 — Clean Sliders
+                </h2>
+
+                <p>✓ Adaptive slider increments</p>
+
+                <p>✓ Steps of 10, 100 or 1,000</p>
+
+                <p>✓ Whole-number monetary display</p>
+
+                <p>✓ Manual increment/decrement buttons</p>
+
+                <p>✓ Full internal calculation precision</p>
+
+                <p>✓ Improved FPI and CPIF status messages</p>
+
+                <p>
+                    Existing question content and
+                    study progress are preserved.
+                </p>
+
+            </div>
+
+        `;
+
+    };
+
+    db.contentVersion = '2.14';
+
+    save();
+
+    render();
+
+    console.log('IND510 Exam Hub V2.14 loaded.');
+
+})();
+</script>
    
   
 </body>
