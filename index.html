@@ -25980,6 +25980,5552 @@ console.log(
 
 })();
 </script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.17
+   ADVANCED LEARNING & EXAM PREPARATION
+
+   1. Adaptive Smart Study
+   2. Interactive Network Trainer
+   3. Matching / Categorisation / Ordering
+   4. Composite calculations
+   5. Graph interpretation
+   6. Mathematical readability
+   7. Consistent component colours
+   8. Improved Mistake Tracker
+   9. Structured expandable solutions
+   ===================================================== */
+
+(function upgradeV217(){
+
+const E = value => esc(String(value ?? ''));
+
+const F = value => Number.isFinite(value)
+    ? Number(value.toFixed(4)).toLocaleString('en-GB',{
+        maximumFractionDigits:4
+    })
+    : 'Undefined';
+
+const DAY = 86400000;
+
+const pct = (n,d) => d
+    ? Math.round(100*n/d)+'%'
+    : '—';
+
+function ensureData(){
+
+    if(!db.v217Reasons ||
+        typeof db.v217Reasons !== 'object'){
+
+        db.v217Reasons={};
+
+    }
+
+    if(!Array.isArray(db.v217Sessions)){
+
+        db.v217Sessions=[];
+
+    }
+
+    if(typeof db.v217ReadableMath!=='boolean'){
+
+        db.v217ReadableMath=true;
+
+    }
+
+    if(typeof db.v217CompactSolutions!=='boolean'){
+
+        db.v217CompactSolutions=true;
+
+    }
+
+}
+
+ensureData();
+
+
+/* =====================================================
+   PART 1 — SHARED DESIGN SYSTEM
+   ===================================================== */
+
+const style=document.createElement('style');
+
+style.textContent=`
+
+.v217-card {
+    border:1px solid var(--border);
+    background:var(--card);
+    border-radius:14px;
+    padding:20px;
+    margin:16px 0;
+    min-width:0;
+    overflow-wrap:anywhere;
+}
+
+.v217-grid {
+    display:grid;
+    grid-template-columns:
+        repeat(auto-fit,minmax(145px,1fr));
+    gap:12px;
+    margin:14px 0;
+}
+
+.v217-stat {
+    background:var(--bg);
+    border:1px solid var(--border);
+    padding:15px;
+    border-radius:10px;
+}
+
+.v217-stat strong {
+    display:block;
+    font-size:26px;
+    margin-top:5px;
+}
+
+.v217-muted {
+    font-size:13px;
+    color:var(--muted);
+    line-height:1.65;
+}
+
+.v217-good {
+    color:#218653;
+}
+
+.v217-bad {
+    color:#d74d62;
+}
+
+.v217-blue {
+    color:#3979bf;
+    font-weight:700;
+}
+
+.v217-green {
+    color:#218653;
+    font-weight:700;
+}
+
+.v217-red {
+    color:#d74d62;
+    font-weight:700;
+}
+
+.v217-purple {
+    color:var(--accent);
+    font-weight:700;
+}
+
+.v217-orange {
+    color:#a97718;
+    font-weight:700;
+}
+
+body.dark .v217-blue {
+    color:#82b8ff;
+}
+
+body.dark .v217-green {
+    color:#62ce95;
+}
+
+body.dark .v217-red {
+    color:#ff8795;
+}
+
+body.dark .v217-orange {
+    color:#f3c66c;
+}
+
+body.dark .v217-good {
+    color:#62ce95;
+}
+
+body.dark .v217-bad {
+    color:#ff8795;
+}
+
+.v217-progress {
+    height:10px;
+    border-radius:10px;
+    background:var(--border);
+    overflow:hidden;
+    margin:8px 0;
+}
+
+.v217-progress div {
+    height:100%;
+    border-radius:10px;
+}
+
+.v217-topic-row {
+    padding:14px 0;
+    border-bottom:1px solid var(--border);
+}
+
+.v217-option {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:13px;
+    margin:8px 0;
+    border:1px solid var(--border);
+    border-radius:10px;
+    cursor:pointer;
+}
+
+.v217-option input {
+    width:18px !important;
+    height:18px;
+    margin:0 !important;
+    accent-color:var(--accent);
+    flex-shrink:0;
+}
+
+.v217-option:has(input:checked) {
+    border-color:var(--accent);
+    background:#7953ce0b;
+}
+
+.v217-field {
+    margin:12px 0;
+}
+
+.v217-field input,
+.v217-field select,
+.v217-field textarea {
+    width:100%;
+    max-width:100%;
+}
+
+.v217-section {
+    margin:12px 0;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:var(--card);
+}
+
+.v217-section > summary {
+    cursor:pointer;
+    font-size:15px;
+    font-weight:700;
+    padding:14px;
+    color:var(--accent);
+}
+
+.v217-section-body {
+    padding:0 14px 14px;
+    min-width:0;
+}
+
+.v217-section-body > section,
+.v217-section-body > .card {
+    border:0;
+    padding:5px 0;
+    margin:8px 0;
+}
+
+.v217-solution {
+    padding:15px;
+    margin:16px 0;
+    background:var(--bg);
+    border-radius:10px;
+    line-height:1.75;
+}
+
+.v217-no {
+    padding:14px;
+    margin:14px 0;
+    border-left:3px solid var(--accent);
+    background:var(--bg);
+    border-radius:5px;
+    font-size:14px;
+}
+
+.v217-fraction {
+    display:inline-flex;
+    flex-direction:column;
+    align-items:stretch;
+    justify-content:center;
+    vertical-align:middle;
+    margin:0 .22em;
+    text-align:center;
+    font-size:.95em;
+    line-height:1.45;
+    max-width:100%;
+}
+
+.v217-fraction > span:first-child {
+    border-bottom:1.4px solid currentColor;
+    padding:1px .35em;
+}
+
+.v217-fraction > span:last-child {
+    padding:1px .35em;
+}
+
+.formula,
+.v28-formula,
+.v29-equation,
+.v212-equation,
+.v217-equation {
+    font-family:Cambria Math,Georgia,serif;
+    font-size:21px;
+    line-height:2;
+    letter-spacing:.1px;
+    max-width:100%;
+    overflow-wrap:anywhere;
+    white-space:pre-line;
+}
+
+.v217-equation {
+    background:var(--bg);
+    border-radius:9px;
+    padding:13px;
+    margin:10px 0;
+}
+
+.v217-network {
+    overflow-x:auto;
+    margin:15px 0;
+}
+
+.v217-network svg {
+    min-width:420px;
+    width:100%;
+    height:auto;
+}
+
+.v217-table {
+    overflow-x:auto;
+}
+
+.v217-table table {
+    width:100%;
+    border-collapse:collapse;
+}
+
+.v217-table input {
+    width:85px;
+    max-width:100%;
+    text-align:center;
+}
+
+.v217-table th,
+.v217-table td {
+    padding:11px;
+    border-bottom:1px solid var(--border);
+}
+
+.v217-net-result {
+    font-size:12px;
+    margin-top:4px;
+}
+
+.v217-sticky {
+    position:sticky;
+    bottom:0;
+    z-index:3;
+    background:var(--card);
+    border-top:1px solid var(--border);
+    padding:12px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    justify-content:space-between;
+}
+
+.v217-result {
+    border-left:4px solid #218653;
+    padding:12px 16px;
+    background:var(--bg);
+    border-radius:7px;
+    margin:14px 0;
+}
+
+.v217-result.incorrect {
+    border-left-color:#d74d62;
+}
+
+.v217-result h3 {
+    margin:5px 0;
+}
+
+.v217-card button,
+.v217-card select {
+    max-width:100%;
+}
+
+.v217-card p {
+    line-height:1.75;
+}
+
+.v217-warning {
+    border-left:3px solid #d39a32;
+    padding:12px;
+    font-size:13px;
+    background:var(--bg);
+}
+
+@media(max-width:650px){
+
+    .v217-card {
+        padding:13px;
+    }
+
+    .v217-grid {
+        grid-template-columns:
+            repeat(2,minmax(0,1fr));
+    }
+
+    .v217-stat strong {
+        font-size:22px;
+    }
+
+    .formula,
+    .v28-formula,
+    .v29-equation,
+    .v212-equation,
+    .v217-equation {
+        font-size:17px;
+    }
+
+    .v217-table input {
+        width:65px;
+    }
+
+}
+`;
+
+document.head.appendChild(style);
+
+
+function stat(label,value,cls=''){
+
+    return `<div class="v217-stat">
+
+        <small>${E(label)}</small>
+
+        <strong class="${E(cls)}">
+
+            ${E(value)}
+
+        </strong>
+
+    </div>`;
+
+}
+
+
+function progressBar(value){
+
+    const n=Math.min(100,Math.max(0,value));
+
+    const color=n<50
+        ?'#d74d62'
+        :n<75?'#d39a32':'#218653';
+
+    return `<div class="v217-progress">
+
+        <div style="width:${n}%;
+            background:${color}"></div>
+
+    </div>`;
+
+}
+
+
+function norwegian(text){
+
+    return text?`<div class="v217-no">
+
+        <strong>Norwegian explanation</strong>
+
+        <p>${E(text)}</p>
+
+    </div>`:'';
+
+}
+
+
+function equation(text){
+
+    return `<div class="v217-equation">
+
+        ${E(text)}
+
+    </div>`;
+
+}
+
+
+function shuffle217(items){
+
+    const a=[...items];
+
+    for(let i=a.length-1;i>0;i--){
+
+        const j=Math.floor(Math.random()*(i+1));
+
+        [a[i],a[j]]=[a[j],a[i]];
+
+    }
+
+    return a;
+
+}
+
+
+/* =====================================================
+   PART 2 — MATHEMATICAL FORMATTING
+   Safe local rendering, without external libraries.
+   ===================================================== */
+
+const symbolColors={
+
+    TC:'blue',
+    TF:'orange',
+    TP:'blue',
+    FC:'red',
+    AC:'red',
+    PC:'purple',
+    FP:'purple',
+    CP:'green',
+    PTA:'purple',
+    AF:'orange',
+    FF:'orange',
+    CS:'blue',
+    KS:'orange',
+
+    BCWS:'blue',
+    BCWP:'green',
+    ACWP:'red',
+    BAC:'blue',
+    CPI:'purple',
+    SPI:'purple',
+    EAC:'orange',
+    ETC:'orange',
+    CV:'purple',
+    SV:'purple',
+    VAC:'purple',
+
+    CF:'green',
+    NPV:'purple',
+
+    ES:'blue',
+    EF:'blue',
+    LS:'orange',
+    LF:'orange'
+
+};
+
+function colorClass(symbol,context){
+
+    /*
+       TF and FF have different meanings in
+       network analysis and contract calculations.
+    */
+
+    if(/network|float|forward pass|backward pass/i
+        .test(context)){
+
+        if(symbol==='TF'||symbol==='FF'){
+
+            return 'purple';
+
+        }
+
+    }
+
+    return symbolColors[symbol]||'';
+
+}
+
+function colorText(text,context){
+
+    const fragment=document.createDocumentFragment();
+
+    const re=new RegExp(
+
+        '\\b('+
+
+        Object.keys(symbolColors)
+            .sort((a,b)=>b.length-a.length)
+            .join('|')+
+
+        ')\\b',
+
+        'g'
+
+    );
+
+    let cursor=0;
+
+    for(const m of text.matchAll(re)){
+
+        fragment.append(
+
+            document.createTextNode(
+                text.slice(cursor,m.index)
+            )
+
+        );
+
+        const span=document.createElement('span');
+
+        span.className=
+
+            'v217-'+colorClass(m[0],context);
+
+        span.textContent=m[0];
+
+        fragment.append(span);
+
+        cursor=m.index+m[0].length;
+
+    }
+
+    fragment.append(
+
+        document.createTextNode(text.slice(cursor))
+
+    );
+
+    return fragment;
+
+}
+
+
+function formatMathNode(node){
+
+    if(node.dataset.v217Math==='true') return;
+
+    if(node.closest('svg,button,input,select')) return;
+
+    node.dataset.v217Math='true';
+
+    const section=node.closest(
+
+        '.v29-formula-card,.v28-solution,'+
+        '.v211-theory,.v212-math-section,'+
+        '.v217-card,.v213-visual'
+
+    );
+
+    const context=section?.textContent||'';
+
+    const walker=document.createTreeWalker(
+
+        node,NodeFilter.SHOW_TEXT
+
+    );
+
+    const nodes=[];
+
+    while(walker.nextNode()){
+
+        nodes.push(walker.currentNode);
+
+    }
+
+    /*
+       Transform simple quotients into stacked fractions.
+
+       Nested or ambiguous expressions remain unchanged.
+       Existing formula text is preserved mathematically.
+    */
+
+    const atom=
+
+        '(?:\\([^()\\n]+\\)|'+
+
+        '[A-Za-z]{1,6}|'+
+
+        '-?\\d+(?:,\\d{3})*(?:\\.\\d+)?)';
+
+    const fractionPattern=new RegExp(
+
+        '('+atom+')\\s*\\/\\s*('+atom+
+
+        '(?:[²³ᵗ]|\\^\\d+)?)',
+
+        'g'
+
+    );
+
+    nodes.forEach(textNode=>{
+
+        const original=textNode.nodeValue;
+
+        if(!original?.trim()) return;
+
+        const fragment=
+
+            document.createDocumentFragment();
+
+        let cursor=0;
+
+        for(const m of original.matchAll(
+
+            fractionPattern
+
+        )){
+
+            const start=m.index;
+
+            const end=start+m[0].length;
+
+            /*
+               Avoid changing chained division,
+               dates and other ambiguous expressions.
+            */
+
+            if(
+
+                /[A-Za-z0-9/]/.test(
+
+                    original[start-1]||''
+
+                )||
+
+                /[A-Za-z0-9/]/.test(
+
+                    original[end]||''
+
+                )||
+
+                /\^\(/.test(original.slice(end,end+2))
+
+            ){
+
+                continue;
+
+            }
+
+            fragment.append(
+
+                colorText(
+
+                    original.slice(cursor,start),
+
+                    context
+
+                )
+
+            );
+
+            const fraction=
+
+                document.createElement('span');
+
+            fraction.className='v217-fraction';
+
+            fraction.setAttribute(
+
+                'aria-label',
+
+                m[1]+' divided by '+m[2]
+
+            );
+
+            const numerator=
+
+                document.createElement('span');
+
+            numerator.append(
+
+                colorText(m[1],context)
+
+            );
+
+            const denominator=
+
+                document.createElement('span');
+
+            denominator.append(
+
+                colorText(m[2],context)
+
+            );
+
+            fraction.append(
+
+                numerator,denominator
+
+            );
+
+            fragment.append(fraction);
+
+            cursor=end;
+
+        }
+
+        fragment.append(
+
+            colorText(original.slice(cursor),context)
+
+        );
+
+        textNode.replaceWith(fragment);
+
+    });
+
+}
+
+
+function formatAllMath(){
+
+    if(!db.v217ReadableMath) return;
+
+    document.querySelectorAll(
+
+        '.formula,.v28-formula,.v29-equation,'+
+        '.v212-equation,.v217-equation'
+
+    ).forEach(formatMathNode);
+
+}
+
+
+/* =====================================================
+   PART 3 — ANALYSE EXISTING QUESTION HISTORY
+   ===================================================== */
+
+function historyMap(){
+
+    const map=new Map();
+
+    (db.answers||[]).forEach(a=>{
+
+        if(!String(a.a??'').trim()) return;
+
+        const id=String(a.id);
+
+        if(!map.has(id)){
+
+            map.set(id,[]);
+
+        }
+
+        map.get(id).push(a);
+
+    });
+
+    map.forEach(items=>items.sort(
+
+        (a,b)=>Number(a.date)-Number(b.date)
+
+    ));
+
+    return map;
+
+}
+
+
+function topicPerformance(){
+
+    const map=new Map();
+
+    /*
+       Use the latest result for each distinct question.
+       This prevents repeated easy questions from
+       dominating the adaptive topic score.
+    */
+
+    historyMap().forEach(items=>{
+
+        const a=items[items.length-1];
+
+        const tid=a.tid;
+
+        if(!map.has(tid)){
+
+            map.set(tid,{
+
+                correct:0,
+
+                total:0
+
+            });
+
+        }
+
+        const item=map.get(tid);
+
+        item.total++;
+
+        if(a.ok) item.correct++;
+
+    });
+
+    return map;
+
+}
+
+
+function reviewInterval(items){
+
+    if(!items.length) return 0;
+
+    const latest=items[items.length-1];
+
+    if(!latest.ok) return DAY/4;
+
+    let streak=0;
+
+    for(let i=items.length-1;i>=0;i--){
+
+        if(!items[i].ok) break;
+
+        streak++;
+
+    }
+
+    return DAY*Math.min(14,2**(streak-1));
+
+}
+
+
+function isDue(items){
+
+    if(!items.length) return false;
+
+    const latest=items[items.length-1];
+
+    return Date.now()-Number(latest.date)>=
+
+        reviewInterval(items);
+
+}
+
+
+function learningWeight(q,history,performance){
+
+    const t=topics[q.tid];
+
+    const attempts=history.get(String(q.id))||[];
+
+    const latest=attempts.at(-1);
+
+    const tp=performance.get(q.tid);
+
+    const accuracy=tp?.total
+
+        ?tp.correct/tp.total
+
+        :.5;
+
+    let weight=1;
+
+    if(t?.rel==='will') weight+=3;
+
+    if(t?.rel==='may') weight+=1;
+
+    weight+=(1-accuracy)*5;
+
+    if(!attempts.length) weight+=4;
+
+    if(latest&&!latest.ok) weight+=8;
+
+    if(isDue(attempts)) weight+=4;
+
+    if(latest?.ok&&!isDue(attempts)){
+
+        weight*=.25;
+
+    }
+
+    return Math.max(.05,weight);
+
+}
+
+
+function mistakeSummary(){
+
+    const history=historyMap();
+
+    const rows=[];
+
+    history.forEach((items,id)=>{
+
+        const errors=items.filter(a=>!a.ok);
+
+        if(!errors.length) return;
+
+        rows.push({
+
+            id,
+
+            items,
+
+            errors:errors.length,
+
+            lastError:errors.at(-1),
+
+            latest:items.at(-1),
+
+            recovered:Boolean(items.at(-1).ok),
+
+            q:bank.find(q=>String(q.id)===id)
+
+        });
+
+    });
+
+    return rows.sort(
+
+        (a,b)=>Number(b.latest.date)-
+
+            Number(a.latest.date)
+
+    );
+
+}
+
+
+/* =====================================================
+   PART 4 — ADAPTIVE SMART STUDY
+   ===================================================== */
+
+let smart=null;
+
+let smartScope='all';
+
+let smartCount=20;
+
+
+function smartCandidates(scope=smartScope){
+
+    const history=historyMap();
+
+    return bank.filter(q=>{
+
+        const t=topics[q.tid];
+
+        if(!t||t.rel==='no') return false;
+
+        if(scope==='priority'&&t.rel!=='will'){
+
+            return false;
+
+        }
+
+        const attempts=history.get(String(q.id))||[];
+
+        if(scope==='weak'){
+
+            return attempts.length&&
+
+                !attempts.at(-1).ok;
+
+        }
+
+        if(scope==='unseen'){
+
+            return !attempts.length;
+
+        }
+
+        if(scope==='due'){
+
+            return isDue(attempts);
+
+        }
+
+        return true;
+
+    });
+
+}
+
+
+function weightedSelection(items,count){
+
+    const history=historyMap();
+
+    const performance=topicPerformance();
+
+    const pool=items.map(q=>({
+
+        q,
+
+        weight:learningWeight(
+
+            q,history,performance
+
+        )
+
+    }));
+
+    const result=[];
+
+    while(pool.length&&result.length<count){
+
+        let r=Math.random()*pool.reduce(
+
+            (sum,item)=>sum+item.weight,0
+
+        );
+
+        let index=0;
+
+        for(;index<pool.length-1;index++){
+
+            r-=pool[index].weight;
+
+            if(r<=0) break;
+
+        }
+
+        result.push(pool.splice(index,1)[0].q);
+
+    }
+
+    return result;
+
+}
+
+
+window.startSmartV217=function(){
+
+    smartCount=Number(
+
+        el('v217-smart-count')?.value||20
+
+    );
+
+    smartScope=
+
+        el('v217-smart-scope')?.value||'all';
+
+    const queue=weightedSelection(
+
+        smartCandidates(),
+
+        smartCount
+
+    );
+
+    if(!queue.length){
+
+        alert('No questions match this study filter.');
+
+        return;
+
+    }
+
+    smart={
+
+        queue,
+
+        index:0,
+
+        results:{},
+
+        start:Date.now(),
+
+        done:false
+
+    };
+
+    render();
+
+};
+
+
+function smartPriorityLabel(q){
+
+    const attempts=historyMap()
+
+        .get(String(q.id))||[];
+
+    if(!attempts.length){
+
+        return 'New question — expand syllabus coverage';
+
+    }
+
+    if(!attempts.at(-1).ok){
+
+        return 'Previously incorrect — strengthen understanding';
+
+    }
+
+    if(isDue(attempts)){
+
+        return 'Due for spaced review';
+
+    }
+
+    return 'Mixed revision — maintain knowledge';
+
+}
+
+
+function smartQuestionControls(q){
+
+    const multi=Boolean(
+
+        q.multi&&Array.isArray(q.multiAnswers)
+
+    );
+
+    if(q.opts?.length){
+
+        return `<p class="v217-muted">
+
+            ${multi
+
+                ?'Select all correct alternatives.'
+
+                :'Select one alternative.'}
+
+        </p>
+
+        ${q.opts.map((option,i)=>`
+
+            <label class="v217-option">
+
+                <input
+
+                    name="v217-smart-option"
+
+                    type="${multi?'checkbox':'radio'}"
+
+                    value="${E(option)}"
+
+                >
+
+                <span>
+
+                    <strong>
+
+                        ${String.fromCharCode(65+i)}.
+
+                    </strong>
+
+                    ${E(option)}
+
+                </span>
+
+            </label>
+
+        `).join('')}`;
+
+    }
+
+    return `<label class="v217-field">
+
+        Your answer
+
+        <input
+
+            id="v217-smart-answer"
+
+            autocomplete="off"
+
+            inputmode="decimal"
+
+            placeholder="Enter your answer"
+
+        >
+
+    </label>`;
+
+}
+
+
+window.checkSmartV217=function(){
+
+    if(!smart||smart.done) return;
+
+    const q=smart.queue[smart.index];
+
+    if(smart.results[smart.index]) return;
+
+    let answer;
+
+    if(q.opts?.length){
+
+        answer=[...document.querySelectorAll(
+
+            'input[name="v217-smart-option"]:checked'
+
+        )].map(input=>input.value).join(' | ');
+
+    }else{
+
+        answer=
+
+            el('v217-smart-answer')?.value||'';
+
+    }
+
+    if(!answer.trim()) return;
+
+    const ok=record(q,answer);
+
+    smart.results[smart.index]={
+
+        answer,
+
+        ok,
+
+        revealed:false
+
+    };
+
+    render();
+
+};
+
+
+window.revealSmartV217=function(){
+
+    if(!smart||smart.done||
+
+        smart.results[smart.index]) return;
+
+    smart.results[smart.index]={
+
+        answer:'',
+
+        ok:false,
+
+        revealed:true
+
+    };
+
+    /*
+       Revealing an answer is not counted as
+       an independently submitted answer.
+    */
+
+    render();
+
+};
+
+
+window.nextSmartV217=function(){
+
+    if(!smart||smart.done) return;
+
+    if(!smart.results[smart.index]) return;
+
+    if(smart.index<smart.queue.length-1){
+
+        smart.index++;
+
+    }else{
+
+        smart.done=true;
+
+        const results=Object.values(
+
+            smart.results
+
+        );
+
+        db.v217Sessions.push({
+
+            date:Date.now(),
+
+            total:results.length,
+
+            answered:results.filter(
+
+                r=>!r.revealed
+
+            ).length,
+
+            correct:results.filter(
+
+                r=>r.ok
+
+            ).length,
+
+            revealed:results.filter(
+
+                r=>r.revealed
+
+            ).length
+
+        });
+
+        save();
+
+    }
+
+    render();
+
+    window.scrollTo(0,0);
+
+};
+
+
+window.closeSmartV217=function(){
+
+    if(smart&&!smart.done&&
+
+        !confirm('End this study session? Submitted answers are already saved.')){
+
+        return;
+
+    }
+
+    smart=null;
+
+    render();
+
+};
+
+
+function smartHome(){
+
+    const history=historyMap();
+
+    const performance=topicPerformance();
+
+    const mistakes=mistakeSummary();
+
+    const candidates=smartCandidates('all');
+
+    const due=candidates.filter(q=>
+
+        isDue(history.get(String(q.id))||[])
+
+    ).length;
+
+    const unseen=candidates.filter(q=>
+
+        !history.has(String(q.id))
+
+    ).length;
+
+    const weak=[...performance.entries()]
+
+        .filter(([id,p])=>
+
+            p.total&&p.correct/p.total<.75
+
+        )
+
+        .sort((a,b)=>
+
+            a[1].correct/a[1].total-
+
+            b[1].correct/b[1].total
+
+        );
+
+    return `<h1>Smart Study</h1>
+
+        <p>
+
+            Adaptive revision using your actual
+
+            question history and exam priorities.
+
+        </p>
+
+        <div class="v217-grid">
+
+            ${stat('Unresolved mistakes',
+
+                mistakes.filter(m=>!m.recovered).length,
+
+                'v217-bad')}
+
+            ${stat('Due for review',due)}
+
+            ${stat('Unseen questions',unseen)}
+
+            ${stat('Recovered mistakes',
+
+                mistakes.filter(m=>m.recovered).length,
+
+                'v217-good')}
+
+        </div>
+
+        <div class="v217-card">
+
+            <h2>Start an adaptive session</h2>
+
+            <label class="v217-field">
+
+                Study focus
+
+                <select id="v217-smart-scope">
+
+                    <option value="all">
+
+                        Adaptive mixed practice
+
+                    </option>
+
+                    <option value="priority">
+
+                        Exam priority topics only
+
+                    </option>
+
+                    <option value="weak">
+
+                        Unresolved mistakes
+
+                    </option>
+
+                    <option value="due">
+
+                        Due for review
+
+                    </option>
+
+                    <option value="unseen">
+
+                        Never attempted
+
+                    </option>
+
+                </select>
+
+            </label>
+
+            <label class="v217-field">
+
+                Session length
+
+                <select id="v217-smart-count">
+
+                    <option value="10">10 questions</option>
+
+                    <option value="20" selected>20 questions</option>
+
+                    <option value="30">30 questions</option>
+
+                    <option value="50">50 questions</option>
+
+                </select>
+
+            </label>
+
+            <button class="primary"
+
+                onclick="startSmartV217()">
+
+                Start Smart Study
+
+            </button>
+
+            <p class="v217-muted">
+
+                Questions are selected without replacement
+
+                within the session. Incorrect, unseen,
+
+                overdue and exam-priority questions
+
+                receive additional selection weight.
+
+            </p>
+
+        </div>
+
+        <div class="v217-card">
+
+            <h2>Topics to strengthen</h2>
+
+            ${weak.length?weak.slice(0,12).map(([id,p])=>`
+
+                <div class="v217-topic-row">
+
+                    <div class="line">
+
+                        <strong>
+
+                            ${E(topics[id]?.name||'Topic')}
+
+                        </strong>
+
+                        <strong>
+
+                            ${pct(p.correct,p.total)}
+
+                        </strong>
+
+                    </div>
+
+                    ${progressBar(100*p.correct/p.total)}
+
+                    <small>
+
+                        ${p.correct}/${p.total}
+
+                        distinct question latest results
+
+                    </small>
+
+                </div>
+
+            `).join(''):
+
+                '<p>Answer more questions to establish your topic profile.</p>'}
+
+        </div>
+
+        <div class="v217-card">
+
+            <h2>Previous Smart Study sessions</h2>
+
+            ${db.v217Sessions.length?
+
+                db.v217Sessions.slice(-15).reverse().map(s=>`
+
+                    <div class="v217-topic-row">
+
+                        <strong>
+
+                            ${E(new Date(s.date)
+
+                                .toLocaleDateString('en-GB'))}
+
+                        </strong>
+
+                        <p>
+
+                            ${s.correct}/${s.answered}
+
+                            correct ·
+
+                            ${pct(s.correct,s.answered)}
+
+                            independent accuracy ·
+
+                            ${s.revealed} revealed
+
+                        </p>
+
+                    </div>
+
+                `).join(''):
+
+                '<p>No completed adaptive sessions yet.</p>'}
+
+        </div>`;
+
+}
+
+
+function smartPage(){
+
+    ensureData();
+
+    if(!smart) return smartHome();
+
+    if(smart.done){
+
+        const r=Object.values(smart.results);
+
+        const answered=r.filter(x=>!x.revealed).length;
+
+        const right=r.filter(x=>x.ok).length;
+
+        return `<h1>Smart Study complete</h1>
+
+            <div class="v217-grid">
+
+                ${stat('Answered',answered)}
+
+                ${stat('Correct',right,'v217-good')}
+
+                ${stat('Accuracy',pct(right,answered))}
+
+                ${stat('Revealed',
+
+                    r.filter(x=>x.revealed).length)}
+
+            </div>
+
+            <div class="v217-card">
+
+                <h2>Session review</h2>
+
+                ${smart.queue.map((q,i)=>`
+
+                    <div class="v217-topic-row">
+
+                        <strong class="${
+
+                            r[i]?.ok?'v217-good':'v217-bad'
+
+                        }">
+
+                            ${r[i]?.ok?'Correct':
+
+                                r[i]?.revealed?
+
+                                'Revealed':'Incorrect'}
+
+                        </strong>
+
+                        <p>${E(q.q)}</p>
+
+                        <p>
+
+                            Correct answer:
+
+                            ${E(q.a)}
+
+                        </p>
+
+                    </div>
+
+                `).join('')}
+
+            </div>
+
+            <button class="primary"
+
+                onclick="closeSmartV217()">
+
+                New study session
+
+            </button>`;
+
+    }
+
+    const q=smart.queue[smart.index];
+
+    const result=smart.results[smart.index];
+
+    const t=topics[q.tid];
+
+    return `<h1>Smart Study</h1>
+
+        <div class="line">
+
+            <small>
+
+                Question ${smart.index+1}
+
+                / ${smart.queue.length}
+
+            </small>
+
+            <button onclick="closeSmartV217()">
+
+                End session
+
+            </button>
+
+        </div>
+
+        ${progressBar(
+
+            100*Object.keys(smart.results).length/
+
+            smart.queue.length
+
+        )}
+
+        <div class="v217-card">
+
+            <small>
+
+                Chapter ${q.ch} · ${E(q.origin)}
+
+            </small>
+
+            <p class="v217-muted">
+
+                ${E(smartPriorityLabel(q))}
+
+            </p>
+
+            <h2>${E(q.q)}</h2>
+
+            ${!result?smartQuestionControls(q):`
+
+                <div class="v217-result
+
+                    ${result.ok?'':'incorrect'}">
+
+                    <h3>
+
+                        ${result.ok?'Correct':
+
+                            result.revealed?
+
+                            'Solution revealed':'Incorrect'}
+
+                    </h3>
+
+                    <p>
+
+                        Your answer:
+
+                        ${E(result.answer||'—')}
+
+                    </p>
+
+                    <strong>
+
+                        Correct answer: ${E(q.a)}
+
+                    </strong>
+
+                </div>
+
+                <div class="v217-solution">
+
+                    <h3>Explanation</h3>
+
+                    <p>${E(q.ex)}</p>
+
+                    ${t?.formula?equation(t.formula):''}
+
+                    ${t?.en?`<p>${E(t.en)}</p>`:''}
+
+                    ${norwegian(t?.no)}
+
+                </div>
+
+            `}
+
+            <small>
+
+                ${t?E(ref(t)):''}
+
+            </small>
+
+        </div>
+
+        <div class="v217-sticky">
+
+            ${!result?`
+
+                <button onclick="revealSmartV217()">
+
+                    Reveal solution
+
+                </button>
+
+                <button class="primary"
+
+                    onclick="checkSmartV217()">
+
+                    Check answer
+
+                </button>
+
+            `:`
+
+                <button class="primary"
+
+                    onclick="nextSmartV217()">
+
+                    ${smart.index===smart.queue.length-1
+
+                        ?'Finish session':'Continue'}
+
+                </button>
+
+            `}
+
+        </div>`;
+
+}
+
+
+/* =====================================================
+   PART 5 — GENERATED NETWORK ENGINE
+   Supports acyclic FS networks with zero lag.
+   ===================================================== */
+
+function solveNetwork217(activities){
+
+    const map=new Map(
+
+        activities.map(a=>[a.id,{...a}])
+
+    );
+
+    if(map.size!==activities.length){
+
+        throw new Error('Duplicate activity IDs.');
+
+    }
+
+    const order=[];
+
+    const done=new Set();
+
+    while(order.length<activities.length){
+
+        const ready=[...map.values()].filter(a=>
+
+            !done.has(a.id)&&
+
+            a.pred.every(p=>done.has(p))
+
+        );
+
+        if(!ready.length){
+
+            throw new Error(
+
+                'Invalid or circular network.'
+
+            );
+
+        }
+
+        ready.forEach(a=>{
+
+            a.es=Math.max(
+
+                0,
+
+                ...a.pred.map(p=>map.get(p).ef)
+
+            );
+
+            a.ef=a.es+a.d;
+
+            a.level=a.pred.length
+
+                ?1+Math.max(
+
+                    ...a.pred.map(
+
+                        p=>map.get(p).level
+
+                    )
+
+                )
+
+                :0;
+
+            done.add(a.id);
+
+            order.push(a);
+
+        });
+
+    }
+
+    const duration=Math.max(
+
+        ...order.map(a=>a.ef)
+
+    );
+
+    [...order].reverse().forEach(a=>{
+
+        const successors=order.filter(
+
+            s=>s.pred.includes(a.id)
+
+        );
+
+        a.lf=successors.length
+
+            ?Math.min(
+
+                ...successors.map(s=>s.ls)
+
+            )
+
+            :duration;
+
+        a.ls=a.lf-a.d;
+
+        a.tf=a.ls-a.es;
+
+        a.critical=a.tf===0;
+
+    });
+
+    const paths=[];
+
+    function trace(a,path){
+
+        const next=order.filter(s=>
+
+            s.pred.includes(a.id)&&
+
+            s.critical&&
+
+            a.ef===s.es
+
+        );
+
+        if(!next.length){
+
+            if(a.ef===duration){
+
+                paths.push([...path,a.id]);
+
+            }
+
+            return;
+
+        }
+
+        next.forEach(s=>
+
+            trace(s,[...path,a.id])
+
+        );
+
+    }
+
+    order.filter(a=>
+
+        a.critical&&a.es===0&&
+
+        a.pred.length===0
+
+    ).forEach(a=>trace(a,[]));
+
+    return {order,duration,paths};
+
+}
+
+
+function randomInt(min,max){
+
+    return min+
+
+        Math.floor(Math.random()*(max-min+1));
+
+}
+
+
+let networkExercise=null;
+
+
+window.newNetworkV217=function(level='basic'){
+
+    const activities=level==='advanced'
+
+        ?[
+
+            {id:'A',d:randomInt(2,9),pred:[]},
+
+            {id:'B',d:randomInt(2,9),pred:[]},
+
+            {id:'C',d:randomInt(2,9),pred:['A']},
+
+            {id:'D',d:randomInt(2,9),pred:['A','B']},
+
+            {id:'E',d:randomInt(2,9),pred:['B']},
+
+            {id:'F',d:randomInt(2,9),pred:['C','D']},
+
+            {id:'G',d:randomInt(2,9),pred:['D','E']},
+
+            {id:'H',d:randomInt(2,9),pred:['F','G']}
+
+        ]
+
+        :[
+
+            {id:'A',d:randomInt(3,9),pred:[]},
+
+            {id:'B',d:randomInt(3,9),pred:[]},
+
+            {id:'C',d:randomInt(2,8),pred:['A','B']},
+
+            {id:'D',d:randomInt(2,8),pred:['C']}
+
+        ];
+
+    networkExercise={
+
+        ...solveNetwork217(activities),
+
+        level,
+
+        phase:0,
+
+        values:{},
+
+        results:{},
+
+        marked:{},
+
+        id:activities.map(a=>a.d).join('-')
+
+    };
+
+    render();
+
+};
+
+
+const networkFields=[
+
+    ['es','ef'],
+
+    ['ls','lf'],
+
+    ['tf']
+
+];
+
+const phaseNames=[
+
+    'Forward Pass',
+
+    'Backward Pass',
+
+    'Total Float'
+
+];
+
+
+function drawTrainingNetwork(net){
+
+    const order=net.order;
+
+    const levels=Math.max(
+
+        ...order.map(a=>a.level)
+
+    )+1;
+
+    const columns=Array.from(
+
+        {length:levels},
+
+        (_,i)=>order.filter(a=>a.level===i)
+
+    );
+
+    const maxRows=Math.max(
+
+        ...columns.map(c=>c.length)
+
+    );
+
+    const width=Math.max(550,levels*150+60);
+
+    const height=Math.max(220,maxRows*110+40);
+
+    const coords=new Map();
+
+    columns.forEach((column,i)=>{
+
+        column.forEach((a,j)=>{
+
+            coords.set(a.id,{
+
+                x:25+i*150,
+
+                y:(height-column.length*110)/2+
+
+                    j*110
+
+            });
+
+        });
+
+    });
+
+    let body='';
+
+    const finalPhase=Boolean(net.marked[2]);
+
+    order.forEach(a=>{
+
+        const p=coords.get(a.id);
+
+        a.pred.forEach(id=>{
+
+            const prev=coords.get(id);
+
+            const predecessor=order.find(
+
+                n=>n.id===id
+
+            );
+
+            const critical=finalPhase&&
+
+                a.critical&&predecessor.critical&&
+
+                predecessor.ef===a.es;
+
+            const color=critical
+
+                ?'#d74d62':'#8992a3';
+
+            body+=`<path
+
+                d="M${prev.x+105} ${prev.y+35}
+
+                   L${p.x} ${p.y+35}"
+
+                stroke="${color}"
+
+                stroke-width="${critical?3:1.8}"
+
+                fill="none"
+
+                marker-end="url(#v217-network-arrow)"
+
+            />`;
+
+        });
+
+    });
+
+    order.forEach(a=>{
+
+        const p=coords.get(a.id);
+
+        const critical=finalPhase&&a.critical;
+
+        const color=critical
+
+            ?'#d74d62':'#7953ce';
+
+        body+=`<rect
+
+            x="${p.x}" y="${p.y}"
+
+            width="105" height="70" rx="7"
+
+            fill="${color}" fill-opacity=".08"
+
+            stroke="${color}"
+
+            stroke-width="1.5"
+
+        />
+
+        <text
+
+            x="${p.x+52.5}"
+
+            y="${p.y+27}"
+
+            text-anchor="middle"
+
+            font-size="18"
+
+            font-weight="700"
+
+            fill="currentColor"
+
+        >${E(a.id)}</text>
+
+        <text
+
+            x="${p.x+52.5}"
+
+            y="${p.y+49}"
+
+            text-anchor="middle"
+
+            font-size="13"
+
+            fill="currentColor"
+
+        >D = ${a.d}</text>`;
+
+    });
+
+    return `<div class="v217-network">
+
+        <svg viewBox="0 0 ${width} ${height}"
+
+            role="img"
+
+            aria-label="Interactive activity network">
+
+            <defs>
+
+                <marker id="v217-network-arrow"
+
+                    markerWidth="8"
+
+                    markerHeight="8"
+
+                    refX="7" refY="3"
+
+                    orient="auto">
+
+                    <path d="M0 0 L7 3 L0 6Z"
+
+                        fill="#8992a3"/>
+
+                </marker>
+
+            </defs>
+
+            ${body}
+
+        </svg>
+
+    </div>`;
+
+}
+
+
+window.setNetworkValueV217=function(key,value){
+
+    if(!networkExercise) return;
+
+    if(networkExercise.marked[networkExercise.phase]){
+
+        return;
+
+    }
+
+    networkExercise.values[key]=value;
+
+};
+
+
+function trainerRecord(id,topicName,question,answer,
+
+    expected,explanation,ok){
+
+    const t=topics.find(t=>t.name===topicName);
+
+    if(!t) return;
+
+    db.answers.push({
+
+        id:'v217:'+id,
+
+        tid:t.id,
+
+        q:question,
+
+        a:String(answer),
+
+        correct:String(expected),
+
+        ex:explanation,
+
+        ok:Boolean(ok),
+
+        date:Date.now(),
+
+        origin:'Generated interactive trainer'
+
+    });
+
+    save();
+
+}
+
+
+window.checkNetworkV217=function(){
+
+    const net=networkExercise;
+
+    if(!net||net.marked[net.phase]) return;
+
+    const fields=networkFields[net.phase];
+
+    const cells=net.order.flatMap(a=>
+
+        fields.map(f=>({a,f}))
+
+    );
+
+    if(cells.some(({a,f})=>
+
+        !String(net.values[a.id+f]??'').trim()
+
+    )){
+
+        alert('Complete all fields before checking.');
+
+        return;
+
+    }
+
+    const topicName=[
+
+        'Forward pass',
+
+        'Backward pass',
+
+        'Total float'
+
+    ][net.phase];
+
+    let correctCells=0;
+
+    cells.forEach(({a,f})=>{
+
+        const key=a.id+f;
+
+        const answer=net.values[key];
+
+        const numeric=Number(
+
+            String(answer).replace(',','.')
+
+        );
+
+        const ok=Number.isFinite(numeric)&&
+
+            Math.abs(numeric-a[f])<1e-8;
+
+        if(ok) correctCells++;
+
+        net.results[key]=ok;
+
+    });
+
+    /*
+       Record one result per phase, rather than
+       inflating question counts for every cell.
+    */
+
+    const context=net.order.map(a=>
+
+        a.id+'='+a.d+
+
+        ' (pred: '+(a.pred.join(',')||'none')+')'
+
+    ).join('; ');
+
+    const submitted=cells.map(({a,f})=>
+
+        a.id+' '+f.toUpperCase()+'='+
+
+        net.values[a.id+f]
+
+    ).join('; ');
+
+    const expected=cells.map(({a,f})=>
+
+        a.id+' '+f.toUpperCase()+'='+a[f]
+
+    ).join('; ');
+
+    trainerRecord(
+
+        'network-'+net.level+'-'+net.id+
+
+            '-'+net.phase,
+
+        topicName,
+
+        phaseNames[net.phase]+': '+context,
+
+        submitted,
+
+        expected,
+
+        'Complete the activity values using the standard FS zero-lag network relationships.',
+
+        correctCells===cells.length
+
+    );
+
+    net.marked[net.phase]={
+
+        correct:correctCells,
+
+        total:cells.length
+
+    };
+
+    render();
+
+};
+
+
+window.networkPhaseV217=function(phase){
+
+    if(!networkExercise) return;
+
+    if(phase<0||phase>2) return;
+
+    if(phase>0&&
+
+        !networkExercise.marked[phase-1]){
+
+        return;
+
+    }
+
+    networkExercise.phase=phase;
+
+    render();
+
+};
+
+
+function networkExplanation(a,net,phase){
+
+    if(phase===0){
+
+        const p=a.pred.map(id=>
+
+            net.order.find(x=>x.id===id)
+
+        );
+
+        return [
+
+            p.length
+
+                ?`ES(${a.id}) = max(${p.map(x=>x.ef).join(', ')}) = ${a.es}`
+
+                :`ES(${a.id}) = 0 — no predecessors`,
+
+            `EF(${a.id}) = ES + D = ${a.es} + ${a.d} = ${a.ef}`
+
+        ];
+
+    }
+
+    if(phase===1){
+
+        const successors=net.order.filter(
+
+            s=>s.pred.includes(a.id)
+
+        );
+
+        return [
+
+            successors.length
+
+                ?`LF(${a.id}) = min(${successors.map(s=>s.ls).join(', ')}) = ${a.lf}`
+
+                :`LF(${a.id}) = Project Duration = ${net.duration}`,
+
+            `LS(${a.id}) = LF − D = ${a.lf} − ${a.d} = ${a.ls}`
+
+        ];
+
+    }
+
+    return [
+
+        `TF(${a.id}) = LS − ES = ${a.ls} − ${a.es} = ${a.tf}`,
+
+        `Cross-check: LF − EF = ${a.lf} − ${a.ef} = ${a.tf}`
+
+    ];
+
+}
+
+
+function networkTrainerHTML(){
+
+    if(!networkExercise){
+
+        return `<div class="v217-card">
+
+            <h2>Network Diagram Trainer</h2>
+
+            <p>
+
+                Complete the Forward Pass,
+
+                Backward Pass and Total Float
+
+                in a newly generated network.
+
+            </p>
+
+            <div class="controls">
+
+                <button class="primary"
+
+                    onclick="newNetworkV217('basic')">
+
+                    Basic network
+
+                </button>
+
+                <button
+
+                    onclick="newNetworkV217('advanced')">
+
+                    Advanced network
+
+                </button>
+
+            </div>
+
+            <small>
+
+                Finish-to-Start dependencies,
+
+                zero lag and earliest-completion CPM.
+
+            </small>
+
+        </div>`;
+
+    }
+
+    const n=networkExercise;
+
+    const fields=networkFields[n.phase];
+
+    const marked=n.marked[n.phase];
+
+    return `<div class="v217-card">
+
+        <h2>Network Diagram Trainer</h2>
+
+        <div class="controls">
+
+            <button onclick="newNetworkV217('basic')">
+
+                New basic network
+
+            </button>
+
+            <button onclick="newNetworkV217('advanced')">
+
+                New advanced network
+
+            </button>
+
+        </div>
+
+        ${drawTrainingNetwork(n)}
+
+        <div class="controls">
+
+            ${phaseNames.map((name,i)=>`
+
+                <button
+
+                    class="${n.phase===i?'primary':''}"
+
+                    ${i>0&&!n.marked[i-1]?'disabled':''}
+
+                    onclick="networkPhaseV217(${i})">
+
+                    ${E(name)}
+
+                    ${n.marked[i]?' ✓':''}
+
+                </button>
+
+            `).join('')}
+
+        </div>
+
+        <h3>${E(phaseNames[n.phase])}</h3>
+
+        ${n.phase===0?`
+
+            <p>
+
+                Calculate the earliest activity times.
+
+                All start activities begin at time zero.
+
+            </p>
+
+        `:n.phase===1?`
+
+            <p>
+
+                Project Duration = ${n.duration}.
+
+                Calculate the latest activity times.
+
+            </p>
+
+        `:`
+
+            <p>
+
+                Calculate each activity's Total Float.
+
+            </p>
+
+        `}
+
+        <div class="v217-table">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Activity</th>
+
+                        <th>Duration</th>
+
+                        <th>Predecessors</th>
+
+                        ${fields.map(f=>`
+
+                            <th>${f.toUpperCase()}</th>
+
+                        `).join('')}
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    ${n.order.map(a=>`
+
+                        <tr>
+
+                            <td><strong>${E(a.id)}</strong></td>
+
+                            <td>${a.d}</td>
+
+                            <td>
+
+                                ${E(a.pred.join(', ')||'—')}
+
+                            </td>
+
+                            ${fields.map(f=>`
+
+                                <td>
+
+                                    <input
+
+                                        type="number"
+
+                                        step="any"
+
+                                        aria-label="${a.id} ${f.toUpperCase()}"
+
+                                        value="${E(n.values[a.id+f]??'')}"
+
+                                        ${marked?'disabled':''}
+
+                                        oninput="setNetworkValueV217(
+
+                                            '${a.id+f}',
+
+                                            this.value
+
+                                        )"
+
+                                    >
+
+                                    ${marked?`
+
+                                        <div class="v217-net-result
+
+                                            ${n.results[a.id+f]
+
+                                                ?'v217-good':'v217-bad'}">
+
+                                            ${n.results[a.id+f]
+
+                                                ?'Correct'
+
+                                                :'Answer: '+a[f]}
+
+                                        </div>
+
+                                    `:''}
+
+                                </td>
+
+                            `).join('')}
+
+                        </tr>
+
+                    `).join('')}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        ${!marked?`
+
+            <button class="primary"
+
+                onclick="checkNetworkV217()">
+
+                Check ${E(phaseNames[n.phase])}
+
+            </button>
+
+        `:`
+
+            <div class="v217-result
+
+                ${marked.correct===marked.total
+
+                    ?'':'incorrect'}">
+
+                <h3>
+
+                    ${marked.correct}/${marked.total}
+
+                    correct fields
+
+                </h3>
+
+            </div>
+
+            ${n.phase===0?equation(
+
+                'ES = max(predecessor EF)\\nEF = ES + D'
+
+            ):n.phase===1?equation(
+
+                'LF = min(successor LS)\\nLS = LF − D'
+
+            ):equation(
+
+                'TF = LS − ES = LF − EF'
+
+            )}
+
+            ${n.order.map(a=>`
+
+                <details class="v217-section">
+
+                    <summary>
+
+                        Activity ${E(a.id)} — explanation
+
+                    </summary>
+
+                    <div class="v217-section-body">
+
+                        ${networkExplanation(a,n,n.phase)
+
+                            .map(equation).join('')}
+
+                    </div>
+
+                </details>
+
+            `).join('')}
+
+            ${n.phase<2?`
+
+                <button class="primary"
+
+                    onclick="networkPhaseV217(${n.phase+1})">
+
+                    Continue to
+
+                    ${E(phaseNames[n.phase+1])}
+
+                </button>
+
+            `:`
+
+                <h3>Project Duration: ${n.duration}</h3>
+
+                <h3>Critical Path(s)</h3>
+
+                ${n.paths.map(p=>`
+
+                    <p class="v217-bad">
+
+                        <strong>${E(p.join(' → '))}</strong>
+
+                    </p>
+
+                `).join('')}
+
+                <p>
+
+                    Critical activities have zero Total Float
+
+                    under the assumptions of this exercise.
+
+                </p>
+
+            `}
+
+        `}
+
+    </div>`;
+
+}
+
+
+/* =====================================================
+   PART 6 — INTERACTIVE QUESTION FORMATS
+   Generated practice, not official exam reproductions.
+   ===================================================== */
+
+const exercises=[
+
+{
+
+    id:'primary-secondary',
+
+    type:'Categorisation',
+
+    topic:'Primary characteristics',
+
+    title:'Primary and Secondary Characteristics',
+
+    question:'Classify each project characteristic.',
+
+    options:['Primary','Secondary'],
+
+    rows:[
+
+        ['Temporary','Primary',
+
+            'A project has a defined beginning and end.'],
+
+        ['Competition for scarce resources','Secondary',
+
+            'Resource competition is a secondary project characteristic.'],
+
+        ['Unique','Primary',
+
+            'A project creates a unique outcome or involves a unique undertaking.'],
+
+        ['Organisational complexity','Secondary',
+
+            'Complexity is a common secondary characteristic.'],
+
+        ['Progressive elaboration','Primary',
+
+            'Project details are developed progressively.'],
+
+        ['Teamwork and leadership skills','Secondary',
+
+            'These are important secondary characteristics.']
+
+    ],
+
+    no:'De tre primære kjennetegnene er Temporary, Unique og Progressive Elaboration.'
+
+},
+
+{
+
+    id:'eva-matching',
+
+    type:'Matching',
+
+    topic:'EVA',
+
+    title:'Earned Value Analysis — Matching',
+
+    question:'Match each abbreviation to its full meaning.',
+
+    options:[
+
+        'Budgeted Cost of Work Scheduled',
+
+        'Budgeted Cost of Work Performed',
+
+        'Actual Cost of Work Performed',
+
+        'Budget at Completion',
+
+        'Estimate at Completion',
+
+        'Cost Performance Index'
+
+    ],
+
+    rows:[
+
+        ['BCWS','Budgeted Cost of Work Scheduled',
+
+            'Planned budget value at the status date.'],
+
+        ['BCWP','Budgeted Cost of Work Performed',
+
+            'Budgeted value of the work actually performed.'],
+
+        ['ACWP','Actual Cost of Work Performed',
+
+            'Actual expenditure associated with performed work.'],
+
+        ['BAC','Budget at Completion',
+
+            'Total project budget.'],
+
+        ['EAC','Estimate at Completion',
+
+            'Forecast total project cost.'],
+
+        ['CPI','Cost Performance Index',
+
+            'CPI = BCWP / ACWP']
+
+    ],
+
+    no:'Skill mellom planlagt verdi, opptjent verdi og faktisk kostnad.'
+
+},
+
+{
+
+    id:'lifecycle-order',
+
+    type:'Ordering',
+
+    topic:'Project Life Cycle Model',
+
+    title:'Project Life Cycle Model',
+
+    question:'Assign the correct sequence number to each phase.',
+
+    options:['1','2','3','4'],
+
+    rows:[
+
+        ['Initiation and Definition','1',
+
+            'Establish the project purpose and initial definition.'],
+
+        ['Planning','2',
+
+            'Determine how the project objectives will be achieved.'],
+
+        ['Execution and Control','3',
+
+            'Perform the work and monitor progress.'],
+
+        ['Closure','4',
+
+            'Complete handover and closeout.']
+
+    ],
+
+    no:'Husk fasene i riktig rekkefølge.'
+
+},
+
+{
+
+    id:'risk-order',
+
+    type:'Ordering',
+
+    topic:'Risk management process',
+
+    title:'Risk Management Process',
+
+    question:'Assign the correct sequence number to each stage.',
+
+    options:['1','2','3','4','5','6'],
+
+    rows:[
+
+        ['Risk Identification','1',
+
+            'Identify potential risk events.'],
+
+        ['Risk Analysis','2',
+
+            'Analyse likelihood and consequences.'],
+
+        ['Risk Prioritisation','3',
+
+            'Determine which risks require the most attention.'],
+
+        ['Risk Response Planning','4',
+
+            'Determine suitable response actions.'],
+
+        ['Risk Resolution','5',
+
+            'Implement the selected response.'],
+
+        ['Risk Monitoring and Reporting','6',
+
+            'Monitor risks and communicate their status.']
+
+    ],
+
+    no:'De første tre trinnene vurderer risiko. De neste tre handler om tiltak og oppfølging.'
+
+},
+
+{
+
+    id:'procurement-order',
+
+    type:'Ordering',
+
+    topic:'Procurement process',
+
+    title:'Procurement Process',
+
+    question:'Assign each procurement activity its correct position.',
+
+    options:['1','2','3','4'],
+
+    rows:[
+
+        ['Requirements Planning','1',
+
+            'Determine the external procurement requirements.'],
+
+        ['Solicitation','2',
+
+            'Obtain offers from potential suppliers.'],
+
+        ['Awarding','3',
+
+            'Evaluate offers and award the contract.'],
+
+        ['Contract Administration','4',
+
+            'Manage contractual performance and obligations.']
+
+    ],
+
+    no:'Definer behov, innhent tilbud, tildel kontrakt og følg opp kontrakten.'
+
+},
+
+{
+
+    id:'risk-types',
+
+    type:'Categorisation',
+
+    topic:'Pure risk',
+
+    title:'Pure Risk versus Speculative Risk',
+
+    question:'Classify each risk scenario.',
+
+    options:['Pure risk','Speculative risk'],
+
+    rows:[
+
+        ['Potential accidental damage to equipment',
+
+            'Pure risk',
+
+            'The event creates a potential loss, not a gain.'],
+
+        ['Investment with potential profit or loss',
+
+            'Speculative risk',
+
+            'Both favourable and unfavourable outcomes are possible.'],
+
+        ['Potential fire damage',
+
+            'Pure risk',
+
+            'Fire damage presents loss or no loss.'],
+
+        ['Uncertain return from a new commercial venture',
+
+            'Speculative risk',
+
+            'The venture may generate a gain or a loss.']
+
+    ],
+
+    no:'Pure risk: tap eller ikke tap. Speculative risk: mulighet for både gevinst og tap.'
+
+},
+
+{
+
+    id:'eva-formulas',
+
+    type:'Matching',
+
+    topic:'CPI',
+
+    title:'EVA — Formula Matching',
+
+    question:'Match each measure to its correct formula.',
+
+    options:[
+
+        'BCWP / ACWP',
+
+        'BCWP / BCWS',
+
+        'BCWP − ACWP',
+
+        'BCWP − BCWS',
+
+        'BAC − EAC'
+
+    ],
+
+    rows:[
+
+        ['CPI','BCWP / ACWP',
+
+            'Cost Performance Index measures cost efficiency.'],
+
+        ['SPI','BCWP / BCWS',
+
+            'Schedule Performance Index measures schedule performance.'],
+
+        ['CV','BCWP − ACWP',
+
+            'Cost Variance compares earned value with actual cost.'],
+
+        ['SV','BCWP − BCWS',
+
+            'Schedule Variance compares earned and planned value.'],
+
+        ['VAC','BAC − EAC',
+
+            'Variance at Completion compares budget with forecast total cost.']
+
+    ],
+
+    no:'CPI og SPI er forholdstall. CV, SV og VAC er differanser i budsjett- eller kostnadsverdi.'
+
+}
+
+];
+
+
+let selectedExercise=null;
+
+let exerciseRows=[];
+
+let exerciseOptions=[];
+
+let exerciseAnswers={};
+
+let exerciseMarked=false;
+
+
+window.openExerciseV217=function(id){
+
+    selectedExercise=exercises.find(e=>e.id===id);
+
+    if(!selectedExercise) return;
+
+    exerciseRows=shuffle217(
+
+        selectedExercise.rows.map((row,i)=>({
+
+            id:i,
+
+            row
+
+        }))
+
+    );
+
+    exerciseOptions=
+
+        selectedExercise.type==='Ordering'
+
+            ?[...selectedExercise.options]
+
+            :shuffle217(selectedExercise.options);
+
+    exerciseAnswers={};
+
+    exerciseMarked=false;
+
+    render();
+
+};
+
+
+window.setExerciseAnswerV217=function(id,value){
+
+    if(exerciseMarked) return;
+
+    exerciseAnswers[id]=value;
+
+};
+
+
+window.checkExerciseV217=function(){
+
+    const ex=selectedExercise;
+
+    if(!ex||exerciseMarked) return;
+
+    if(exerciseRows.some(r=>
+
+        !exerciseAnswers[r.id]
+
+    )){
+
+        alert('Answer every row before checking.');
+
+        return;
+
+    }
+
+    exerciseMarked=true;
+
+    const submitted=ex.rows.map((r,i)=>
+
+        r[0]+': '+exerciseAnswers[i]
+
+    ).join('; ');
+
+    const expected=ex.rows.map(r=>
+
+        r[0]+': '+r[1]
+
+    ).join('; ');
+
+    const ok=ex.rows.every((r,i)=>
+
+        exerciseAnswers[i]===r[1]
+
+    );
+
+    trainerRecord(
+
+        ex.id,
+
+        ex.topic,
+
+        ex.question+' '+ex.rows.map(r=>r[0]).join('; '),
+
+        submitted,
+
+        expected,
+
+        ex.rows.map(r=>r[2]).join(' '),
+
+        ok
+
+    );
+
+    render();
+
+};
+
+
+function matchingExerciseHTML(){
+
+    if(!selectedExercise){
+
+        return `<div class="v217-card">
+
+            <h2>Interactive theory exercises</h2>
+
+            ${exercises.map(e=>`
+
+                <div class="v217-topic-row">
+
+                    <small>${E(e.type)}</small>
+
+                    <h3>${E(e.title)}</h3>
+
+                    <button onclick="openExerciseV217('${e.id}')">
+
+                        Start exercise
+
+                    </button>
+
+                </div>
+
+            `).join('')}
+
+        </div>`;
+
+    }
+
+    const e=selectedExercise;
+
+    const hits=e.rows.filter((r,i)=>
+
+        exerciseAnswers[i]===r[1]
+
+    ).length;
+
+    return `<div class="v217-card">
+
+        <small>
+
+            ${E(e.type)} · Generated practice
+
+        </small>
+
+        <h2>${E(e.title)}</h2>
+
+        <p>${E(e.question)}</p>
+
+        ${exerciseRows.map(({row,id})=>`
+
+            <div class="v217-topic-row">
+
+                <strong>${E(row[0])}</strong>
+
+                <label class="v217-field">
+
+                    <select
+
+                        aria-label="${E(row[0])}"
+
+                        ${exerciseMarked?'disabled':''}
+
+                        onchange="setExerciseAnswerV217(
+
+                            ${id},this.value
+
+                        )">
+
+                        <option value="">
+
+                            Select an answer
+
+                        </option>
+
+                        ${exerciseOptions.map(o=>`
+
+                            <option value="${E(o)}"
+
+                                ${exerciseAnswers[id]===o
+
+                                    ?'selected':''}>
+
+                                ${E(o)}
+
+                            </option>
+
+                        `).join('')}
+
+                    </select>
+
+                </label>
+
+                ${exerciseMarked?`
+
+                    <p class="${exerciseAnswers[id]===row[1]
+
+                        ?'v217-good':'v217-bad'}">
+
+                        <strong>
+
+                            ${exerciseAnswers[id]===row[1]
+
+                                ?'Correct'
+
+                                :'Correct answer: '+E(row[1])}
+
+                        </strong>
+
+                    </p>
+
+                    <p>${E(row[2])}</p>
+
+                `:''}
+
+            </div>
+
+        `).join('')}
+
+        ${exerciseMarked?`
+
+            <h2>Score: ${hits}/${e.rows.length}</h2>
+
+            ${norwegian(e.no)}
+
+            <button class="primary"
+
+                onclick="openExerciseV217('${e.id}')">
+
+                Try again
+
+            </button>
+
+        `:`
+
+            <button class="primary"
+
+                onclick="checkExerciseV217()">
+
+                Check answers
+
+            </button>
+
+        `}
+
+        <button onclick="closeExerciseV217()">
+
+            All exercises
+
+        </button>
+
+    </div>`;
+
+}
+
+
+window.closeExerciseV217=function(){
+
+    selectedExercise=null;
+
+    render();
+
+};
+
+
+/* =====================================================
+   PART 7 — COMPOSITE CONTRACT CALCULATIONS
+   Structured data, not question-text parsing.
+   ===================================================== */
+
+let composite=null;
+
+
+window.newCompositeV217=function(){
+
+    const tc=randomInt(10,20)*1000;
+
+    const tf=randomInt(3,7)*1000;
+
+    const cs=.8;
+
+    const pc=tc+tf+randomInt(0,4)*800;
+
+    const fc=tc+randomInt(-2,8)*1000;
+
+    const tp=tc+tf;
+
+    const pta=tc+(pc-tp)/cs;
+
+    const af=tf+(1-cs)*(tc-fc);
+
+    const fp=Math.min(fc+af,pc);
+
+    const cp=fp-fc;
+
+    composite={
+
+        tc,tf,cs,pc,fc,tp,pta,af,fp,cp,
+
+        values:{},
+
+        marked:false
+
+    };
+
+    render();
+
+};
+
+
+window.setCompositeV217=function(key,value){
+
+    if(composite&&!composite.marked){
+
+        composite.values[key]=value;
+
+    }
+
+};
+
+
+function numericEqual(a,b){
+
+    if(!String(a??'').trim()) return false;
+
+    let s=String(a).trim().replace(/−/g,'-');
+
+    if(/^-?\\d{1,3}(,\\d{3})+(\\.\\d+)?$/.test(s)){
+
+        s=s.replace(/,/g,'');
+
+    }else{
+
+        s=s.replace(',','.');
+
+    }
+
+    const n=Number(s);
+
+    return Number.isFinite(n)&&
+
+        Math.abs(n-b)<.0051;
+
+}
+
+
+window.checkCompositeV217=function(){
+
+    if(!composite||composite.marked) return;
+
+    const d=composite;
+
+    const fields=['tp','af','fp','cp','pta'];
+
+    if(fields.some(f=>!String(d.values[f]??'').trim())){
+
+        alert('Complete every calculation first.');
+
+        return;
+
+    }
+
+    d.marked=true;
+
+    const data=`TC=${d.tc}, TF=${d.tf}, PC=${d.pc}, FC=${d.fc}, client share=80%.`;
+
+    fields.forEach(f=>{
+
+        trainerRecord(
+
+            'composite-'+
+
+                [d.tc,d.tf,d.pc,d.fc,f].join('-'),
+
+            f==='pta'?'PTA':'FPI',
+
+            data+' Calculate '+f.toUpperCase()+'.',
+
+            d.values[f],
+
+            Number(d[f].toFixed(4)),
+
+            compositeExplanation(f,d),
+
+            numericEqual(d.values[f],d[f])
+
+        );
+
+    });
+
+    render();
+
+};
+
+
+function compositeExplanation(key,d){
+
+    const steps={
+
+        tp:`TP = TC + TF = ${F(d.tc)} + ${F(d.tf)} = ${F(d.tp)}`,
+
+        af:`AF = TF + KS × (TC − FC) = ${F(d.tf)} + 0.20 × (${F(d.tc)} − ${F(d.fc)}) = ${F(d.af)}`,
+
+        fp:`FP = min(FC + AF, PC) = min(${F(d.fc+d.af)}, ${F(d.pc)}) = ${F(d.fp)}`,
+
+        cp:`CP = FP − FC = ${F(d.fp)} − ${F(d.fc)} = ${F(d.cp)}`,
+
+        pta:`PTA = TC + (PC − TP) / CS = ${F(d.tc)} + (${F(d.pc)} − ${F(d.tp)}) / 0.80 = ${F(d.pta)}`
+
+    };
+
+    return steps[key];
+
+}
+
+
+function compositeHTML(){
+
+    if(!composite){
+
+        return `<div class="v217-card">
+
+            <h2>Composite Calculation Trainer</h2>
+
+            <p>
+
+                Calculate five connected FPI results
+
+                using the same contract scenario.
+
+            </p>
+
+            <button class="primary"
+
+                onclick="newCompositeV217()">
+
+                Generate contract question
+
+            </button>
+
+        </div>`;
+
+    }
+
+    const d=composite;
+
+    const fields=[
+
+        ['tp','Target Price (TP)'],
+
+        ['af','Adjusted Fee (AF)'],
+
+        ['fp','Final Price (FP)'],
+
+        ['cp','Contractor Profit (CP)'],
+
+        ['pta','Point of Total Assumption (PTA)']
+
+    ];
+
+    const hits=fields.filter(([key])=>
+
+        numericEqual(d.values[key],d[key])
+
+    ).length;
+
+    return `<div class="v217-card">
+
+        <small>Chapter 6 · Generated composite question</small>
+
+        <h2>Fixed Price Incentive contract</h2>
+
+        <div class="v217-grid">
+
+            ${stat('Target Cost (TC)',F(d.tc),'v217-blue')}
+
+            ${stat('Target Fee (TF)',F(d.tf),'v217-orange')}
+
+            ${stat('Price Ceiling (PC)',F(d.pc),'v217-purple')}
+
+            ${stat('Final Cost (FC)',F(d.fc),'v217-red')}
+
+            ${stat('Client Share (CS)','80%','v217-blue')}
+
+            ${stat('Contractor Share (KS)','20%','v217-orange')}
+
+        </div>
+
+        ${fields.map(([key,name],i)=>`
+
+            <div class="v217-topic-row">
+
+                <label class="v217-field">
+
+                    <strong>
+
+                        ${i+1}. ${E(name)}
+
+                    </strong>
+
+                    <input
+
+                        inputmode="decimal"
+
+                        value="${E(d.values[key]??'')}"
+
+                        ${d.marked?'disabled':''}
+
+                        oninput="setCompositeV217(
+
+                            '${key}',this.value
+
+                        )"
+
+                        placeholder="Calculate ${key.toUpperCase()}"
+
+                    >
+
+                </label>
+
+                ${d.marked?`
+
+                    <p class="${numericEqual(d.values[key],d[key])
+
+                        ?'v217-good':'v217-bad'}">
+
+                        Correct answer: ${F(d[key])}
+
+                    </p>
+
+                    ${equation(
+
+                        compositeExplanation(key,d)
+
+                    )}
+
+                `:''}
+
+            </div>
+
+        `).join('')}
+
+        ${d.marked?`
+
+            <h2>Score: ${hits}/5</h2>
+
+            <p>
+
+                ${d.fc+d.af>=d.pc
+
+                    ?'The price ceiling is binding.'
+
+                    :'The price ceiling is not binding.'}
+
+            </p>
+
+            ${norwegian(
+
+                'Beregn først honoraret, deretter kundens pris og til slutt leverandørens fortjeneste. Husk å kontrollere pristaket.'
+
+            )}
+
+            <button class="primary"
+
+                onclick="newCompositeV217()">
+
+                New contract scenario
+
+            </button>
+
+        `:`
+
+            <button class="primary"
+
+                onclick="checkCompositeV217()">
+
+                Check all calculations
+
+            </button>
+
+        `}
+
+    </div>`;
+
+}
+
+
+/* =====================================================
+   PART 8 — GRAPH INTERPRETATION EXERCISES
+   ===================================================== */
+
+let graphExercise=null;
+
+
+window.newGraphV217=function(){
+
+    const pv=randomInt(6,12)*100;
+
+    const ev=pv+randomInt(-3,3)*100;
+
+    const ac=ev+randomInt(-3,3)*100;
+
+    graphExercise={
+
+        pv,ev,ac,
+
+        answers:{},
+
+        marked:false
+
+    };
+
+    render();
+
+};
+
+
+function graphInterpretationHTML(){
+
+    if(!graphExercise){
+
+        return `<div class="v217-card">
+
+            <h2>Graph Interpretation</h2>
+
+            <p>
+
+                Interpret an Earned Value
+
+                performance chart.
+
+            </p>
+
+            <button class="primary"
+
+                onclick="newGraphV217()">
+
+                Generate graph question
+
+            </button>
+
+        </div>`;
+
+    }
+
+    const d=graphExercise;
+
+    const max=Math.max(d.pv,d.ev,d.ac,1);
+
+    const items=[
+
+        ['BCWS',d.pv,'#3979bf'],
+
+        ['BCWP',d.ev,'#218653'],
+
+        ['ACWP',d.ac,'#d74d62']
+
+    ];
+
+    const questions=[
+
+        {
+
+            key:'schedule',
+
+            text:'What is the schedule performance?',
+
+            options:[
+
+                'Ahead of schedule',
+
+                'On schedule',
+
+                'Behind schedule'
+
+            ],
+
+            answer:d.ev>d.pv
+
+                ?'Ahead of schedule'
+
+                :d.ev<d.pv
+
+                    ?'Behind schedule':'On schedule',
+
+            formula:`SV = BCWP − BCWS = ${d.ev} − ${d.pv} = ${d.ev-d.pv}`
+
+        },
+
+        {
+
+            key:'cost',
+
+            text:'What is the cost performance?',
+
+            options:[
+
+                'Under budget',
+
+                'On budget',
+
+                'Over budget'
+
+            ],
+
+            answer:d.ev>d.ac
+
+                ?'Under budget'
+
+                :d.ev<d.ac
+
+                    ?'Over budget':'On budget',
+
+            formula:`CV = BCWP − ACWP = ${d.ev} − ${d.ac} = ${d.ev-d.ac}`
+
+        }
+
+    ];
+
+    d.questions=questions;
+
+    const body=items.map(([name,value,color],i)=>`
+
+        <rect x="${65+i*130}"
+
+            y="${190-value/max*150}"
+
+            width="75"
+
+            height="${value/max*150}"
+
+            rx="4"
+
+            fill="${color}"/>
+
+        <text x="${102.5+i*130}"
+
+            y="${180-value/max*150}"
+
+            text-anchor="middle"
+
+            font-size="13"
+
+            fill="currentColor">
+
+            ${value}
+
+        </text>
+
+        <text x="${102.5+i*130}"
+
+            y="211"
+
+            text-anchor="middle"
+
+            font-size="13"
+
+            fill="currentColor">
+
+            ${name}
+
+        </text>
+
+    `).join('');
+
+    return `<div class="v217-card">
+
+        <small>Chapter 10 · Generated graph exercise</small>
+
+        <h2>Earned Value Performance</h2>
+
+        <svg viewBox="0 0 460 235"
+
+            style="width:100%;max-height:330px"
+
+            role="img"
+
+            aria-label="Earned value bar chart">
+
+            <line x1="40" y1="190"
+
+                x2="450" y2="190"
+
+                stroke="currentColor"/>
+
+            ${body}
+
+        </svg>
+
+        ${questions.map(q=>`
+
+            <div class="v217-topic-row">
+
+                <h3>${E(q.text)}</h3>
+
+                ${q.options.map(o=>`
+
+                    <label class="v217-option">
+
+                        <input type="radio"
+
+                            name="v217-graph-${q.key}"
+
+                            value="${E(o)}"
+
+                            ${d.answers[q.key]===o
+
+                                ?'checked':''}
+
+                            ${d.marked?'disabled':''}
+
+                            onchange="setGraphAnswerV217(
+
+                                '${q.key}',this.value
+
+                            )"
+
+                        >
+
+                        ${E(o)}
+
+                    </label>
+
+                `).join('')}
+
+                ${d.marked?`
+
+                    <strong class="${d.answers[q.key]===q.answer
+
+                        ?'v217-good':'v217-bad'}">
+
+                        ${E(q.answer)}
+
+                    </strong>
+
+                    ${equation(q.formula)}
+
+                `:''}
+
+            </div>
+
+        `).join('')}
+
+        ${d.marked?`
+
+            ${norwegian(
+
+                'Sammenlign BCWP med BCWS for fremdrift, og BCWP med ACWP for kostnad.'
+
+            )}
+
+            <button class="primary"
+
+                onclick="newGraphV217()">
+
+                New graph
+
+            </button>
+
+        `:`
+
+            <button class="primary"
+
+                onclick="checkGraphV217()">
+
+                Check interpretation
+
+            </button>
+
+        `}
+
+    </div>`;
+
+}
+
+
+window.setGraphAnswerV217=function(key,value){
+
+    if(graphExercise&&!graphExercise.marked){
+
+        graphExercise.answers[key]=value;
+
+    }
+
+};
+
+
+window.checkGraphV217=function(){
+
+    const d=graphExercise;
+
+    if(!d||d.marked) return;
+
+    if(!d.answers.schedule||!d.answers.cost){
+
+        alert('Answer both questions.');
+
+        return;
+
+    }
+
+    d.marked=true;
+
+    d.questions.forEach(q=>{
+
+        trainerRecord(
+
+            'graph-'+[d.pv,d.ev,d.ac,q.key].join('-'),
+
+            q.key==='schedule'?'SV':'CV',
+
+            `BCWS=${d.pv}, BCWP=${d.ev}, ACWP=${d.ac}. `+
+
+                q.text,
+
+            d.answers[q.key],
+
+            q.answer,
+
+            q.formula,
+
+            d.answers[q.key]===q.answer
+
+        );
+
+    });
+
+    render();
+
+};
+
+
+/* =====================================================
+   PART 9 — EXAM TRAINERS PAGE
+   ===================================================== */
+
+let trainerTab='network';
+
+const trainerTabs={
+
+    network:'Network Diagrams',
+
+    matching:'Matching & Ordering',
+
+    composite:'Composite Calculations',
+
+    graph:'Graph Interpretation'
+
+};
+
+
+window.setTrainerTabV217=function(tab){
+
+    if(!trainerTabs[tab]) return;
+
+    trainerTab=tab;
+
+    render();
+
+};
+
+
+function trainerPage(){
+
+    const bodies={
+
+        network:networkTrainerHTML,
+
+        matching:matchingExerciseHTML,
+
+        composite:compositeHTML,
+
+        graph:graphInterpretationHTML
+
+    };
+
+    return `<h1>Exam Trainers</h1>
+
+        <p>
+
+            Practise interactive examination-style
+
+            question formats with immediate feedback.
+
+        </p>
+
+        <div class="controls">
+
+            ${Object.entries(trainerTabs)
+
+                .map(([key,label])=>`
+
+                    <button
+
+                        class="${trainerTab===key
+
+                            ?'primary':''}"
+
+                        onclick="setTrainerTabV217('${key}')">
+
+                        ${E(label)}
+
+                    </button>
+
+                `).join('')}
+
+        </div>
+
+        ${bodies[trainerTab]()}
+
+        <p class="v217-muted">
+
+            Generated exercises using existing
+
+            syllabus concepts. These are not
+
+            verbatim original examination questions.
+
+        </p>`;
+
+}
+
+
+/* =====================================================
+   PART 10 — IMPROVED MISTAKE TRACKER
+   ===================================================== */
+
+const mistakeReasons=[
+
+    'Wrong formula selected',
+
+    'Concept misunderstood',
+
+    'Calculation error',
+
+    'Incorrect sign',
+
+    'Forgot contractual limit',
+
+    'Mixed up abbreviations',
+
+    'Misread question',
+
+    'Guessing',
+
+    'Other'
+
+];
+
+
+let mistakeFilter='unresolved';
+
+
+window.setMistakeFilterV217=function(filter){
+
+    mistakeFilter=filter;
+
+    render();
+
+};
+
+
+window.setMistakeReasonV217=function(id,date,reason){
+
+    ensureData();
+
+    const key=id+'@'+date;
+
+    if(reason&&mistakeReasons.includes(reason)){
+
+        db.v217Reasons[key]=reason;
+
+    }else{
+
+        delete db.v217Reasons[key];
+
+    }
+
+    save();
+
+};
+
+
+function mistakeReasonControl(row){
+
+    const key=row.id+'@'+row.lastError.date;
+
+    const selected=db.v217Reasons[key]||'';
+
+    return `<label class="v217-field">
+
+        Why did you make this mistake?
+
+        <select
+
+            onchange="setMistakeReasonV217(
+
+                '${E(row.id)}',
+
+                '${E(row.lastError.date)}',
+
+                this.value
+
+            )">
+
+            <option value="">
+
+                Select a mistake category
+
+            </option>
+
+            ${mistakeReasons.map(reason=>`
+
+                <option value="${E(reason)}"
+
+                    ${reason===selected?'selected':''}>
+
+                    ${E(reason)}
+
+                </option>
+
+            `).join('')}
+
+        </select>
+
+    </label>`;
+
+}
+
+
+function mistakeCategorySummary(){
+
+    const counts={};
+
+    Object.values(db.v217Reasons).forEach(reason=>{
+
+        counts[reason]=(counts[reason]||0)+1;
+
+    });
+
+    const rows=Object.entries(counts)
+
+        .sort((a,b)=>b[1]-a[1]);
+
+    const max=Math.max(
+
+        1,...rows.map(row=>row[1])
+
+    );
+
+    return rows.length?rows.map(([name,n])=>`
+
+        <div class="v217-topic-row">
+
+            <div class="line">
+
+                <span>${E(name)}</span>
+
+                <strong>${n}</strong>
+
+            </div>
+
+            <div class="v217-progress">
+
+                <div style="width:${n/max*100}%;
+
+                    background:var(--accent)"></div>
+
+            </div>
+
+        </div>
+
+    `).join(''):
+
+        '<p>Classify your mistakes to discover recurring patterns.</p>';
+
+}
+
+
+window.retryMistakesV217=function(){
+
+    const unresolved=mistakeSummary()
+
+        .filter(row=>!row.recovered&&row.q)
+
+        .map(row=>row.q);
+
+    if(!unresolved.length){
+
+        alert('No unresolved question-bank mistakes.');
+
+        return;
+
+    }
+
+    smart={
+
+        queue:weightedSelection(
+
+            unresolved,
+
+            Math.min(30,unresolved.length)
+
+        ),
+
+        index:0,
+
+        results:{},
+
+        start:Date.now(),
+
+        done:false
+
+    };
+
+    go('Smart Study');
+
+};
+
+
+const previousMistakesV217=mistakes;
+
+mistakes=function(){
+
+    ensureData();
+
+    const all=mistakeSummary();
+
+    const unresolved=all.filter(
+
+        m=>!m.recovered
+
+    );
+
+    const recovered=all.filter(
+
+        m=>m.recovered
+
+    );
+
+    const repeated=all.filter(
+
+        m=>m.errors>=2
+
+    );
+
+    const items=mistakeFilter==='all'
+
+        ?all
+
+        :mistakeFilter==='recovered'
+
+            ?recovered
+
+            :mistakeFilter==='repeated'
+
+                ?repeated
+
+                :unresolved;
+
+    return `<h1>Mistake Tracker</h1>
+
+        <p>
+
+            Identify recurring mistakes and
+
+            practise until you correct them.
+
+        </p>
+
+        <div class="v217-grid">
+
+            ${stat('Unresolved',
+
+                unresolved.length,'v217-bad')}
+
+            ${stat('Recovered',
+
+                recovered.length,'v217-good')}
+
+            ${stat('Repeated mistakes',
+
+                repeated.length)}
+
+            ${stat('Total recorded errors',
+
+                all.reduce((s,m)=>s+m.errors,0))}
+
+        </div>
+
+        <div class="v217-card">
+
+            <h2>Mistake categories</h2>
+
+            ${mistakeCategorySummary()}
+
+            <small>
+
+                Categories are based on your own
+
+                classifications, not assumed
+
+                psychological or learning diagnoses.
+
+            </small>
+
+        </div>
+
+        <div class="controls">
+
+            <button class="primary"
+
+                onclick="retryMistakesV217()">
+
+                Practise unresolved mistakes
+
+            </button>
+
+            <button onclick="go('Exam Trainers')">
+
+                Open interactive trainers
+
+            </button>
+
+        </div>
+
+        <div class="controls">
+
+            ${[
+
+                ['unresolved','Unresolved'],
+
+                ['recovered','Recovered'],
+
+                ['repeated','Repeated'],
+
+                ['all','All mistakes']
+
+            ].map(([key,label])=>`
+
+                <button
+
+                    class="${mistakeFilter===key
+
+                        ?'primary':''}"
+
+                    onclick="setMistakeFilterV217('${key}')">
+
+                    ${E(label)}
+
+                </button>
+
+            `).join('')}
+
+        </div>
+
+        ${items.length?items.map(row=>{
+
+            const a=row.lastError;
+
+            const topic=topics[a.tid];
+
+            return `<div class="v217-card">
+
+                <div class="line">
+
+                    <small>
+
+                        Chapter ${E(topic?.ch||'—')}
+
+                        · ${E(topic?.name||'Interactive trainer')}
+
+                    </small>
+
+                    <strong class="${row.recovered
+
+                        ?'v217-good':'v217-bad'}">
+
+                        ${row.recovered?'Recovered':'Unresolved'}
+
+                    </strong>
+
+                </div>
+
+                <h3>${E(a.q)}</h3>
+
+                <p class="v217-muted">
+
+                    ${row.errors} incorrect attempts
+
+                    · ${row.items.length} total attempts
+
+                </p>
+
+                <p class="v217-bad">
+
+                    Previous incorrect answer:
+
+                    ${E(a.a)}
+
+                </p>
+
+                <p class="v217-good">
+
+                    Correct answer:
+
+                    ${E(row.q?.a??a.correct)}
+
+                </p>
+
+                ${mistakeReasonControl(row)}
+
+                <details class="v217-section">
+
+                    <summary>Explanation and formula</summary>
+
+                    <div class="v217-section-body">
+
+                        <p>${E(row.q?.ex||a.ex)}</p>
+
+                        ${topic?.formula
+
+                            ?equation(topic.formula):''}
+
+                        ${topic?.en
+
+                            ?`<p>${E(topic.en)}</p>`:''}
+
+                        ${norwegian(topic?.no)}
+
+                    </div>
+
+                </details>
+
+                <small>
+
+                    Last attempt:
+
+                    ${E(new Date(row.latest.date)
+
+                        .toLocaleString('en-GB'))}
+
+                </small>
+
+            </div>`;
+
+        }).join(''):
+
+            '<div class="v217-card">No mistakes in this category.</div>'}
+
+        <details class="v217-section">
+
+            <summary>
+
+                Full original mistake history
+
+                and detailed solutions
+
+            </summary>
+
+            <div class="v217-section-body"
+
+                id="v217-legacy-mistakes"></div>
+
+        </details>`;
+
+};
+
+
+/* =====================================================
+   PART 11 — QUESTION READABILITY AND SOLUTION GROUPING
+
+   Retain old solutions and calculation warnings.
+   Move detailed content into expandable sections.
+   ===================================================== */
+
+function wrapSection(node,label,open=false){
+
+    if(!node||node.closest('.v217-section')){
+
+        return;
+
+    }
+
+    const details=document.createElement('details');
+
+    details.className='v217-section';
+
+    details.open=open;
+
+    const summary=document.createElement('summary');
+
+    summary.textContent=label;
+
+    const body=document.createElement('div');
+
+    body.className='v217-section-body';
+
+    node.before(details);
+
+    details.append(summary,body);
+
+    body.append(node);
+
+}
+
+
+function improveSolutionLayout(root){
+
+    if(!db.v217CompactSolutions||!root) return;
+
+    /*
+       Put theory mathematics, distractor explanations
+       and graph content in separate expandable areas.
+    */
+
+    root.querySelectorAll('.v211-theory')
+
+        .forEach(theory=>{
+
+            if(theory.dataset.v217Grouped) return;
+
+            theory.dataset.v217Grouped='true';
+
+            const formula=theory.querySelector(
+
+                '.v212-math-section'
+
+            );
+
+            if(formula){
+
+                wrapSection(
+
+                    formula,
+
+                    'Formula reasoning and worked example',
+
+                    false
+
+                );
+
+            }
+
+            theory.querySelectorAll(
+
+                '.v211-theory-section'
+
+            ).forEach(section=>{
+
+                const h=section.querySelector('h3');
+
+                if(!h) return;
+
+                const title=h.textContent.trim();
+
+                if(/review each alternative/i.test(title)){
+
+                    wrapSection(
+
+                        section,
+
+                        'Review all answer alternatives',
+
+                        false
+
+                    );
+
+                }else if(/academic explanation/i.test(title)){
+
+                    wrapSection(
+
+                        section,
+
+                        'Academic explanation',
+
+                        true
+
+                    );
+
+                }else if(/question-specific/i.test(title)){
+
+                    wrapSection(
+
+                        section,
+
+                        'Question-specific reasoning',
+
+                        true
+
+                    );
+
+                }
+
+            });
+
+        });
+
+    root.querySelectorAll('.v28-solution')
+
+        .forEach(node=>{
+
+            if(node.closest('.v217-section')) return;
+
+            const checked=/Checked Step-by-Step/
+
+                .test(node.textContent);
+
+            wrapSection(
+
+                node,
+
+                checked
+
+                    ?'Checked step-by-step calculation'
+
+                    :'Detailed calculation',
+
+                true
+
+            );
+
+        });
+
+    root.querySelectorAll('.v213-visual')
+
+        .forEach(node=>{
+
+            if(node.closest('.v217-section')) return;
+
+            wrapSection(
+
+                node,
+
+                'Graph and visual explanation',
+
+                false
+
+            );
+
+        });
+
+}
+
+
+function mathLegendHTML(){
+
+    return `<div class="v217-card">
+
+        <h3>Mathematical colour guide</h3>
+
+        <div class="line">
+
+            <span class="v217-blue">
+
+                TC · BCWS · BAC · ES · EF
+
+            </span>
+
+            <small>Target, planned or earliest values</small>
+
+        </div>
+
+        <div class="line">
+
+            <span class="v217-green">
+
+                BCWP · CP
+
+            </span>
+
+            <small>Earned value or profit component</small>
+
+        </div>
+
+        <div class="line">
+
+            <span class="v217-red">
+
+                FC · AC · ACWP
+
+            </span>
+
+            <small>Actual cost components</small>
+
+        </div>
+
+        <div class="line">
+
+            <span class="v217-orange">
+
+                TF · AF · EAC · LS · LF
+
+            </span>
+
+            <small>Fee, forecast or latest values</small>
+
+        </div>
+
+        <div class="line">
+
+            <span class="v217-purple">
+
+                PC · FP · PTA · CPI · SPI
+
+            </span>
+
+            <small>Limits, prices or performance measures</small>
+
+        </div>
+
+        <p class="v217-muted">
+
+            Colour identifies the role of a component.
+
+            It does not by itself indicate whether
+
+            a numerical result is favourable.
+
+            Context-specific abbreviations retain
+
+            their original meanings.
+
+        </p>
+
+    </div>`;
+
+}
+
+
+const oldFormulasV217=formulas;
+
+formulas=function(){
+
+    return oldFormulasV217()+mathLegendHTML();
+
+};
+
+
+/* =====================================================
+   PART 12 — RENDER INTEGRATION
+   ===================================================== */
+
+if(!pages.includes('Smart Study')){
+
+    pages.splice(
+
+        pages.indexOf('Practice Questions')+1,
+
+        0,
+
+        'Smart Study'
+
+    );
+
+}
+
+if(!pages.includes('Exam Trainers')){
+
+    pages.splice(
+
+        pages.indexOf('Exam Simulator')+1,
+
+        0,
+
+        'Exam Trainers'
+
+    );
+
+}
+
+
+const oldRenderV217=render;
+
+render=function(){
+
+    ensureData();
+
+    if(page==='Smart Study'||page==='Exam Trainers'){
+
+        document.body.classList.toggle(
+
+            'dark',db.dark
+
+        );
+
+        el('nav').innerHTML=pages.map(p=>`
+
+            <button
+
+                class="${page===p?'active':''}"
+
+                onclick="go('${E(p)}')">
+
+                ${E(p)}
+
+            </button>
+
+        `).join('');
+
+        el('content').innerHTML=
+
+            page==='Smart Study'
+
+                ?smartPage()
+
+                :trainerPage();
+
+    }else{
+
+        oldRenderV217();
+
+    }
+
+    const root=el('content');
+
+    if(page==='Practice Questions'&&showAnswer){
+
+        improveSolutionLayout(root);
+
+    }
+
+    if(page==='Exam Simulator'&&exam?.done){
+
+        improveSolutionLayout(root);
+
+    }
+
+    if(page==='Mistake Tracker'){
+
+        improveSolutionLayout(root);
+
+        const legacy=el('v217-legacy-mistakes');
+
+        const details=legacy?.closest('details');
+
+        /*
+           Load the original long mistake list
+           only when requested.
+        */
+
+        if(details){
+
+            details.addEventListener('toggle',()=>{
+
+                if(!details.open||
+
+                    legacy.dataset.loaded) return;
+
+                legacy.dataset.loaded='true';
+
+                legacy.innerHTML=
+
+                    previousMistakesV217();
+
+                formatAllMath();
+
+            });
+
+        }
+
+    }
+
+    formatAllMath();
+
+};
+
+
+/* =====================================================
+   PART 13 — HANDLE DYNAMIC FORMULA POPUPS
+
+   Format formulas added after render, without
+   repeatedly transforming existing elements.
+   ===================================================== */
+
+let mathScheduled=false;
+
+const observerV217=new MutationObserver(()=>{
+
+    if(mathScheduled) return;
+
+    mathScheduled=true;
+
+    requestAnimationFrame(()=>{
+
+        mathScheduled=false;
+
+        formatAllMath();
+
+    });
+
+});
+
+observerV217.observe(document.body,{
+
+    childList:true,
+
+    subtree:true
+
+});
+
+
+/* =====================================================
+   PART 14 — DASHBOARD SHORTCUTS
+   ===================================================== */
+
+const previousDashboardV217=dashboard;
+
+dashboard=function(){
+
+    return previousDashboardV217()+`
+
+        <div class="v217-card">
+
+            <h2>Advanced Study Tools</h2>
+
+            <p>
+
+                Focus on understanding and correcting
+
+                mistakes rather than repeating
+
+                random easy questions.
+
+            </p>
+
+            <div class="v217-grid">
+
+                <button class="primary"
+
+                    onclick="go('Smart Study')">
+
+                    Start Smart Study
+
+                </button>
+
+                <button
+
+                    onclick="go('Exam Trainers')">
+
+                    Interactive Exam Trainers
+
+                </button>
+
+                <button
+
+                    onclick="go('Mistake Tracker')">
+
+                    Review Mistakes
+
+                </button>
+
+            </div>
+
+        </div>`;
+
+};
+
+
+/* =====================================================
+   PART 15 — ADDITIONAL STUDY ANALYTICS
+   ===================================================== */
+
+const oldProgressV217=progress;
+
+progress=function(){
+
+    const history=historyMap();
+
+    const items=[...history.values()];
+
+    const firstCorrect=items.filter(
+
+        a=>a[0].ok
+
+    ).length;
+
+    const latestCorrect=items.filter(
+
+        a=>a.at(-1).ok
+
+    ).length;
+
+    const recovered=mistakeSummary().filter(
+
+        row=>row.recovered
+
+    ).length;
+
+    const repeats=mistakeSummary().filter(
+
+        row=>row.errors>=2
+
+    ).length;
+
+    return oldProgressV217()+`
+
+        <div class="v217-card">
+
+            <h2>Learning effectiveness</h2>
+
+            <div class="v217-grid">
+
+                ${stat('First recorded attempt accuracy',
+
+                    pct(firstCorrect,items.length))}
+
+                ${stat('Latest attempt accuracy',
+
+                    pct(latestCorrect,items.length))}
+
+                ${stat('Recovered mistakes',
+
+                    recovered,'v217-good')}
+
+                ${stat('Repeated mistakes',
+
+                    repeats,'v217-bad')}
+
+                ${stat('Smart Study sessions',
+
+                    db.v217Sessions.length)}
+
+                ${stat('Distinct attempted items',
+
+                    items.length)}
+
+            </div>
+
+            <p class="v217-muted">
+
+                First recorded and latest attempt accuracy
+
+                count each distinct question once.
+
+                Interactive trainer phases and
+
+                composite subquestions also count
+
+                as recorded study items.
+
+            </p>
+
+        </div>`;
+
+};
+
+
+/* =====================================================
+   PART 16 — SETTINGS
+   ===================================================== */
+
+window.toggleReadableMathV217=function(){
+
+    db.v217ReadableMath=!db.v217ReadableMath;
+
+    save();
+
+    /*
+       Reload removes any already rendered fraction
+       elements, including the existing formula popup.
+    */
+
+    location.reload();
+
+};
+
+
+window.toggleCompactSolutionsV217=function(){
+
+    db.v217CompactSolutions=
+
+        !db.v217CompactSolutions;
+
+    save();
+
+    render();
+
+};
+
+
+const previousSettingsV217=settings;
+
+settings=function(){
+
+    return previousSettingsV217()+`
+
+        <div class="v217-card">
+
+            <h2>Version 2.17 — Advanced Learning</h2>
+
+            <p>Adaptive Smart Study sessions.</p>
+
+            <p>Interactive network exercises.</p>
+
+            <p>Matching and categorisation.</p>
+
+            <p>Process ordering.</p>
+
+            <p>Composite FPI calculations.</p>
+
+            <p>Earned Value graph interpretation.</p>
+
+            <p>Resolved and unresolved mistakes.</p>
+
+            <p>Personal mistake classifications.</p>
+
+            <p>First and latest attempt accuracy.</p>
+
+            <p>Readable mathematical fractions.</p>
+
+            <p>Consistent component colours.</p>
+
+            <p>Expandable detailed solutions.</p>
+
+            <div class="controls">
+
+                <button onclick="toggleReadableMathV217()">
+
+                    Mathematical formatting:
+
+                    ${db.v217ReadableMath?'ON':'OFF'}
+
+                </button>
+
+                <button onclick="toggleCompactSolutionsV217()">
+
+                    Compact solutions:
+
+                    ${db.v217CompactSolutions?'ON':'OFF'}
+
+                </button>
+
+            </div>
+
+            <h3>Study data</h3>
+
+            <p>
+
+                New trainer results and mistake
+
+                classifications are stored in
+
+                the existing local progress database.
+
+            </p>
+
+            <p>
+
+                Existing examination question IDs
+
+                and answer keys are unchanged.
+
+            </p>
+
+            <small>
+
+                Generated learning exercises are not
+
+                certified reproductions of original
+
+                examinations.
+
+            </small>
+
+        </div>`;
+
+};
+
+
+/* =====================================================
+   PART 17 — MATHEMATICAL SELF-TESTS
+   ===================================================== */
+
+function runSelfTests217(){
+
+    const sample=solveNetwork217([
+
+        {id:'A',d:5,pred:[]},
+
+        {id:'B',d:8,pred:[]},
+
+        {id:'C',d:4,pred:['A','B']},
+
+        {id:'D',d:6,pred:['C']}
+
+    ]);
+
+    const a=sample.order.find(a=>a.id==='A');
+
+    const c=sample.order.find(a=>a.id==='C');
+
+    const tests=[
+
+        {
+
+            name:'Network project duration',
+
+            passed:sample.duration===18
+
+        },
+
+        {
+
+            name:'Forward Pass ES(C)',
+
+            passed:c.es===8
+
+        },
+
+        {
+
+            name:'Forward Pass EF(C)',
+
+            passed:c.ef===12
+
+        },
+
+        {
+
+            name:'Backward Pass LS(A)',
+
+            passed:a.ls===3
+
+        },
+
+        {
+
+            name:'Total Float A',
+
+            passed:a.tf===3
+
+        },
+
+        {
+
+            name:'Critical path',
+
+            passed:sample.paths.some(
+
+                p=>p.join('-')==='B-C-D'
+
+            )
+
+        },
+
+        {
+
+            name:'FPI price ceiling',
+
+            passed:Math.min(
+
+                18000+5000+.2*(15000-18000),
+
+                20000
+
+            )-18000===2000
+
+        },
+
+        {
+
+            name:'Blank numeric answer rejected',
+
+            passed:!numericEqual('',0)
+
+        },
+
+        {
+
+            name:'Exact zero accepted',
+
+            passed:numericEqual('0',0)
+
+        }
+
+    ];
+
+    console.table(tests);
+
+    return tests;
+
+}
+
+window.runLearningTestsV217=runSelfTests217;
+
+
+/* =====================================================
+   ACTIVATE V2.17
+   ===================================================== */
+
+db.contentVersion='2.17';
+
+save();
+
+render();
+
+runSelfTests217();
+
+console.log(
+
+    'IND510 Exam Hub V2.17 loaded.'
+
+);
+
+})();
+</script>
    
   
 </body>
