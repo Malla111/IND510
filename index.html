@@ -18095,6 +18095,2240 @@ console.log('IND510 Exam Hub V2.3 loaded.');
 
 })();
 </script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.13
+   Visual Learning & Interactive Graphs
+   ===================================================== */
+
+(function upgradeV213(){
+
+const C = {
+    purple:'#7953ce',
+    blue:'#4788d1',
+    green:'#218653',
+    red:'#d74d62',
+    orange:'#d39a32',
+    grey:'#8992a3'
+};
+
+if(typeof db.visualsEnabled !== 'boolean'){
+    db.visualsEnabled = true;
+}
+
+const style = document.createElement('style');
+
+style.textContent = `
+.v213-visual {
+    border:1px solid var(--border,#ddd);
+    border-radius:12px;
+    padding:16px;
+    margin:18px 0;
+    background:var(--card,#fff);
+    color:var(--text,#222);
+    min-width:0;
+    box-sizing:border-box;
+}
+.v213-visual svg {
+    display:block;
+    width:100%;
+    height:auto;
+    max-height:480px;
+    margin:12px auto;
+    overflow:visible;
+}
+.v213-visual h3 {
+    margin:6px 0 12px;
+    font-size:18px;
+}
+.v213-caption {
+    font-size:12px;
+    line-height:1.6;
+    color:var(--muted,#777);
+}
+.v213-legend {
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    font-size:12px;
+    margin:12px 0;
+}
+.v213-dot {
+    display:inline-block;
+    width:10px;
+    height:10px;
+    border-radius:2px;
+    margin-right:5px;
+}
+.v213-visual details {
+    margin-top:10px;
+}
+.v213-visual summary {
+    cursor:pointer;
+    font-weight:600;
+}
+.v213-visual input[type=range] {
+    width:100%;
+}
+.v213-visual-result {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+    margin-top:12px;
+}
+.v213-visual-result div {
+    padding:10px;
+    border:1px solid var(--border,#ddd);
+    border-radius:8px;
+    overflow-wrap:anywhere;
+}
+.v213-visual-result strong {
+    display:block;
+    margin-top:5px;
+    font-size:18px;
+}
+.v213-visual-no {
+    padding:12px;
+    border-left:3px solid #7953ce;
+    background:var(--bg,#f5f5f8);
+    margin:12px 0;
+    font-size:13px;
+    line-height:1.65;
+}
+.v213-visual button {
+    cursor:pointer;
+}
+#formula-panel-v26 .v213-visual {
+    padding:10px;
+}
+@media(max-width:600px){
+    .v213-visual {padding:10px}
+    .v213-visual-result strong {font-size:15px}
+}
+`;
+
+document.head.appendChild(style);
+
+
+/* =====================================================
+   1. SVG DRAWING UTILITIES
+   ===================================================== */
+
+const E = value => esc(String(value ?? ''));
+
+const F = value => Number.isFinite(value)
+    ? Number(value.toFixed(3)).toLocaleString('en-GB')
+    : 'Undefined';
+
+function text(x,y,value,size=12,color='currentColor',anchor='middle'){
+    return `<text x="${x}" y="${y}"
+        font-size="${size}" fill="${color}"
+        text-anchor="${anchor}">${E(value)}</text>`;
+}
+
+function line(x1,y1,x2,y2,color=C.grey,width=1.5,dash=''){
+    return `<line x1="${x1}" y1="${y1}"
+        x2="${x2}" y2="${y2}"
+        stroke="${color}" stroke-width="${width}"
+        ${dash?`stroke-dasharray="${dash}"`:''}/>`;
+}
+
+function rect(x,y,w,h,color=C.purple,opacity=.08){
+    return `<rect x="${x}" y="${y}" width="${w}"
+        height="${h}" rx="6"
+        fill="${color}" fill-opacity="${opacity}"
+        stroke="${color}" stroke-width="1.4"/>`;
+}
+
+function circle(x,y,r,color){
+    return `<circle cx="${x}" cy="${y}"
+        r="${r}" fill="${color}"/>`;
+}
+
+function arrow(x1,y1,x2,y2,color=C.grey){
+    const angle = Math.atan2(y2-y1,x2-x1);
+    const a = 8;
+
+    const p1 = [
+        x2-a*Math.cos(angle-.45),
+        y2-a*Math.sin(angle-.45)
+    ];
+
+    const p2 = [
+        x2-a*Math.cos(angle+.45),
+        y2-a*Math.sin(angle+.45)
+    ];
+
+    return line(x1,y1,x2,y2,color,1.8)
+        + `<polygon points="${x2},${y2}
+          ${p1.join(',')} ${p2.join(',')}"
+          fill="${color}"/>`;
+}
+
+function svg(body,w=600,h=340){
+    return `<svg xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 ${w} ${h}"
+        role="img"
+        aria-label="Project management study diagram">
+        ${body}
+    </svg>`;
+}
+
+function legend(items){
+    return `<div class="v213-legend">
+        ${items.map(([color,label])=>`
+            <span><i class="v213-dot"
+            style="background:${color}"></i>
+            ${E(label)}</span>
+        `).join('')}
+    </div>`;
+}
+
+function visual(title,body,en,no,source='',compact=false){
+    const content = `
+        ${body}
+        <p>${E(en)}</p>
+        ${no?`<div class="v213-visual-no">
+            <strong>Norwegian explanation</strong>
+            <p>${E(no)}</p>
+        </div>`:''}
+        <p class="v213-caption">
+            ${E(source || 'Original illustrative study diagram.')}
+        </p>`;
+
+    return `<section class="v213-visual">
+        ${compact
+            ? `<details><summary>${E(title)}</summary>
+                ${content}</details>`
+            : `<h3>${E(title)}</h3>${content}`}
+    </section>`;
+}
+
+
+/* =====================================================
+   2. GENERIC CHART ENGINE
+   ===================================================== */
+
+function chart({
+    series,
+    xmin=0,
+    xmax,
+    ymin=0,
+    ymax,
+    xlabel='',
+    ylabel='',
+    vertical=[],
+    horizontal=[],
+    points=[]
+}){
+    if(!(xmax>xmin) || !(ymax>ymin)) return '';
+
+    const left=78,right=560,top=25,bottom=280;
+
+    const X=x=>left+(x-xmin)/(xmax-xmin)*(right-left);
+
+    const Y=y=>bottom-(y-ymin)/(ymax-ymin)*(bottom-top);
+
+    let body='';
+
+    for(let i=0;i<=5;i++){
+        const x=xmin+(xmax-xmin)*i/5;
+        const y=ymin+(ymax-ymin)*i/5;
+
+        body+=line(X(x),top,X(x),bottom,C.grey,.6);
+        body+=line(left,Y(y),right,Y(y),C.grey,.6);
+
+        body+=text(X(x),bottom+17,F(x),10);
+
+        body+=text(left-9,Y(y)+4,F(y),10,
+            'currentColor','end');
+    }
+
+    body+=line(left,top,left,bottom,'currentColor');
+
+    body+=line(left,bottom,right,bottom,'currentColor');
+
+    if(ymin<0 && ymax>0){
+        body+=line(left,Y(0),right,Y(0),'currentColor',1,'4 4');
+    }
+
+    vertical.forEach(v=>{
+        if(v.x<xmin || v.x>xmax) return;
+
+        body+=line(X(v.x),top,X(v.x),bottom,
+            v.color || C.orange,1.5,'5 4');
+
+        body+=text(X(v.x),top-8,v.label,11,
+            v.color || C.orange);
+    });
+
+    horizontal.forEach(v=>{
+        if(v.y<ymin || v.y>ymax) return;
+
+        body+=line(left,Y(v.y),right,Y(v.y),
+            v.color || C.red,1.5,'5 4');
+
+        body+=text(right-4,Y(v.y)-6,v.label,10,
+            v.color || C.red,'end');
+    });
+
+    series.forEach(s=>{
+        const coordinates=s.data
+            .map(([x,y])=>`${X(x)},${Y(y)}`)
+            .join(' ');
+
+        body+=`<polyline points="${coordinates}"
+            fill="none" stroke="${s.color}"
+            stroke-width="2.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            ${s.dash?'stroke-dasharray="6 4"':''}/>`;
+    });
+
+    points.forEach(p=>{
+        body+=circle(X(p.x),Y(p.y),4.5,p.color||C.purple);
+    });
+
+    body+=text(319,320,xlabel,12);
+
+    body+=`<text x="17" y="152"
+        transform="rotate(-90 17 152)"
+        text-anchor="middle" font-size="12"
+        fill="currentColor">${E(ylabel)}</text>`;
+
+    return svg(body)+legend(
+        series.map(s=>[s.color,s.name])
+    );
+}
+
+
+/* =====================================================
+   3. INTERACTIVE FPI AND CPIF
+   ===================================================== */
+
+function contractGraph(d,kind='FPI',compact=false){
+
+    const {tc,tf,ac,cs,pc,minfee,maxfee}=d;
+
+    if(![tc,tf,ac,cs].every(Number.isFinite) ||
+        tc<0 || ac<0 || cs<0 || cs>1) return '';
+
+    const ks=1-cs;
+
+    const isFPI=kind==='FPI';
+
+    if(isFPI && !Number.isFinite(pc)) return '';
+
+    if(!isFPI &&
+        (!Number.isFinite(minfee) ||
+         !Number.isFinite(maxfee) ||
+         minfee>maxfee)) return '';
+
+    const tp=tc+tf;
+
+    const pta=isFPI && cs>0
+        ? tc+(pc-tp)/cs
+        : NaN;
+
+    const xmax=Math.max(
+        tc*1.8, ac*1.25,
+        Number.isFinite(pta)?pta*1.2:0,1
+    );
+
+    function calculate(fc){
+
+        const af=tf+ks*(tc-fc);
+
+        const fp=isFPI
+            ? Math.min(fc+af,pc)
+            : fc+Math.max(minfee,Math.min(maxfee,af));
+
+        return {
+            af,
+            fp,
+            profit:fp-fc
+        };
+    }
+
+    const xs=Array.from(
+        {length:101},
+        (_,i)=>xmax*i/100
+    );
+
+    if(Number.isFinite(pta) &&
+        pta>=0 && pta<=xmax){
+        xs.push(pta);
+    }
+
+    if(!isFPI && ks>0){
+
+        [
+            tc+(tf-maxfee)/ks,
+            tc+(tf-minfee)/ks
+        ].forEach(x=>{
+            if(x>=0 && x<=xmax) xs.push(x);
+        });
+
+    }
+
+    xs.sort((a,b)=>a-b);
+
+    const priceData=xs.map(x=>[x,calculate(x).fp]);
+
+    const profitData=xs.map(x=>[x,calculate(x).profit]);
+
+    const costData=xs.map(x=>[x,x]);
+
+    const priceGraph=chart({
+        series:[
+            {name:'Final Price (FP)',
+             color:C.purple,data:priceData},
+            {name:'Final Cost (FC)',
+             color:C.grey,data:costData,dash:true}
+        ],
+        xmax,
+        ymin:Math.min(0,...priceData.map(p=>p[1])),
+        ymax:Math.max(xmax,...priceData.map(p=>p[1]),1)*1.1,
+        xlabel:'Final Cost (FC)',
+        ylabel:'Price / Cost',
+        vertical:[
+            {x:tc,label:'TC',color:C.blue},
+            ...(isFPI && Number.isFinite(pta)
+                ? [{x:pta,label:'PTA',color:C.orange}]
+                : [])
+        ],
+        horizontal:isFPI
+            ? [{y:pc,label:'Price Ceiling',color:C.red}]
+            : [],
+        points:[{
+            x:ac,
+            y:calculate(ac).fp,
+            color:C.purple
+        }]
+    });
+
+    const profitGraph=chart({
+        series:[
+            {name:isFPI?'Contractor Profit (CP)':'Final Fee (FF)',
+             color:C.green,data:profitData}
+        ],
+        xmax,
+        ymin:Math.min(0,...profitData.map(p=>p[1]))*1.1,
+        ymax:Math.max(1,...profitData.map(p=>p[1]))*1.15,
+        xlabel:'Final Cost (FC)',
+        ylabel:isFPI?'Contractor Profit':'Contractor Fee',
+        vertical:isFPI && Number.isFinite(pta)
+            ? [{x:pta,label:'PTA',color:C.orange}]
+            : [],
+        horizontal:isFPI?[]:[
+            {y:minfee,label:'Minimum Fee',color:C.red},
+            {y:maxfee,label:'Maximum Fee',color:C.blue}
+        ],
+        points:[{
+            x:ac,
+            y:calculate(ac).profit,
+            color:C.green
+        }]
+    });
+
+    const result=calculate(ac);
+
+    return visual(
+        kind+' — Contract payment and profit structure',
+
+        priceGraph+
+        profitGraph+
+
+        `<div class="v213-contract-controls"
+            data-contract="${E(JSON.stringify(d))}"
+            data-kind="${kind}">
+
+            <label>
+                Final Cost (FC):
+                <strong class="v213-fc">${F(ac)}</strong>
+            </label>
+
+            <input type="range" min="0"
+                max="${xmax}" step="any"
+                value="${ac}"
+                oninput="updateVisualContractV213(this)">
+
+            <div class="v213-visual-result">
+                <div>Final Price (FP)
+                    <strong class="v213-fp">${F(result.fp)}</strong>
+                </div>
+                <div>Final Cost (FC)
+                    <strong class="v213-cost">${F(ac)}</strong>
+                </div>
+                <div>Contractor Profit (CP)
+                    <strong class="v213-cp">${F(result.profit)}</strong>
+                </div>
+            </div>
+
+            <p class="v213-contract-status"></p>
+
+            <div class="formula v213-contract-formula">
+                CP = FP − FC<br>
+                CP = ${F(result.fp)} − ${F(ac)}
+                = ${F(result.profit)}
+            </div>
+
+        </div>
+
+        <p><strong>FC — Final Cost:</strong>
+        Final actual contractor cost.</p>
+
+        <p><strong>FP — Final Price:</strong>
+        Final payment made by the client.</p>
+
+        <p><strong>CP — Contractor Profit:</strong>
+        FP minus FC.</p>
+
+        ${isFPI?`
+            <p><strong>PTA — Point of Total Assumption:</strong>
+            ${F(pta)}</p>
+
+            <div class="formula">
+                TP = TC + TF<br>
+                PTA = TC + (PC − TP) / CS
+            </div>
+        `:`
+            <div class="formula">
+                AF = TF + KS × (TC − FC)<br>
+                FF = max(Fmin, min(Fmax, AF))
+            </div>
+        `}`,
+
+        isFPI
+            ? 'After the price ceiling binds, further increases in cost reduce contractor profit one-for-one.'
+            : 'The fee changes with actual cost but remains within the stated minimum and maximum fee limits.',
+
+        isFPI
+            ? 'Prøv å øke FC forbi PTA. Kundens pris stopper å øke, men leverandørens kostnad fortsetter å øke.'
+            : 'Honoraret har en nedre og øvre grense. Kundens totale pris inkluderer også de refunderte kostnadene.',
+
+        'Original graph based on the contract relationship described in Gardiner (2005), Figure '+(isFPI?'6.10':'6.9')+'.',
+
+        compact
+    );
+}
+
+window.updateVisualContractV213=function(input){
+
+    const area=input.closest('.v213-contract-controls');
+
+    const d=JSON.parse(area.dataset.contract);
+
+    const fc=Number(input.value);
+
+    const af=d.tf+(1-d.cs)*(d.tc-fc);
+
+    const fpi=area.dataset.kind==='FPI';
+
+    const fp=fpi
+        ? Math.min(fc+af,d.pc)
+        : fc+Math.max(d.minfee,Math.min(d.maxfee,af));
+
+    const cp=fp-fc;
+
+    area.querySelector('.v213-fc').textContent=F(fc);
+    area.querySelector('.v213-fp').textContent=F(fp);
+    area.querySelector('.v213-cost').textContent=F(fc);
+    area.querySelector('.v213-cp').textContent=F(cp);
+
+    area.querySelector('.v213-cp').style.color=
+        cp<0?C.red:C.green;
+
+    area.querySelector('.v213-contract-formula').innerHTML=
+        `CP = FP − FC<br>
+         CP = ${F(fp)} − ${F(fc)} = ${F(cp)}`;
+
+    area.querySelector('.v213-contract-status').textContent=
+        fpi && fc+af>=d.pc
+            ? 'Price ceiling is binding.'
+            : fpi
+                ? 'The incentive sharing arrangement applies.'
+                : 'The final fee reflects applicable fee limits.';
+};
+
+const defaultFPI={
+    tc:15000,tf:5000,ac:18000,
+    cs:.8,pc:22000,minfee:0,maxfee:10000
+};
+
+const defaultCPIF={
+    tc:10000,tf:750,ac:9000,
+    cs:.85,pc:20000,minfee:300,maxfee:1350
+};
+
+
+/* =====================================================
+   4. NPV CASH FLOW GRAPH
+   ===================================================== */
+
+function npvGraph(flows=[-1000,400,400,400],rate=.10,compact=false){
+
+    if(!flows.length ||
+       !flows.every(Number.isFinite) ||
+       !Number.isFinite(rate) ||
+       rate<=-1) return '';
+
+    const pv=flows.map((f,i)=>f/(1+rate)**i);
+
+    const n=flows.length;
+
+    const max=Math.max(1,...flows.map(Math.abs),...pv.map(Math.abs));
+
+    const base=165;
+    const scale=125/max;
+
+    let body=line(45,base,570,base,'currentColor');
+
+    const width=510/n;
+
+    flows.forEach((f,i)=>{
+
+        const x=55+i*width;
+
+        const a=f*scale;
+        const b=pv[i]*scale;
+
+        body+=`<rect x="${x}"
+            y="${a>=0?base-a:base}"
+            width="${width*.33}"
+            height="${Math.abs(a)}"
+            fill="${C.blue}" rx="2"/>`;
+
+        body+=`<rect x="${x+width*.36}"
+            y="${b>=0?base-b:base}"
+            width="${width*.33}"
+            height="${Math.abs(b)}"
+            fill="${C.green}" rx="2"/>`;
+
+        body+=text(x+width*.35,base+17,'t='+i,11);
+
+        if(n<=8){
+            body+=text(x+width*.17,
+                a>=0?base-a-6:base-a+13,
+                F(f),10,C.blue);
+
+            body+=text(x+width*.53,
+                b>=0?base-b-6:base-b+13,
+                F(pv[i]),10,C.green);
+        }
+    });
+
+    const npv=pv.reduce((a,b)=>a+b,0);
+
+    return visual(
+        'NPV — Cash flows and present values',
+
+        svg(body)+
+        legend([
+            [C.blue,'Cash Flow (CF)'],
+            [C.green,'Present Value (PV)']
+        ])+
+        `<div class="formula">
+            PV = CF / (1 + r)ᵗ<br>
+            NPV = Σ PV<br>
+            NPV = ${F(npv)}
+        </div>`,
+
+        'Discounting converts future cash flows to their time-zero equivalent. The year-zero cash flow is unchanged.',
+
+        'Blå søyler viser kontantstrømmen. Grønne søyler viser hva kontantstrømmen er verdt i dag.',
+
+        'Illustrative calculation based on Chapter 4 investment appraisal.',
+
+        compact
+    );
+}
+
+
+/* =====================================================
+   5. EARNED VALUE ANALYSIS
+   ===================================================== */
+
+function evaGraph(pv=3400,ev=3250,ac=3500,bac=5000,compact=false){
+
+    if(![pv,ev,ac,bac].every(Number.isFinite) ||
+       Math.min(pv,ev,ac,bac)<0) return '';
+
+    const t=.65;
+
+    const smooth=x=>x*x*(3-2*x);
+
+    const planned=Array.from({length:51},(_,i)=>{
+
+        const x=i/50;
+
+        return [
+            x,
+            x<=t
+                ? pv*smooth(x/t)
+                : pv+(bac-pv)*smooth((x-t)/(1-t))
+        ];
+
+    });
+
+    const earned=Array.from({length:34},(_,i)=>{
+
+        const x=t*i/33;
+
+        return [x,ev*smooth(x/t)];
+
+    });
+
+    const actual=Array.from({length:34},(_,i)=>{
+
+        const x=t*i/33;
+
+        return [x,ac*smooth(x/t)];
+
+    });
+
+    const graph=chart({
+
+        series:[
+            {name:'BCWS — Planned Value',
+             color:C.blue,data:planned},
+
+            {name:'BCWP — Earned Value',
+             color:C.green,data:earned},
+
+            {name:'ACWP — Actual Cost',
+             color:C.red,data:actual}
+        ],
+
+        xmax:1,
+
+        ymax:Math.max(pv,ev,ac,bac,1)*1.15,
+
+        xlabel:'Illustrative project time',
+
+        ylabel:'Cumulative monetary value',
+
+        vertical:[
+            {x:t,label:'Status date',color:C.grey}
+        ],
+
+        points:[
+            {x:t,y:pv,color:C.blue},
+            {x:t,y:ev,color:C.green},
+            {x:t,y:ac,color:C.red}
+        ]
+    });
+
+    return visual(
+        'Earned Value Analysis — S-curves',
+
+        graph+
+
+        `<div class="v213-visual-result">
+            <div>BCWS<strong>${F(pv)}</strong></div>
+            <div>BCWP<strong>${F(ev)}</strong></div>
+            <div>ACWP<strong>${F(ac)}</strong></div>
+        </div>
+
+        <p><strong>Schedule Variance:</strong></p>
+        <div class="formula">
+            SV = BCWP − BCWS<br>
+            SV = ${F(ev)} − ${F(pv)}
+            = ${F(ev-pv)}
+        </div>
+
+        <p><strong>Cost Variance:</strong></p>
+        <div class="formula">
+            CV = BCWP − ACWP<br>
+            CV = ${F(ev)} − ${F(ac)}
+            = ${F(ev-ac)}
+        </div>
+
+        <p>CPI = BCWP / ACWP = ${F(ac>0?ev/ac:NaN)}</p>
+        <p>SPI = BCWP / BCWS = ${F(pv>0?ev/pv:NaN)}</p>`,
+
+        (ev<pv?'Behind schedule. ':ev>pv?'Ahead of schedule. ':'On schedule. ')+
+        (ev<ac?'Over budget for performed work.':
+         ev>ac?'Under budget for performed work.':
+         'On budget for performed work.'),
+
+        'Sammenlign grønn kurve med blå for fremdrift, og grønn med rød for kostnad.',
+
+        'Illustrative S-curves, not measured historical time-series data. Based on Chapter 10 EVA relationships.',
+
+        compact
+    );
+}
+
+
+/* =====================================================
+   6. NETWORK DIAGRAM AND CRITICAL PATH
+   ===================================================== */
+
+function networkGraph(activities,compact=false){
+
+    if(!activities){
+
+        activities=[
+            {id:'A',d:5,pred:[]},
+            {id:'B',d:4,pred:[]},
+            {id:'C',d:8,pred:['A']},
+            {id:'D',d:6,pred:['B']}
+        ];
+    }
+
+    if(!activities.length ||
+        activities.length>30 ||
+        new Set(activities.map(a=>a.id)).size!==activities.length ||
+        activities.some(a=>!a.id ||
+            !Number.isFinite(a.d) || a.d<0)) return '';
+
+    const map=new Map(
+        activities.map(a=>[a.id,{...a}])
+    );
+
+    const done=new Set();
+    const order=[];
+
+    while(order.length<activities.length){
+
+        const ready=[...map.values()].filter(a=>
+            !done.has(a.id) &&
+            a.pred.every(p=>done.has(p))
+        );
+
+        if(!ready.length) return '';
+
+        ready.forEach(a=>{
+
+            const p=a.pred.map(id=>map.get(id));
+
+            a.level=p.length
+                ? 1+Math.max(...p.map(x=>x.level))
+                : 0;
+
+            a.es=Math.max(0,...p.map(x=>x.ef));
+
+            a.ef=a.es+a.d;
+
+            done.add(a.id);
+            order.push(a);
+        });
+    }
+
+    const duration=Math.max(...order.map(a=>a.ef));
+
+    [...order].reverse().forEach(a=>{
+
+        const successors=order.filter(
+            s=>s.pred.includes(a.id)
+        );
+
+        a.lf=successors.length
+            ? Math.min(...successors.map(s=>s.ls))
+            : duration;
+
+        a.ls=a.lf-a.d;
+
+        a.tf=a.ls-a.es;
+
+        a.critical=Math.abs(a.tf)<1e-8;
+    });
+
+    const levels=Math.max(...order.map(a=>a.level))+1;
+
+    const columns=Array.from(
+        {length:levels},
+        (_,i)=>order.filter(a=>a.level===i)
+    );
+
+    const maxRows=Math.max(...columns.map(a=>a.length));
+
+    const w=Math.max(600,levels*165+70);
+
+    const h=Math.max(230,maxRows*120+60);
+
+    const nw=120,nh=79;
+
+    columns.forEach((column,i)=>{
+
+        column.forEach((a,j)=>{
+
+            a.x=35+i*165;
+
+            a.y=(h-column.length*120)/2+j*120;
+
+        });
+    });
+
+    let body='';
+
+    order.forEach(a=>{
+
+        a.pred.forEach(id=>{
+
+            const p=map.get(id);
+
+            const criticalLink=p.critical &&
+                a.critical &&
+                Math.abs(p.ef-a.es)<1e-8;
+
+            body+=arrow(
+                p.x+nw,p.y+nh/2,
+                a.x,a.y+nh/2,
+                criticalLink?C.red:C.grey
+            );
+        });
+    });
+
+    order.forEach(a=>{
+
+        const color=a.critical?C.red:C.grey;
+
+        body+=rect(a.x,a.y,nw,nh,color,.08);
+
+        body+=line(a.x,a.y+24,a.x+nw,a.y+24,color);
+
+        body+=line(a.x,a.y+53,a.x+nw,a.y+53,color);
+
+        body+=text(a.x+30,a.y+16,'ES '+F(a.es),11);
+
+        body+=text(a.x+90,a.y+16,'EF '+F(a.ef),11);
+
+        body+=text(a.x+60,a.y+42,
+            a.id+' (D='+F(a.d)+')',13,color);
+
+        body+=text(a.x+30,a.y+69,'LS '+F(a.ls),11);
+
+        body+=text(a.x+90,a.y+69,'LF '+F(a.lf),11);
+
+        body+=text(a.x+60,a.y+94,'TF = '+F(a.tf),11,color);
+    });
+
+    return visual(
+
+        'Activity Network — Forward and Backward Pass',
+
+        svg(body,w,h)+
+
+        legend([
+            [C.red,'Critical activities / links'],
+            [C.grey,'Non-critical activities']
+        ])+
+
+        `<p><strong>Project Duration:
+        ${F(duration)}</strong></p>
+
+        <p>Zero-float activities:
+        ${E(order.filter(a=>a.critical).map(a=>a.id).join(', '))}</p>
+
+        <div class="formula">
+            ES = max(predecessor EF)<br>
+            EF = ES + D<br>
+            LF = min(successor LS)<br>
+            LS = LF − D<br>
+            TF = LS − ES
+        </div>`,
+
+        'The network shows activity timing and total float. Critical activities are highlighted in red.',
+
+        'Les nettverket fra venstre mot høyre i Forward Pass og motsatt vei i Backward Pass.',
+
+        'Original network illustration. Assumes Finish-to-Start relationships with zero lag and earliest-completion CPM.',
+
+        compact
+    );
+}
+
+
+/* =====================================================
+   7. STAKEHOLDER MATRICES
+   ===================================================== */
+
+function stakeholderMatrix(kind='power',compact=false){
+
+    const position=kind==='position';
+
+    const cells=position
+        ? [
+            ['Important opposition',C.red],
+            ['Important support',C.green],
+            ['Less important opposition',C.orange],
+            ['Less important support',C.blue]
+          ]
+        : [
+            ['Keep satisfied',C.orange],
+            ['Key players',C.green],
+            ['Minimal effort',C.grey],
+            ['Keep informed',C.blue]
+          ];
+
+    let body='';
+
+    cells.forEach(([label,color],i)=>{
+
+        const x=100+(i%2)*220;
+        const y=30+Math.floor(i/2)*115;
+
+        body+=rect(x,y,220,115,color,.13);
+
+        const words=label.split(' ');
+
+        if(words.length>2){
+
+            body+=text(x+110,y+50,
+                words.slice(0,2).join(' '),14,color);
+
+            body+=text(x+110,y+70,
+                words.slice(2).join(' '),14,color);
+
+        }else{
+
+            body+=text(x+110,y+60,label,15,color);
+
+        }
+    });
+
+    body+=text(88,80,'High',12,'currentColor','end');
+
+    body+=text(88,200,'Low',12,'currentColor','end');
+
+    body+=text(210,280,position?'Opposition':'Low interest',12);
+
+    body+=text(430,280,position?'Support':'High interest',12);
+
+    body+=text(320,307,position?'Position':'Interest',13);
+
+    body+=`<text x="22" y="150"
+        transform="rotate(-90 22 150)"
+        text-anchor="middle" font-size="13"
+        fill="currentColor">
+        ${position?'Importance':'Power'}
+    </text>`;
+
+    return visual(
+
+        position
+            ? 'Position / Importance Matrix'
+            : 'Power / Interest Matrix',
+
+        svg(body),
+
+        position
+            ? 'Classify stakeholders according to their position towards the project and their importance.'
+            : 'Management effort should reflect stakeholder power and interest.',
+
+        position
+            ? 'Vurder om interessenten støtter eller motarbeider prosjektet, og hvor viktig interessenten er.'
+            : 'Interessenter med høy makt og høy interesse krever tett oppfølging.',
+
+        'Original teaching diagram of the Chapter 5 stakeholder classification concept. Quadrant wording is explanatory.',
+
+        compact
+    );
+}
+
+
+/* =====================================================
+   8. RISK EXPOSURE AND ISO-RISK
+   ===================================================== */
+
+function riskGraph(compact=false){
+
+    const levels=[.1,.25,.5];
+
+    let body='';
+
+    const X=x=>70+x*480;
+    const Y=y=>280-y*245;
+
+    for(let i=0;i<=5;i++){
+
+        body+=line(X(i/5),Y(0),X(i/5),Y(1),C.grey,.6);
+
+        body+=line(X(0),Y(i/5),X(1),Y(i/5),C.grey,.6);
+
+        body+=text(X(i/5),299,F(i/5),10);
+
+        body+=text(60,Y(i/5)+4,F(i/5),10,
+            'currentColor','end');
+    }
+
+    levels.forEach((r,i)=>{
+
+        const color=[C.green,C.orange,C.red][i];
+
+        const pts=Array.from({length:61},(_,j)=>{
+
+            const impact=r+(1-r)*j/60;
+
+            return `${X(impact)},${Y(r/impact)}`;
+
+        }).join(' ');
+
+        body+=`<polyline points="${pts}"
+            fill="none" stroke="${color}"
+            stroke-width="2.6"/>`;
+
+        body+=text(X(1)-8,Y(r)-8,
+            'RE = '+r,11,color,'end');
+    });
+
+    body+=line(X(0),Y(0),X(1),Y(0),'currentColor');
+
+    body+=line(X(0),Y(0),X(0),Y(1),'currentColor');
+
+    body+=circle(X(.5),Y(.5),5,C.purple);
+
+    body+=circle(X(1),Y(.25),5,C.purple);
+
+    body+=text(X(.5)-8,Y(.5)-9,'A',12,C.purple);
+
+    body+=text(X(1)-8,Y(.25)+17,'B',12,C.purple);
+
+    body+=text(310,325,'Normalised impact (I)',13);
+
+    body+=`<text x="17" y="155"
+        transform="rotate(-90 17 155)"
+        text-anchor="middle" font-size="12"
+        fill="currentColor">Probability (P)</text>`;
+
+    return visual(
+
+        'Iso-risk Chart — Equal Risk Exposure',
+
+        svg(body)+
+
+        `<div class="formula">
+            RE = P × I<br>
+            Risk A: 0.50 × 0.50 = 0.25<br>
+            Risk B: 0.25 × 1.00 = 0.25
+        </div>`,
+
+        'Points on the same iso-risk curve have equal exposure under the stated product model.',
+
+        'En risiko kan ha lav sannsynlighet, men høy konsekvens. Den kan derfor få samme risikoverdi som en hyppigere hendelse med mindre konsekvens.',
+
+        'Illustrative iso-risk chart with normalised numerical impact. Equal exposure does not necessarily imply equal risk preference.',
+
+        compact
+    );
+}
+
+
+/* =====================================================
+   9. PROCESS DIAGRAMS
+   ===================================================== */
+
+function processGraph(title,steps,en,no,compact=false){
+
+    const h=steps.length*70+25;
+
+    let body='';
+
+    steps.forEach((label,i)=>{
+
+        const y=10+i*70;
+
+        const color=i<3?C.purple:C.blue;
+
+        body+=rect(95,y,410,47,color,.10);
+
+        body+=text(300,y+29,
+            (i+1)+'. '+label,14,color);
+
+        if(i<steps.length-1){
+
+            body+=arrow(300,y+47,300,y+70,C.grey);
+
+        }
+    });
+
+    return visual(
+        title,
+        svg(body,600,h),
+        en,no,
+        'Original study illustration of the process.',
+        compact
+    );
+}
+
+function lifeCycle(compact=false){
+
+    return processGraph(
+
+        'Project Life Cycle Model (PLCM)',
+
+        [
+            'Initiation and Definition',
+            'Planning',
+            'Execution and Control',
+            'Closure'
+        ],
+
+        'The four phases represent different management purposes throughout the project life cycle.',
+
+        'Husk de fire fasene i riktig rekkefølge. Dette er ikke det samme som de fire management activities.',
+
+        compact
+    );
+}
+
+function procurementGraph(compact=false){
+
+    return processGraph(
+
+        'Procurement Process',
+
+        [
+            'Requirements Planning',
+            'Solicitation',
+            'Awarding',
+            'Contract Administration'
+        ],
+
+        'Define the requirement, obtain offers, award the contract and administer its performance.',
+
+        'Bestem hva som skal anskaffes, innhent tilbud, tildel kontrakten og følg den opp.',
+
+        compact
+    );
+}
+
+function riskProcess(compact=false){
+
+    return processGraph(
+
+        'Risk Management Process',
+
+        [
+            'Risk Identification',
+            'Risk Analysis',
+            'Risk Prioritisation',
+            'Risk Response Planning',
+            'Risk Resolution',
+            'Risk Monitoring and Reporting'
+        ],
+
+        'The first three stages form risk assessment. The remaining stages concern risk control in this study model.',
+
+        'De første tre trinnene handler om å identifisere og vurdere risiko. De siste tre handler om tiltak og oppfølging.',
+
+        compact
+    );
+}
+
+
+/* =====================================================
+   10. WORK BREAKDOWN STRUCTURE
+   ===================================================== */
+
+function wbsGraph(compact=false){
+
+    let body='';
+
+    body+=rect(215,15,170,47,C.purple,.12);
+
+    body+=text(300,43,'Entire Project',15,C.purple);
+
+    const parents=[
+        {x:15,label:'Deliverable A'},
+        {x:215,label:'Deliverable B'},
+        {x:415,label:'Deliverable C'}
+    ];
+
+    parents.forEach(p=>{
+
+        body+=line(300,62,300,82);
+
+        body+=line(300,82,p.x+85,82);
+
+        body+=arrow(p.x+85,82,p.x+85,105);
+
+        body+=rect(p.x,105,170,45,C.blue,.1);
+
+        body+=text(p.x+85,133,p.label,13,C.blue);
+
+        [0,1].forEach(j=>{
+
+            const x=p.x+j*86;
+
+            body+=line(p.x+85,150,p.x+85,177);
+
+            body+=line(p.x+85,177,x+41,177);
+
+            body+=arrow(x+41,177,x+41,203);
+
+            body+=rect(x,203,83,53,C.green,.1);
+
+            body+=text(x+41,225,'Work',11,C.green);
+
+            body+=text(x+41,242,'Package',11,C.green);
+
+        });
+    });
+
+    return visual(
+
+        'Work Breakdown Structure (WBS)',
+
+        svg(body,600,285)+
+
+        legend([
+            [C.purple,'Project root'],
+            [C.blue,'Deliverables'],
+            [C.green,'Work packages']
+        ]),
+
+        'The WBS progressively decomposes project scope into manageable components. Work packages occur at the lowest level of a branch.',
+
+        'WBS viser hva prosjektet består av. Det er ikke en tidsplan, og grenene trenger ikke ha like mange nivåer.',
+
+        'Original illustrative WBS based on the Chapter 8 concept.',
+
+        compact
+    );
+}
+
+
+/* =====================================================
+   11. TRIPLE CONSTRAINT
+   ===================================================== */
+
+function triangleGraph(compact=false){
+
+    const body=`
+        <polygon points="300,40 85,250 515,250"
+            fill="${C.purple}" fill-opacity=".07"
+            stroke="${C.purple}" stroke-width="2.5"/>
+
+        ${circle(300,40,7,C.blue)}
+        ${circle(85,250,7,C.green)}
+        ${circle(515,250,7,C.orange)}
+
+        ${text(300,20,'Scope',16,C.blue)}
+        ${text(85,278,'Time',16,C.green)}
+        ${text(515,278,'Cost',16,C.orange)}
+
+        ${text(300,160,'Project',18)}
+        ${text(300,183,'trade-offs',15)}
+    `;
+
+    return visual(
+
+        'Time — Scope — Cost',
+
+        svg(body,600,310),
+
+        'Project constraints interact. Changes in scope may require changes in cost, duration or both.',
+
+        'Hvis omfanget øker, kan prosjektet trenge mer tid eller penger. Begrensningene må vurderes i sammenheng.',
+
+        'Original study illustration of the triple constraint.',
+
+        compact
+    );
+}
+
+
+/* =====================================================
+   12. SYSTEM, FEEDBACK AND FEED-FORWARD
+   ===================================================== */
+
+function systemGraph(compact=false){
+
+    let body='';
+
+    [
+        [20,'Input',C.blue],
+        [220,'Process',C.purple],
+        [420,'Output',C.green]
+    ].forEach(([x,label,color])=>{
+
+        body+=rect(x,100,160,65,color,.1);
+
+        body+=text(x+80,137,label,17,color);
+
+    });
+
+    body+=arrow(180,132,220,132);
+
+    body+=arrow(380,132,420,132);
+
+    body+=line(500,165,500,235,C.red);
+
+    body+=line(500,235,300,235,C.red);
+
+    body+=arrow(300,235,300,165,C.red);
+
+    body+=text(400,257,'Feedback',14,C.red);
+
+    body+=line(100,100,100,40,C.orange);
+
+    body+=line(100,40,300,40,C.orange);
+
+    body+=arrow(300,40,300,100,C.orange);
+
+    body+=text(200,27,'Feed-forward',14,C.orange);
+
+    return visual(
+
+        'Input — Process — Output and Control',
+
+        svg(body,600,285),
+
+        'Feedback uses information about actual output. Feed-forward anticipates deviations and supports preventive action before the undesirable outcome occurs.',
+
+        'Feedback reagerer på det som har skjedd. Feed-forward forsøker å forebygge problemer før de oppstår.',
+
+        'Original simplified control-system illustration based on Chapter 2.',
+
+        compact
+    );
+}
+
+
+/* =====================================================
+   13. CONNECT DIAGRAMS TO RELEVANT TOPICS
+   ===================================================== */
+
+function visualKey(topic){
+
+    const n=String(topic?.name||'').toLowerCase();
+
+    const ch=Number(topic?.ch);
+
+    if(ch===1 && /constraint|success|trade.off/.test(n))
+        return 'triangle';
+
+    if(ch===2 && /life cycle|plcm|initiation|closure/.test(n))
+        return 'lifecycle';
+
+    if(ch===2 && /system|process|feedback|feed.forward/.test(n))
+        return 'system';
+
+    if(ch===4 && /npv|present value|discount/.test(n))
+        return 'npv';
+
+    if(ch===5 && /position|importance/.test(n))
+        return 'position';
+
+    if(ch===5 && /power.*interest|classification/.test(n))
+        return 'stakeholder';
+
+    if(ch===6 && /procurement|solicitation|awarding|administration|requirements planning/.test(n))
+        return 'procurement';
+
+    if(ch===6 && /cpif/.test(n))
+        return 'cpif';
+
+    if(ch===6 && /fpi|pta|assumption|profit|adjusted fee|sharing ratio|target price|ceiling/.test(n))
+        return 'fpi';
+
+    if(ch===7 && /iso.risk|risk exposure/.test(n))
+        return 'risk';
+
+    if(ch===7 && /risk management process|risk assessment|risk control/.test(n))
+        return 'riskprocess';
+
+    if(ch===8 && /wbs|work package|deliverable/.test(n))
+        return 'wbs';
+
+    if(ch===9 && /network|critical path|float|forward pass|backward pass/.test(n))
+        return 'network';
+
+    if(ch===10 && /eva|earned value|bcws|bcwp|acwp|cpi|spi|eac|vac|bac|^cv$|^sv$/.test(n))
+        return 'eva';
+
+    return null;
+}
+
+const visualFactories={
+
+    triangle:c=>triangleGraph(c),
+
+    lifecycle:c=>lifeCycle(c),
+
+    system:c=>systemGraph(c),
+
+    npv:c=>npvGraph(undefined,undefined,c),
+
+    position:c=>stakeholderMatrix('position',c),
+
+    stakeholder:c=>stakeholderMatrix('power',c),
+
+    procurement:c=>procurementGraph(c),
+
+    fpi:c=>contractGraph(defaultFPI,'FPI',c),
+
+    cpif:c=>contractGraph(defaultCPIF,'CPIF',c),
+
+    risk:c=>riskGraph(c),
+
+    riskprocess:c=>riskProcess(c),
+
+    wbs:c=>wbsGraph(c),
+
+    network:c=>networkGraph(undefined,c),
+
+    eva:c=>evaGraph(undefined,undefined,undefined,undefined,c)
+};
+
+function topicVisual(topic,compact=false){
+
+    if(!db.visualsEnabled) return '';
+
+    const key=visualKey(topic);
+
+    return key && visualFactories[key]
+        ? visualFactories[key](compact)
+        : '';
+}
+
+
+/* =====================================================
+   14. PRACTICE AND EXAM QUESTION VISUALS
+   ===================================================== */
+
+function extractNumber(text,patterns){
+
+    for(const pattern of patterns){
+
+        const match=text.match(pattern);
+
+        if(match){
+
+            const value=Number(
+                match[1].replace(',','.')
+            );
+
+            if(Number.isFinite(value)) return value;
+
+        }
+    }
+
+    return NaN;
+}
+
+function questionVisual(q,compact=false){
+
+    if(!q || !db.visualsEnabled) return '';
+
+    const topic=topics[q.tid];
+
+    const key=visualKey(topic);
+
+    const s=String(q.q);
+
+    const get=(...names)=>extractNumber(s,
+        names.map(n=>new RegExp(
+            '(?:^|[^A-Za-z0-9])'+n+
+            '\\s*(?:=|:|is\\s+)?\\s*'+
+            '(-?\\d+(?:[.,]\\d+)?)','i'
+        ))
+    );
+
+    /* Use actual question values when recognised. */
+
+    if(key==='npv'){
+
+        const inv=get('investment');
+        const cf=get('annual cash flow');
+        const rate=get('discount rate')/100;
+
+        const years=extractNumber(s,[
+            /for\s+(\d+)\s+years/i
+        ]);
+
+        if([inv,cf,rate,years].every(Number.isFinite) &&
+            years>0 && years<=50 &&
+            Number.isInteger(years)){
+
+            return npvGraph(
+                [-inv,...Array(years).fill(cf)],
+                rate,compact
+            );
+        }
+    }
+
+    if(key==='fpi' || key==='cpif'){
+
+        const tc=get('target cost','TC');
+        const tf=get('target fee','fee','TF');
+        const ac=get('actual cost','AC');
+        const pc=get('ceiling price','price ceiling','ceiling');
+
+        const ratio=s.match(
+            /(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/
+        );
+
+        let cs=get('client share')/100;
+
+        if(ratio &&
+            Number(ratio[1])+Number(ratio[2])===100){
+
+            /* Only infer ratio order when stated. */
+
+            if(/contractor\s*\/\s*client/i.test(s)){
+                cs=Number(ratio[2])/100;
+            }else if(/client\s*\/\s*contractor|owner\s*\/\s*contractor/i.test(s)){
+                cs=Number(ratio[1])/100;
+            }
+        }
+
+        const minfee=get('minimum fee');
+        const maxfee=get('maximum fee');
+
+        if([tc,tf,ac,cs].every(Number.isFinite) &&
+            (
+                key==='fpi'
+                    ? Number.isFinite(pc)
+                    : [minfee,maxfee].every(Number.isFinite)
+            )){
+
+            return contractGraph(
+                {tc,tf,ac,cs,pc,minfee,maxfee},
+                key==='fpi'?'FPI':'CPIF',
+                compact
+            );
+        }
+    }
+
+    if(key==='eva'){
+
+        const pv=get('BCWS','PV');
+        const ev=get('BCWP','EV');
+        const ac=get('ACWP','AC');
+        const bac=get('BAC');
+
+        if([pv,ev,ac,bac].every(Number.isFinite)){
+
+            return evaGraph(pv,ev,ac,bac,compact);
+
+        }
+    }
+
+    /* Clearly distinguish model figures from exam data. */
+
+    const illustration=topicVisual(topic,compact);
+
+    return illustration
+        ? `<div class="v213-example-label">
+            <small>
+                Concept illustration — example values
+                may differ from the current question.
+            </small>
+            ${illustration}
+           </div>`
+        : '';
+}
+
+
+/* =====================================================
+   15. PRACTICE QUESTIONS AND PAST EXAMS
+   ===================================================== */
+
+const oldPractice=practice;
+
+practice=function(){
+
+    const html=oldPractice();
+
+    if(!showAnswer || !db.visualsEnabled) return html;
+
+    const q=questions()[questionIndex];
+
+    const v=questionVisual(q);
+
+    if(!v) return html;
+
+    const root=document.createElement('div');
+
+    root.innerHTML=html;
+
+    const card=root.querySelector('#answer')?.closest('.card')
+        || root.querySelector('.card');
+
+    if(card){
+
+        card.insertAdjacentHTML('beforeend',v);
+
+    }
+
+    return root.innerHTML;
+};
+
+
+/* =====================================================
+   16. FLASHCARDS — ANSWER SIDE ONLY
+   ===================================================== */
+
+const oldFlashcards=flashcards;
+
+flashcards=function(){
+
+    const html=oldFlashcards();
+
+    if(!flipped || !db.visualsEnabled) return html;
+
+    const c=cards()[cardIndex];
+
+    if(!c) return html;
+
+    const v=topicVisual(topics[c.tid],true);
+
+    if(!v) return html;
+
+    const root=document.createElement('div');
+
+    root.innerHTML=html;
+
+    const flash=root.querySelector('.flash');
+
+    if(flash) flash.insertAdjacentHTML('afterend',v);
+
+    return root.innerHTML;
+};
+
+
+/* =====================================================
+   17. CHAPTERS AND DEFINITIONS
+   ===================================================== */
+
+function extendTopicCards(html,hiddenAnswers=false){
+
+    if(!db.visualsEnabled) return html;
+
+    const root=document.createElement('div');
+
+    root.innerHTML=html;
+
+    root.querySelectorAll('.card').forEach(card=>{
+
+        const heading=card.querySelector('h3');
+
+        if(!heading) return;
+
+        const name=heading.textContent.trim();
+
+        const t=topics.find(t=>t.name===name);
+
+        if(!t) return;
+
+        const v=topicVisual(t,true);
+
+        if(!v) return;
+
+        if(hiddenAnswers){
+
+            const reveal=card.querySelector('details');
+
+            if(reveal) reveal.insertAdjacentHTML('beforeend',v);
+
+        }else{
+
+            card.insertAdjacentHTML('beforeend',v);
+
+        }
+    });
+
+    return root.innerHTML;
+}
+
+const oldDefinitions=definitions;
+
+definitions=function(){
+
+    return extendTopicCards(oldDefinitions(),hide);
+
+};
+
+const oldLesson=lesson;
+
+lesson=function(){
+
+    return extendTopicCards(oldLesson());
+
+};
+
+
+/* =====================================================
+   18. FORMULA SHEET AND FORMULA POPUP
+   ===================================================== */
+
+function attachFormulaVisuals(root){
+
+    if(!root || !db.visualsEnabled) return;
+
+    root.querySelectorAll('.v29-formula-card')
+        .forEach(card=>{
+
+            if(card.querySelector('.v213-visual')) return;
+
+            const title=card.querySelector('h3')?.textContent||'';
+
+            const ch=Number(
+                card.textContent.match(/CHAPTER\s+(\d+)/i)?.[1]
+            );
+
+            let name=title
+                .replace(/\s*\([^)]+\)/g,'')
+                .trim();
+
+            if(ch===6 && /cost plus|cpif/i.test(name))
+                name='CPIF';
+
+            else if(ch===6 && /fixed price|fpi/i.test(name))
+                name='FPI';
+
+            else if(ch===10 && /earned value/i.test(name))
+                name='EVA';
+
+            else if(ch===4 && /net present value/i.test(name))
+                name='NPV';
+
+            const v=topicVisual({name,ch},true);
+
+            if(v) card.insertAdjacentHTML('beforeend',v);
+        });
+}
+
+const observer=new MutationObserver(()=>{
+
+    attachFormulaVisuals(
+        document.getElementById('formula-main-results-v29')
+    );
+
+    const popup=document.getElementById('formula-panel-v26');
+
+    if(popup && !popup.hidden){
+
+        attachFormulaVisuals(
+            document.getElementById('formula-results-v26')
+        );
+    }
+});
+
+observer.observe(document.body,{
+    childList:true,
+    subtree:true
+});
+
+
+/* =====================================================
+   19. CALCULATOR INTEGRATION
+   ===================================================== */
+
+function appendGraph(html){
+
+    const result=el('result');
+
+    if(!result || !html || !db.visualsEnabled) return;
+
+    result.querySelectorAll('.v213-calculator-graph')
+        .forEach(node=>node.remove());
+
+    result.insertAdjacentHTML(
+
+        'beforeend',
+
+        `<div class="v213-calculator-graph">${html}</div>`
+
+    );
+}
+
+const oldNPV=calcNPV;
+
+calcNPV=function(){
+
+    oldNPV();
+
+    const raw=el('flows')?.value.split(',').map(s=>s.trim());
+
+    const rate=el('rate')?.value.trim();
+
+    if(!raw || raw.some(s=>!s) || !rate) return;
+
+    appendGraph(
+        npvGraph(raw.map(Number),Number(rate)/100)
+    );
+};
+
+const oldEVA=calcEVA;
+
+calcEVA=function(){
+
+    oldEVA();
+
+    appendGraph(
+        evaGraph(
+            num('pv'),num('ev'),num('ac'),num('bac')
+        )
+    );
+};
+
+const oldContract=calcContract;
+
+calcContract=function(){
+
+    oldContract();
+
+    appendGraph(
+
+        contractGraph({
+
+            tc:num('tc'),
+
+            tf:num('tf'),
+
+            ac:num('ac'),
+
+            cs:num('share')/100,
+
+            pc:num('ceil'),
+
+            minfee:num('minfee'),
+
+            maxfee:num('maxfee')
+
+        },el('kind').value)
+
+    );
+};
+
+const oldNetwork=calcNetwork;
+
+calcNetwork=function(){
+
+    oldNetwork();
+
+    try{
+
+        const activities=el('network').value
+            .trim()
+            .split(/\n/)
+            .map(row=>{
+
+                const parts=row.split(',');
+
+                return {
+
+                    id:parts[0].trim(),
+
+                    d:Number(parts[1]),
+
+                    pred:(parts[2]||'')
+                        .trim()
+                        .split(/\s+/)
+                        .filter(Boolean)
+
+                };
+            });
+
+        appendGraph(networkGraph(activities));
+
+    }catch(error){
+
+        console.warn('Visual network unavailable',error);
+
+    }
+};
+
+
+/* =====================================================
+   20. EXAM RESULTS AND MISTAKE TRACKER
+   ===================================================== */
+
+function extendReviewSections(html,items){
+
+    if(!db.visualsEnabled) return html;
+
+    const root=document.createElement('div');
+
+    root.innerHTML=html;
+
+    items.forEach(q=>{
+
+        if(!q) return;
+
+        /* Match by exact question heading, not card index. */
+
+        const heading=[...root.querySelectorAll(
+            'h2,h3,h4,strong,b,p'
+        )].find(node=>
+
+            node.textContent.trim()===q.q.trim()
+
+        );
+
+        if(!heading) return;
+
+        const card=heading.closest('.card');
+
+        if(!card || card.querySelector('.v213-visual')) return;
+
+        const v=questionVisual(q,true);
+
+        if(v) card.insertAdjacentHTML('beforeend',v);
+
+    });
+
+    return root.innerHTML;
+}
+
+const oldSimulator=simulator;
+
+simulator=function(){
+
+    const html=oldSimulator();
+
+    if(!exam || !exam.done) return html;
+
+    return extendReviewSections(html,exam.qs||[]);
+
+};
+
+const oldMistakes=mistakes;
+
+mistakes=function(){
+
+    const html=oldMistakes();
+
+    const ids=new Set(
+        db.answers.filter(a=>!a.ok).map(a=>a.id)
+    );
+
+    return extendReviewSections(
+        html,
+        bank.filter(q=>ids.has(q.id))
+    );
+};
+
+
+/* =====================================================
+   21. VISUAL LIBRARY
+   ===================================================== */
+
+const visualNames={
+
+    triangle:'Triple Constraint',
+
+    lifecycle:'Project Life Cycle Model',
+
+    system:'Systems and Control',
+
+    npv:'NPV and Discounted Cash Flows',
+
+    position:'Position / Importance Matrix',
+
+    stakeholder:'Power / Interest Matrix',
+
+    procurement:'Procurement Process',
+
+    fpi:'Fixed Price Incentive',
+
+    cpif:'Cost Plus Incentive Fee',
+
+    risk:'Iso-risk Chart',
+
+    riskprocess:'Risk Management Process',
+
+    wbs:'Work Breakdown Structure',
+
+    network:'Network and Critical Path',
+
+    eva:'Earned Value Analysis'
+};
+
+let selectedVisual='all';
+
+window.selectVisualV213=function(value){
+
+    selectedVisual=value;
+
+    renderVisualLibraryV213();
+
+};
+
+function renderVisualLibraryV213(){
+
+    const content=el('content');
+
+    if(!content) return;
+
+    const items=Object.entries(visualFactories)
+        .filter(([key])=>
+            selectedVisual==='all'||key===selectedVisual
+        );
+
+    content.innerHTML=`
+
+        <h1>Visual Library</h1>
+
+        <p>
+            Original pedagogical figures and
+            interactive graphs based on project
+            management concepts.
+        </p>
+
+        <div class="controls">
+            <select onchange="selectVisualV213(this.value)">
+
+                <option value="all">All illustrations</option>
+
+                ${Object.entries(visualNames).map(([k,v])=>`
+                    <option value="${k}"
+                    ${selectedVisual===k?'selected':''}>
+                    ${E(v)}
+                    </option>
+                `).join('')}
+
+            </select>
+
+            <button onclick="go('Formula Sheet')">
+                Formula Sheet
+            </button>
+        </div>
+
+        ${items.map(([key,factory])=>factory(false)).join('')}
+
+        <div class="card">
+            <h3>Source information</h3>
+            <p>
+                Figures are newly drawn learning aids.
+                They are not scanned textbook pages
+                or official examination figures.
+            </p>
+            <p>
+                Relevant contract relationships:
+                Gardiner (2005), Figures 6.9 and 6.10.
+            </p>
+        </div>
+    `;
+}
+
+const oldRender=render;
+
+render=function(){
+
+    if(page==='Visual Library'){
+
+        /* Original render expects only registered pages. */
+
+        document.body.classList.toggle('dark',db.dark);
+
+        el('nav').innerHTML=pages.map(p=>
+            `<button class="${p===page?'active':''}"
+                onclick="go('${E(p)}')">
+                ${E(p)}
+            </button>`
+        ).join('');
+
+        renderVisualLibraryV213();
+
+    }else{
+
+        oldRender();
+
+    }
+};
+
+if(!pages.includes('Visual Library')){
+
+    pages.push('Visual Library');
+
+}
+
+
+/* =====================================================
+   22. VISUAL SETTINGS
+   ===================================================== */
+
+window.toggleVisualsV213=function(){
+
+    db.visualsEnabled=!db.visualsEnabled;
+
+    if(!db.visualsEnabled){
+
+        document.querySelectorAll(
+            '#formula-panel-v26 .v213-visual'
+        ).forEach(node=>node.remove());
+
+    }
+
+    save();
+
+    render();
+};
+
+const oldSettings=settings;
+
+settings=function(){
+
+    return oldSettings()+`
+
+        <div class="card">
+
+            <h2>Version 2.13 — Visual Learning</h2>
+
+            <p>
+                ${Object.keys(visualFactories).length}
+                visual learning categories.
+            </p>
+
+            <p>Interactive contract examples.</p>
+
+            <p>NPV cash-flow diagrams.</p>
+
+            <p>EVA S-curves and variance explanations.</p>
+
+            <p>Activity network diagrams.</p>
+
+            <p>Stakeholder matrices.</p>
+
+            <p>Risk and WBS illustrations.</p>
+
+            <p>
+                Question-related visuals appear after
+                revealing or submitting the answer.
+            </p>
+
+            <button onclick="toggleVisualsV213()">
+
+                Visual explanations:
+                ${db.visualsEnabled?'ON':'OFF'}
+
+            </button>
+
+            <button onclick="go('Visual Library')">
+                Open Visual Library
+            </button>
+
+            <p class="muted">
+                Original pedagogical figures.
+                Existing question IDs, answer keys
+                and review history are unchanged.
+            </p>
+
+        </div>
+    `;
+};
+
+db.contentVersion='2.13';
+
+save();
+
+render();
+
+console.log(
+    'IND510 Exam Hub V2.13 loaded.',
+    Object.keys(visualFactories).length,
+    'visual categories.'
+);
+
+})();
+</script>
    
   
 </body>
