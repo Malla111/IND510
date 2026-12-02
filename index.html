@@ -1,1 +1,295 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IND510 — Exam Hub</title>
+<style>
+*{box-sizing:border-box}
+:root{
+--bg:#f6f7fb;--card:#fff;--text:#222438;
+--muted:#747589;--border:#e3e5ee;--accent:#7953ce;
+}
+body.dark{
+--bg:#14151e;--card:#20222e;--text:#efeff7;
+--muted:#aaaabd;--border:#383a48;--accent:#a78bfa;
+}
+body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}
+aside{position:fixed;inset:0 auto 0 0;width:235px;background:var(--card);border-right:1px solid var(--border);padding:20px 12px;overflow:auto}
+.logo{font-size:24px;font-weight:800;color:var(--accent);padding:12px}
+.subtitle{font-size:12px;color:var(--muted);padding:0 12px 22px}
+nav button{display:block;width:100%;text-align:left;border:0;background:transparent;margin:3px 0;padding:12px}
+nav button.active{background:#8860dc18;color:var(--accent);font-weight:700}
+main{margin-left:235px;padding:28px;max-width:1450px}
+button,input,select,textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:9px;padding:10px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+.primary{background:#7953ce;color:white;border-color:#7953ce}
+header{display:flex;gap:10px;margin-bottom:24px}
+header input{flex:1;min-width:0}
+h1{font-size:30px;letter-spacing:-1px}
+h2{font-size:20px}
+h3{font-size:16px}
+p{line-height:1.65}
+small,.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.grid .card{margin:0}
+.hero{background:linear-gradient(120deg,#493080,#895cdb);color:#fff;border-radius:16px;padding:28px;margin-bottom:20px}
+.hero h1{margin:10px 0}
+.big{font-size:34px;font-weight:800}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:5px 8px;display:inline-block}
+.will{background:#eadcff;color:#7136a8}
+.may{background:#d8f3e0;color:#267a47}
+.no{background:#ffdddd;color:#ac3030}
+.unknown{background:#e4e5eb;color:#626575}
+.bar{height:8px;border-radius:10px;background:var(--border);overflow:hidden;margin:8px 0 16px}
+.bar div{height:100%;background:#8a61dc}
+.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.flash{min-height:280px;display:flex;flex-direction:column;justify-content:center;text-align:center;cursor:pointer}
+.flash h2{font-size:26px}
+.formula{font:20px Georgia,serif;background:var(--bg);padding:16px;border-radius:8px;overflow:auto}
+textarea{width:100%;min-height:100px}
+label{display:block;margin:10px 0}
+label input{display:block;width:100%;margin-top:5px}
+table{border-collapse:collapse;width:100%}
+td,th{padding:10px;text-align:left;border-bottom:1px solid var(--border)}
+.good{color:#21915a}
+.bad{color:#d74d62}
+.option{display:block;width:100%;text-align:left;margin:7px 0}
+#menu{display:none}
+@media(max-width:750px){
+aside{display:none;width:235px;z-index:10}
+aside.open{display:block}
+main{margin:0;padding:14px}
+#menu{display:block}
+h1{font-size:25px}
+.card{padding:15px}
+}
+</style>
+</head>
+<body>
+<aside id="sidebar">
+<div class="logo">◈ Exam Hub</div>
+<div class="subtitle">IND510 · Project Management</div>
+<nav id="nav"></nav>
+</aside>
+<main>
+<header>
+<button id="menu" onclick="sidebar.classList.toggle('open')">☰</button>
+<input id="search" placeholder="Search concepts..." onkeydown="if(event.key==='Enter')go('Definitions')">
+<button onclick="go('Definitions')">Search</button>
+<button onclick="toggleTheme()">☀ / ☾</button>
+</header>
+<div id="content"></div>
+</main>
+<script>
+const chapters=[
+'Introduction to Projects and Project Management',
+'A Systems View of Project Management',
+'Strategy and Governance',
+'Investment Decision Making',
+'The Project Manager, Sponsor and Other Stakeholders',
+'Organisation and Procurement',
+'Managing Risk and Quality',
+'Project Initiation and Team Building',
+'Estimating, Scheduling and Budgeting',
+'Control, Closure and Continuous Improvement'
+];
+
+const data=[
+[1,'Project','will','1–2','A temporary endeavour undertaken to create a unique outcome.','Et midlertidig arbeid med en unik leveranse.'],
+[1,'Primary characteristics','will','2–4','Temporary nature, uniqueness and progressive elaboration.','Midlertidighet, unikhet og gradvis detaljering.'],
+[1,'Secondary characteristics','will','2–4','Risk, uncertainty, teamwork, organisational complexity, resource constraints and conflicts.','Vanlige tilleggsegenskaper ved prosjekter.'],
+[1,'Management activities','will','5–7','Planning, Organising, Controlling and Leading.','Planlegging, organisering, kontroll og ledelse.'],
+[1,'Planning','will','5–6','Determining objectives and how to achieve them.','Bestemme hva som skal gjøres og hvordan.'],
+[1,'Organising','will','6','Arranging people, responsibilities and resources.','Fordele ansvar og ressurser.'],
+[1,'Controlling','will','6–7','Comparing actual performance against plans and correcting deviations.','Sammenligne resultat med plan og korrigere avvik.'],
+[1,'Leading','will','7','Guiding and motivating people towards objectives.','Lede og motivere medarbeidere.'],
+[1,'Triple constraint','will','202','Time, Scope and Cost.','Tid, omfang og kostnad påvirker hverandre.'],
+[1,'Project success','will','297–299','Success involves delivery performance and achievement of intended outcomes.','Prosjektet må både levere og skape ønsket verdi.'],
+[1,'Hard skills','may','7–8','Technical and analytical project management skills.','Tekniske og analytiske ferdigheter.'],
+[1,'Soft skills','may','7–8','Interpersonal, communication and leadership skills.','Kommunikasjon, samarbeid og ledelse.'],
+[1,'History of project management','no','12–20','Historical development of project management.','Ikke relevant ifølge eksamensnotatene.'],
+[2,'System','will','22–24','Interrelated elements working together as a whole.','Deler som fungerer sammen som en helhet.'],
+[2,'Process','will','22–24','Activities transforming inputs into outputs.','Aktiviteter som omdanner input til output.'],
+[2,'Procedure','will','22–24','Formalised instructions explaining how to perform a task.','Instruksjoner for hvordan arbeidet utføres.'],
+[2,'Universal Systems Diagram','will','22–24','Input → Process → Output.','Innsatsfaktorer omdannes til resultater.'],
+[2,'Feedback','will','25–26','Comparing actual output against a standard and making corrective adjustments.','Korrigerer etter at et avvik er observert.'],
+[2,'Feed-forward','will','26–27','Predicting future errors and changing current actions to prevent them.','Forebygger avvik før de oppstår.'],
+[2,'Feedback time lag','will','25–26','Delay between output and corrective action reduces control effectiveness.','Forsinket informasjon kan redusere effekten av kontroll.'],
+[2,'Project Life Cycle Model','will','27–30','Initiation and Definition → Planning → Execution and Control → Closure.','Fire faser. Notatene angir fire eksamenspoeng.'],
+[2,'Initiation and Definition','will','27–28','Establish project purpose, feasibility and initial scope.','Avklare prosjektets formål og gjennomførbarhet.'],
+[2,'Execution and Control','will','27–30','Perform work and monitor performance against the plan.','Gjennomføre arbeidet og kontrollere avvik.'],
+[2,'Closure','will','27–30','Complete acceptance, handover and closeout.','Avslutte og overlevere prosjektet.'],
+[2,'Alternative life cycles','no','33–41','Different industry-specific life cycle models.','Sidene er utelatt i eksamensnotatene.'],
+[3,'Strategy and Governance','no','54–78','Strategic alignment and governance of projects.','Hele kapittelet er utelatt.'],
+[4,'NPV','will','91–94','The sum of discounted project cash flows including initial investment.','Netto nåverdi av alle kontantstrømmer.','NPV = Σ CFₜ/(1+r)ᵗ'],
+[4,'Discount rate','will','91–94','The rate used to discount future cash flows.','Avkastningskravet som brukes til diskontering.'],
+[4,'Cash flow','will','87–94','Cash inflows and outflows at specific points in time.','Innbetalinger og utbetalinger.'],
+[4,'Present value','will','91–94','The present equivalent of a future cash flow.','Dagens verdi av en fremtidig kontantstrøm.','PV = CFₜ/(1+r)ᵗ'],
+[4,'NPV decision rule','will','91–94','Positive NPV supports acceptance; negative NPV supports rejection; zero earns the required return.','Positiv nåverdi betyr avkastning over avkastningskravet.'],
+[5,'Stakeholder','will','106–107','A person or organisation that affects or is affected by a project or its outcomes.','En person eller organisasjon som påvirker eller påvirkes av prosjektet.'],
+[5,'Stakeholder classification','will','121–123','Classifying stakeholders using attributes such as power, interest, position and importance.','Klassifisere interessenter for å tilpasse oppfølgingen.'],
+[5,'Power and interest matrix','will','121–123','High power and high interest stakeholders require close management.','Makt og interesse brukes til å prioritere interessenter.'],
+[6,'Procurement process','will','137–142','Requirements Planning → Solicitation → Awarding → Contract Administration.','Fire faser i anskaffelsesprosessen.'],
+[6,'Requirements Planning','will','137–139','Identify externally supplied goods and services required by the project.','Bestemme anskaffelsesbehovet.'],
+[6,'Solicitation','will','139–141','Request offers from potential suppliers.','Innhente tilbud.'],
+[6,'Awarding','will','141','Evaluate offers and select a supplier.','Evaluere og velge leverandør.'],
+[6,'Contract Administration','will','142','Manage contractual performance and obligations.','Følge opp kontrakten.'],
+[6,'FPI','will','145–148','Fixed Price Incentive: cost deviations are shared until the price ceiling becomes binding.','Insentivkontrakt med pristak.','Price = min(Actual cost + Adjusted fee, Ceiling)'],
+[6,'CPIF','will','145–148','Cost Plus Incentive Fee: allowable actual costs are reimbursed and the fee is adjusted according to cost performance.','Faktiske kostnader refunderes med et justert honorar.','Fee = Target fee + Contractor share × (Target cost − Actual cost)'],
+[6,'PTA','will','145–148','Point of Total Assumption: actual cost where the FPI price ceiling becomes binding.','Punktet hvor leverandøren overtar hele merkostnaden.','PTA = TC + (Ceiling − TC − Target fee)/Client share'],
+[6,'Sharing ratio','will','145–148','The agreed division of cost savings or overruns between client and contractor.','80/20 betyr 80 prosent kunde og 20 prosent leverandør.'],
+[6,'Organisation structure','no','126–135','Functional, projectised and matrix organisations.','Første del av kapittel 6 er nedprioritert.'],
+[7,'Risk','unknown','161–163','An uncertain event or condition affecting project outcomes.','En usikker hendelse med konsekvenser for prosjektet.'],
+[7,'Pure risk','unknown','161–163','A risk involving potential loss without potential gain.','Mulighet for tap, ikke gevinst.'],
+[7,'Speculative risk','unknown','161–163','A risk involving the possibility of gain or loss.','Mulighet for både gevinst og tap.'],
+[7,'Risk management process','unknown','163–168','Identification → Analysis → Prioritisation → Response Planning → Resolution → Monitoring and Reporting.','Seks trinn, også testet i H25 oppgave 1.'],
+[7,'Risk assessment','unknown','164–166','Risk identification, analysis and prioritisation.','De tre første trinnene i risikostyringsprosessen.'],
+[7,'Risk control','unknown','166–168','Response planning, resolution, monitoring and reporting.','Planlegging, gjennomføring og oppfølging av risikotiltak.'],
+[7,'Risk exposure','unknown','165–166','Probability multiplied by impact.','Sannsynlighet multiplisert med konsekvens.','Exposure = Probability × Impact'],
+[7,'Iso-risk chart','unknown','165–166','A chart mapping probability against impact.','Visualiserer risikonivåer.'],
+[7,'Regression analysis','no','185–186','Statistical analysis of relationships between variables.','Ikke prioritert.'],
+[8,'WBS','will','204–208','A hierarchical decomposition of the project into manageable components.','Hierarkisk nedbrytning av prosjektets omfang.'],
+[8,'Work package','will','205–208','A manageable component at the lowest level of a WBS branch.','En håndterbar arbeidspakke.'],
+[8,'WBS root','will','205–208','The single root represents the entire project.','Roten representerer hele prosjektet.'],
+[8,'Deliverable','will','204–208','A defined outcome produced by project work.','En konkret prosjektleveranse.'],
+[8,'Team building','no','210–229','Developing an effective project team.','Utelatt i eksamensnotatene.'],
+[9,'Network diagram','will','246–250','A representation of activities and logical dependencies.','Viser aktiviteter og avhengigheter.'],
+[9,'Forward pass','will','251','Calculate earliest start and finish times.','Bruk største EF blant forgjengerne.','ES = max(predecessor EF); EF = ES + Duration'],
+[9,'Backward pass','will','251','Calculate latest finish and start times.','Bruk minste LS blant etterfølgerne.','LF = min(successor LS); LS = LF − Duration'],
+[9,'Critical path','will','250–252','The longest-duration path determining earliest project completion.','Den lengste veien gjennom aktivitetsnettverket.'],
+[9,'Total float','will','251','Delay permitted without delaying project completion.','Tillatt forsinkelse uten å forsinke prosjektet.','TF = LS − ES = LF − EF'],
+[9,'Free float','will','251','Delay permitted without delaying the earliest start of a successor.','Slakk uten å påvirke etterfølgerens tidligste start.','FF = min(successor ES) − EF'],
+[9,'Major budgeting process','unknown','266–268','Resource Planning → Cost Estimation → Cost Budgeting → Cost Control.','Fire deler av budsjettprosessen.'],
+[9,'Gantt chart','may','252–253','A time-scaled bar chart displaying scheduled activities.','Aktiviteter vist langs en tidsakse.'],
+[9,'Project crashing','may','257–260','Reducing project duration by shortening selected activities.','Forkorte prosjektvarigheten, ofte mot ekstra kostnad.','Cost slope = (Crash cost − Normal cost)/(Normal time − Crash time)'],
+[10,'EVA','will','291–294','Earned Value Analysis integrates planned value, earned value and actual cost.','Analyserer fremdrift og kostnader samlet.'],
+[10,'BCWS / PV','will','291','Budgeted Cost of Work Scheduled.','Budsjettert verdi av planlagt arbeid.'],
+[10,'BCWP / EV','will','291','Budgeted Cost of Work Performed.','Budsjettert verdi av utført arbeid.'],
+[10,'ACWP / AC','will','291','Actual Cost of Work Performed.','Faktiske kostnader for utført arbeid.'],
+[10,'SV','will','291–292','Schedule variance measures the value of completed work relative to planned work.','Negativ SV betyr bak planlagt fremdrift.','SV = BCWP − BCWS'],
+[10,'CV','will','292','Cost variance measures earned value relative to actual costs.','Negativ CV betyr kostnadsoverskridelse.','CV = BCWP − ACWP'],
+[10,'SPI','will','292','Schedule Performance Index.','Under 1 betyr bak planlagt fremdrift.','SPI = BCWP / BCWS'],
+[10,'CPI','will','292','Cost Performance Index.','Under 1 betyr lavere kostnadseffektivitet enn planlagt.','CPI = BCWP / ACWP'],
+[10,'BAC','will','292','Budget at Completion: original total project budget.','Opprinnelig totalbudsjett.'],
+[10,'EAC','will','292','Estimate at Completion: forecast final project cost.','Forventet sluttkostnad.','EAC = BAC/CPI (persistent cost inefficiency)'],
+[10,'VAC','will','292','Variance at Completion: budget minus forecast final cost.','Forventet budsjettavvik.','VAC = BAC − EAC'],
+[10,'TOC','may','300–305','Identify, Exploit, Subordinate, Elevate, Repeat.','Fem trinn i Theory of Constraints.']
+];
+
+const topics=data.map((d,i)=>({id:i,ch:d[0],name:d[1],rel:d[2],pages:d[3],en:d[4],no:d[5],formula:d[6]||''}));
+const active=topics.filter(t=>t.rel!=='no');
+const pages=['Dashboard','Exam Syllabus','Chapters','Flashcards','Definitions','Practice Questions','Past Exams','Exam Simulator','Formula Sheet','Interactive Calculations','Mistake Tracker','Study Planner','My Progress','Study Tutor','Settings & Sources'];
+const defaults={answers:[],reviews:{},learned:{},date:'',dark:false,minutes:90,exams:[],last:'Exam Syllabus'};
+let db={...defaults};
+try{db={...defaults,...JSON.parse(localStorage.getItem('ind510-study')||'{}')}}catch(e){}
+function save(){localStorage.setItem('ind510-study',JSON.stringify(db))}
+let page='Dashboard',chapter=0,filter='all',cardIndex=0,flipped=false,questionIndex=0,showAnswer=false,mode='all',feedback='',hide=false,calculator='NPV',exam=null;
+const el=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number.isFinite(n)?Number(n.toFixed(3)):'Undefined';
+const tag=t=>`<span class="tag ${t.rel}">${{will:'WILL BE ON EXAM',may:'MAY BE ON EXAM',no:'NOT ON EXAM',unknown:'NOT SPECIFIED'}[t.rel]}</span>`;
+const ref=t=>`Gardiner (2005), Ch. ${t.ch}, pp. ${t.pages}`;
+const bar=n=>`<div class="bar"><div style="width:${Math.min(100,n)}%"></div></div>`;
+const btn=(s,a,c='')=>`<button class="${c}" onclick="${a}">${s}</button>`;
+function toggleTheme(){db.dark=!db.dark;save();render()}
+function go(p){page=p;sidebar.classList.remove('open');if(p!=='Dashboard')db.last=p;save();render()}
+function accuracy(){return db.answers.length?Math.round(100*db.answers.filter(a=>a.ok).length/db.answers.length):0}
+function mastery(t){let a=db.answers.filter(x=>x.tid===t.id);let r=Object.entries(db.reviews).filter(([k])=>k.startsWith(t.id+':'));let points=a.filter(x=>x.ok).length+r.reduce((s,[k,v])=>s+v.score/3,0);return Math.round(100*points/(a.length+r.length+2))}
+function readiness(){let w=t=>t.rel==='will'?3:1;return Math.round(active.reduce((s,t)=>s+mastery(t)*w(t),0)/active.reduce((s,t)=>s+w(t),0))}
+function stats(){return `<div class="grid">${[['Exam readiness',readiness()+'%'],['Questions answered',db.answers.length],['Accuracy',accuracy()+'%'],['Cards mastered',Object.values(db.reviews).filter(r=>r.score===3).length]].map(([a,b])=>`<div class="card"><small>${a}</small><div class="big">${b}</div></div>`).join('')}</div>`}
+function chapterBars(){return chapters.map((c,i)=>{let t=active.filter(x=>x.ch===i+1),n=t.length?Math.round(t.reduce((s,x)=>s+mastery(x),0)/t.length):0;return `<div class="line">Ch. ${i+1} · ${c}<small>${t.length?n+'%':'Excluded'}</small></div>${bar(n)}`}).join('')}
+function priorities(){return [...active].sort((a,b)=>(mastery(a)-(a.rel==='will'?35:0))-(mastery(b)-(b.rel==='will'?35:0))).slice(0,5)}
+function dashboard(){let d=db.date?Math.ceil((new Date(db.date+'T23:59:59')-Date.now())/86400000):null;return `<div class="hero"><small style="color:#eee0ff">IND510 · YOUR STUDY SPACE</small><h1>${d===null?'Ready to study?':d>=0?d+' days until exam':'Exam date passed'}</h1><p>Build mastery. Focus on what matters for the exam.</p>${btn('Continue studying',"go(db.last)")}</div>${stats()}<div class="card"><h2>Today's study plan</h2>${priorities().map(t=>`<div class="line"><p>Ch. ${t.ch} · ${t.name}</p>${btn('Study',`openChapter(${t.ch})`)}</div>`).join('')}</div><div class="card"><h2>Chapter mastery</h2>${chapterBars()}</div>`}
+function selectChapter(){return `<select onchange="chapter=+this.value;cardIndex=questionIndex=0;feedback='';showAnswer=flipped=false;render()"><option value="0">All chapters</option>${chapters.map((x,i)=>`<option value="${i+1}" ${chapter===i+1?'selected':''}>Chapter ${i+1}</option>`).join('')}</select>`}
+function selectedTopics(){return topics.filter(t=>(!chapter||t.ch===chapter)&&(filter==='all'||t.rel===filter))}
+function openChapter(c){chapter=c;go('Chapters')}
+function syllabus(){return `<h1>Exam Syllabus</h1><p>Priorities based on EXAM HELP.pdf.</p><div class="controls">${selectChapter()}<select onchange="filter=this.value;render()">${['all','will','may','unknown','no'].map(x=>`<option ${filter===x?'selected':''}>${x}</option>`).join('')}</select></div><p>Chapter 7 is recommended but not colour-highlighted. FPI or CPIF, or both, may appear under the confirmed incentive-contract topic.</p>${selectedTopics().map(t=>`<div class="card"><div class="line"><strong>Ch. ${t.ch} · ${t.name}</strong>${tag(t)}</div><p>${t.no}</p><small>${ref(t)}</small></div>`).join('')}`}
+function lesson(){return `<h1>Chapters</h1>${selectChapter()}${selectedTopics().map(t=>`<div class="card"><div class="line"><h3>${t.name}</h3>${tag(t)}</div><p>${t.en}</p><p>${t.no}</p>${t.formula?`<div class="formula">${t.formula}</div>`:''}<small>${ref(t)} · Paraphrased explanation</small><p><select onchange="db.learned[${t.id}]=this.value;save()">${['Not started','Learning','Needs practice','Understood','Mastered'].map(s=>`<option ${db.learned[t.id]===s?'selected':''}>${s}</option>`).join('')}</select></p></div>`).join('')}`}
+const allCards=active.flatMap(t=>[
+{id:t.id+':d',tid:t.id,q:'Define '+t.name,a:t.en},
+{id:t.id+':n',tid:t.id,q:'Explain '+t.name+' in Norwegian.',a:t.no},
+...(t.formula?[{id:t.id+':f',tid:t.id,q:'Recall the formula for '+t.name,a:t.formula}]:[])
+]);
+function cards(){return allCards.filter(c=>{let t=topics[c.tid],r=db.reviews[c.id];return(!chapter||chapter===t.ch)&&(mode!=='exam'||t.rel==='will')&&(mode!=='due'||!r||r.due<=Date.now())&&(mode!=='hard'||r&&r.score<2)})}
+function rate(n){let c=cards()[cardIndex];if(!c)return;let days=[600000,86400000,259200000,604800000][n];let old=db.reviews[c.id];if(old&&n>=2)days=Math.max(days,Math.min(old.interval*2,7776000000));db.reviews[c.id]={score:n,interval:days,due:Date.now()+days};save();cardIndex++;flipped=false;render()}
+function flashcards(){let cs=cards();if(cardIndex>=cs.length)cardIndex=0;let c=cs[cardIndex];return `<h1>Flashcards</h1><p>${allCards.length} cards · Spaced repetition</p><div class="controls">${selectChapter()}<select onchange="mode=this.value;cardIndex=0;flipped=false;render()">${['all','exam','due','hard'].map(s=>`<option ${mode===s?'selected':''}>${s}</option>`).join('')}</select>${btn('Shuffle','cardIndex=Math.floor(Math.random()*cards().length);flipped=false;render()')}</div>${c?`<div class="line"><small>${cardIndex+1} / ${cs.length}</small>${tag(topics[c.tid])}</div><div class="card flash" onclick="flipped=!flipped;render()"><small>${flipped?'ANSWER':'QUESTION'}</small><h2>${esc(flipped?c.a:c.q)}</h2><small>Click or press Space to flip</small></div><small>${ref(topics[c.tid])}</small><div class="controls">${btn('Previous','cardIndex=Math.max(0,cardIndex-1);flipped=false;render()')}${btn('Next','cardIndex++;flipped=false;render()')}</div>${flipped?`<div class="grid">${['Again','Hard','Good','Easy'].map((s,i)=>btn(s,`rate(${i})`)).join('')}</div>`:''}`:'<div class="card">No cards in this selection.</div>'}`}
+function definitions(){let s=el('search').value.toLowerCase();return `<h1>Definitions</h1>${selectChapter()} ${btn(hide?'Show answers':'Hide answers','hide=!hide;render()')}${selectedTopics().filter(t=>(t.name+' '+t.en+' '+t.no).toLowerCase().includes(s)).map(t=>`<div class="card"><div class="line"><h3>${t.name}</h3>${tag(t)}</div>${hide?`<textarea placeholder="Write the definition from memory"></textarea><details><summary>Reveal definition</summary><p>${t.en}</p><p>${t.no}</p></details>`:`<p>${t.en}</p><p>${t.no}</p>`}<small>${ref(t)}</small></div>`).join('')}`}
+let bank=[];
+function add(name,q,a,ex,opts=[],origin='Generated practice'){let t=topics.find(t=>t.name===name);if(!t)return;bank.push({id:bank.length,tid:t.id,ch:t.ch,q,a:String(a),ex,opts,origin})}
+active.forEach((t,i)=>{let other=active.filter(x=>x.ch!==t.ch);let opts=[t.name,other[i%other.length].name,other[(i+7)%other.length].name,other[(i+15)%other.length].name];let k=i%4;add(t.name,'Which concept matches: '+t.en,t.name,t.no,opts.slice(k).concat(opts.slice(0,k)))});
+for(let i=0;i<25;i++){
+let inv=1000+i*200,cf=400+i*60,r=(5+i%8)/100,n=2+i%4,v=-inv;
+for(let j=1;j<=n;j++)v+=cf/(1+r)**j;
+add('NPV',`Investment ${inv}, annual cash flow ${cf} for ${n} years, discount rate ${r*100}%. Find NPV.`,v.toFixed(3),`NPV = -${inv} + ${Array.from({length:n},(_,j)=>`${cf}/(1+${r})^${j+1}`).join(' + ')} = ${fmt(v)}`);
+let pv=600+i*80,ev=pv+(i%3-1)*90,ac=ev+(i%4-1)*80,bac=2000+i*200;
+add('CV',`BCWP=${ev}, ACWP=${ac}. Calculate CV.`,ev-ac,`CV = EV − AC = ${ev} − ${ac} = ${ev-ac}`);
+add('SV',`BCWP=${ev}, BCWS=${pv}. Calculate SV.`,ev-pv,`SV = EV − PV = ${ev} − ${pv} = ${ev-pv}`);
+add('EAC',`BAC=${bac}, BCWP=${ev}, ACWP=${ac}. Cost inefficiency persists. Find EAC.`,(bac*ac/ev).toFixed(3),`EAC = BAC/CPI = ${bac}/(${ev}/${ac})`);
+let tc=10000+i*1000,f=tc*.15,ac2=tc+(i%5-2)*1200,ceil=tc*1.22,p=Math.min(ceil,ac2+f+.2*(tc-ac2));
+add('FPI',`Target cost ${tc}, fee ${f}, actual cost ${ac2}, ceiling ${ceil}, client/contractor 80/20. Find price.`,p.toFixed(3),`Adjusted fee = ${f} + 0.2×(${tc}−${ac2}). Price cannot exceed ${ceil}.`);
+let a=3+i%5,b=2+i%4,c=5+i%6,d=4+i%3;
+add('Critical path',`A=${a} and B=${b} start together. C=${c} follows A. D=${d} follows B and C. Find duration.`,Math.max(a+c,b)+d,`Duration = max(${a}+${c},${b})+${d}`);
+}
+add('FPI','H25 Q3: Target cost 15000, fee 5000, ceiling 20000, actual cost 18000, ratio 80/20. Find contractor profit.',2000,'Price is capped at 20000. Profit = 20000−18000.',''.split(''),'H25 Q3 · adapted');
+add('PTA','H25 Q3: Target cost 15000, fee 5000, ceiling 20000, client share 80%. Find PTA.',15000,'PTA = 15000+(20000−20000)/0.8.',[],'H25 Q3 · adapted');
+add('Critical path','H25 Barrel: Bravo=5, Echo=0.5, Foxtrot=5. Alpha=30 follows Bravo and Echo. Delta=25 follows Alpha and Bravo. Charlie=30 follows Delta and Foxtrot. Find project duration.',90,'Bravo → Alpha → Delta → Charlie. 5+30+25+30=90.',[],'H25 Q4 · adapted');
+add('CV','Spring 2025 Q5: EV=3250, AC=3500. Find CV.',-250,'3250−3500 = −250.',[],'S25 Q5 · adapted');
+add('SV','Spring 2025 Q5: EV=3250, PV=3400. Find SV.',-150,'3250−3400 = −150.',[],'S25 Q5 · adapted');
+add('EAC','Spring 2025 Q5: BAC=5000, EV=3250, AC=3500. Cost deviation persists. Find EAC.',5384.615,'5000/(3250/3500).',[],'S25 Q5 · adapted');
+add('Management activities','Which are the four main activities of a project manager?','Planning, Organising, Controlling and Leading','These are the four management activities.',['Planning, Organising, Controlling and Leading','Initiation, Planning, Execution and Closure','Scope, Time, Cost and Risk'],'H24 Q2 · adapted');
+function correct(q,a){if(q.opts.length)return a===q.a;let n=Number(String(a).replace(',','.'));return String(a).trim()!==''&&Number.isFinite(n)&&Math.abs(n-Number(q.a))<=Math.max(.015,Math.abs(Number(q.a))*.001)}
+function record(q,a){let ok=correct(q,a);db.answers.push({id:q.id,tid:q.tid,q:q.q,a,correct:q.a,ex:q.ex,ok,date:Date.now()});save();return ok}
+function questions(){return bank.filter(q=>(!chapter||chapter===q.ch)&&(mode!=='calculation'||!q.opts.length)&&(mode!=='theory'||q.opts.length)&&(mode!=='past'||q.origin!=='Generated practice')&&(mode!=='mistakes'||db.answers.some(a=>a.id===q.id&&!a.ok)))}
+function checkQuestion(){if(showAnswer)return;let q=questions()[questionIndex],a=el('answer').value;if(!a.trim())return;let ok=record(q,a);feedback=ok?'Correct!':'Not quite — review the solution.';showAnswer=true;render()}
+function questionBody(q){return `<small>Ch. ${q.ch} · ${q.origin}</small><h2>${esc(q.q)}</h2>${q.opts.map(o=>`<button class="option" onclick="el('answer').value=this.textContent;this.style.borderColor='var(--accent)'">${esc(o)}</button>`).join('')}<input id="answer" placeholder="Your answer" style="width:100%">`}
+function practice(){let qs=questions();if(questionIndex>=qs.length)questionIndex=0;let q=qs[questionIndex];return `<h1>Practice Questions</h1><p>${bank.length} practice items</p><div class="controls">${selectChapter()}<select onchange="mode=this.value;questionIndex=0;showAnswer=false;feedback='';render()">${['all','calculation','theory','past','mistakes'].map(x=>`<option ${mode===x?'selected':''}>${x}</option>`).join('')}</select>${btn('Random','questionIndex=Math.floor(Math.random()*questions().length);showAnswer=false;feedback="";render()')}</div>${q?`<div class="card"><small>Question ${questionIndex+1} / ${qs.length}</small>${questionBody(q)}<div class="controls">${btn('Check answer','checkQuestion()','primary')}${btn('Reveal solution','showAnswer=true;feedback="Solution";render()')}</div>${showAnswer?`<div class="card"><h3>${feedback}</h3><p>Answer: ${esc(q.a)}</p><p>${esc(q.ex)}</p></div>`:''}<small>${ref(topics[q.tid])}</small></div><div class="controls">${btn('Previous','questionIndex=Math.max(0,questionIndex-1);showAnswer=false;feedback="";render()')}${btn('Next question','questionIndex++;showAnswer=false;feedback="";render()','primary')}</div>`:'No matching questions.'}`}
+function formulas(){return `<h1>Formula Sheet</h1><p>Prioritise chapters 4, 6 and 10.</p>${btn(hide?'Show formulas':'Hide formulas','hide=!hide;render()')}${active.filter(t=>t.formula).map(t=>`<div class="card"><h3>${t.name} · Ch. ${t.ch}</h3>${hide?`<details><summary>Reveal formula</summary><div class="formula">${t.formula}</div></details>`:`<div class="formula">${t.formula}</div>`}<p>${t.no}</p><small>${ref(t)}</small></div>`).join('')}`}
+function input(label,id,value,type='number'){return `<label>${label}<input id="${id}" type="${type}" value="${value}"></label>`}
+function num(id){return Number(el(id).value)}
+function calculations(){let body='';
+if(calculator==='NPV')body=`${input('Discount rate (%)','rate',10)}${input('Cash flows, year 0 first','flows','-1000,400,400,400','text')}${btn('Calculate NPV','calcNPV()','primary')}`;
+if(calculator==='EVA')body=`<div class="grid">${input('BCWS / PV','pv',3400)}${input('BCWP / EV','ev',3250)}${input('ACWP / AC','ac',3500)}${input('BAC','bac',5000)}</div>${btn('Calculate EVA','calcEVA()','primary')}`;
+if(calculator==='Contracts')body=`<select id="kind"><option>FPI</option><option>CPIF</option></select><div class="grid">${input('Target cost','tc',15000)}${input('Target fee','tf',5000)}${input('Actual cost','ac',18000)}${input('Client share (%)','share',80)}${input('Price ceiling (FPI)','ceil',20000)}${input('Minimum fee (CPIF)','minfee',0)}${input('Maximum fee (CPIF)','maxfee',10000)}</div>${btn('Calculate contract','calcContract()','primary')}`;
+if(calculator==='Network')body=`<p>Each line: Activity, duration, predecessors separated by spaces. Finish-to-start relationships without lag.</p><textarea id="network">A,5,
+B,0.5,
+C,30,A B
+D,25,A C
+E,30,D</textarea>${btn('Forward and backward pass','calcNetwork()','primary')}`;
+if(calculator==='Risk')body=`${input('Probability rating (1–5)','prob',3)}${input('Impact rating (1–5)','impact',4)}${btn('Calculate risk score','calcRisk()','primary')}<p>Illustrative ordinal matrix.</p><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px">${Array.from({length:25},(_,i)=>{let n=(5-Math.floor(i/5))*(i%5+1);return `<button style="background:${n>=15?'#efa5a5':n>=8?'#f0d38b':'#a7dfb2'};color:#222" onclick="el('prob').value=${5-Math.floor(i/5)};el('impact').value=${i%5+1};calcRisk()">${n}</button>`}).join('')}</div>`;
+return `<h1>Interactive Calculations</h1><div class="controls">${['NPV','EVA','Contracts','Network','Risk'].map(s=>btn(s,`calculator='${s}';render()`,calculator===s?'primary':'')).join('')}</div><div class="card">${body}</div><div class="card" id="result">Enter values and calculate.</div>`}
+function calcNPV(){let r=num('rate')/100,f=el('flows').value.split(',').map(Number);if(r<=-1||f.some(x=>!Number.isFinite(x))){el('result').textContent='Invalid input';return}let v=f.map((x,i)=>x/(1+r)**i),n=v.reduce((a,b)=>a+b,0);el('result').innerHTML=`<small>NET PRESENT VALUE</small><div class="big">${fmt(n)}</div><p>${n>0?'Accept on NPV criterion':n<0?'Reject on NPV criterion':'Earns required return'}</p><table><tr><th>Year</th><th>Cash flow</th><th>Present value</th></tr>${v.map((x,i)=>`<tr><td>${i}</td><td>${f[i]}</td><td>${fmt(x)}</td></tr>`).join('')}</table>`}
+function calcEVA(){let p=num('pv'),e=num('ev'),a=num('ac'),b=num('bac'),c=e/a,s=e/p,ec=b/c;el('result').innerHTML=`<h2>${e<p?'Behind schedule':e>p?'Ahead of schedule':'On schedule'} · ${e<a?'Over budget':e>a?'Under budget':'On budget'}</h2><table>${[['SV',e-p],['CV',e-a],['SPI',s],['CPI',c],['EAC: persistent cost deviation',ec],['EAC: one-off deviation',a+b-e],['VAC',b-ec]].map(([k,v])=>`<tr><td>${k}</td><td>${fmt(v)}</td></tr>`).join('')}</table>`}
+function calcContract(){let tc=num('tc'),tf=num('tf'),a=num('ac'),s=num('share')/100,c=num('ceil'),f=tf+(1-s)*(tc-a),fpi=el('kind').value==='FPI';if(s<0||s>1||num('minfee')>num('maxfee')){el('result').textContent='Invalid parameters';return}let p=fpi?Math.min(c,a+f):a+Math.max(num('minfee'),Math.min(num('maxfee'),f));el('result').innerHTML=`<h2>${fpi?'FPI':'CPIF'}</h2><p>Adjusted fee before limits: ${fmt(f)}</p><p>Final price: <strong>${fmt(p)}</strong></p><p>Contractor fee / profit: <strong>${fmt(p-a)}</strong></p>${fpi?`<p>PTA: ${fmt(tc+(c-tc-tf)/s)}</p>`:''}`}
+function calcNetwork(){try{let a=el('network').value.trim().split(/\n/).map(l=>{let z=l.split(',');return{id:z[0].trim(),d:Number(z[1]),pred:(z[2]||'').trim().split(/\s+/).filter(Boolean)}});if(new Set(a.map(x=>x.id)).size!==a.length||a.some(x=>!x.id||!Number.isFinite(x.d)||x.d<0))throw Error('Invalid activity');let m=Object.fromEntries(a.map(x=>[x.id,x])),order=[],done=new Set;while(order.length<a.length){let next=a.filter(x=>!done.has(x.id)&&x.pred.every(p=>done.has(p)));if(!next.length)throw Error('Circular or unknown dependency');next.forEach(x=>{x.es=Math.max(0,...x.pred.map(p=>m[p].ef));x.ef=x.es+x.d;done.add(x.id);order.push(x)})}let dur=Math.max(...a.map(x=>x.ef));[...order].reverse().forEach(x=>{let s=a.filter(y=>y.pred.includes(x.id));x.lf=s.length?Math.min(...s.map(y=>y.ls)):dur;x.ls=x.lf-x.d;x.float=x.ls-x.es});el('result').innerHTML=`<small>PROJECT DURATION</small><div class="big">${fmt(dur)}</div><p>Critical activities: ${order.filter(x=>Math.abs(x.float)<1e-8).map(x=>esc(x.id)).join(', ')}</p><div style="overflow:auto"><table><tr>${['ID','Dur','ES','EF','LS','LF','Float'].map(x=>`<th>${x}</th>`).join('')}</tr>${order.map(x=>`<tr class="${Math.abs(x.float)<1e-8?'bad':''}">${[x.id,x.d,x.es,x.ef,x.ls,x.lf,x.float].map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>`}catch(e){el('result').textContent=e.message}}
+function calcRisk(){let p=num('prob'),i=num('impact');if(p<1||p>5||i<1||i>5){el('result').textContent='Ratings must be between 1 and 5';return}el('result').innerHTML=`<h2>Risk score: ${p*i}</h2><p>Probability × Impact = ${p} × ${i}</p>`}
+function past(){return `<h1>Past Exams</h1>${[['Autumn 2025','12 December 2025','Solution markings supplied'],['Spring 2025 Resit','6 March 2025','No official solution supplied'],['Autumn 2024','13 December 2024','No official solution supplied']].map(([n,d,s])=>`<div class="card"><small>${d}</small><h2>${n}</h2><p>3 hours · Calculator permitted</p><p>${s}</p></div>`).join('')}<div class="card"><h2>Practice selected past-exam questions</h2>${btn('Start practice',"mode='past';chapter=0;questionIndex=0;showAnswer=false;go('Practice Questions')",'primary')}</div><p>Only selected extracted or adapted questions are included, not complete original exam papers.</p>`}
+function startExam(){let count=Number(el('examcount').value);let qs=bank.filter(q=>q.origin==='Generated practice').sort(()=>Math.random()-.5).slice(0,count);exam={qs,i:0,answers:{},flags:{},end:Date.now()+count*120000,done:false};render()}
+function saveExamAnswer(){let a=el('answer');if(a)exam.answers[exam.i]=a.value}
+function jumpExam(i){saveExamAnswer();exam.i=i;render()}
+function submitExam(){if(!exam||exam.done)return;saveExamAnswer();exam.score=exam.qs.reduce((s,q,i)=>s+Number(record(q,exam.answers[i]||'')),0);exam.done=true;db.exams.push({date:Date.now(),score:exam.score,total:exam.qs.length});save();render()}
+function simulator(){if(!exam)return `<h1>Exam Simulator</h1><div class="card"><h2>Mock exam</h2><select id="examcount"><option value="10">Quick exam — 10 questions</option><option value="30">Mock exam — 30 questions</option><option value="50">Extended exam — 50 questions</option></select><p>Generated practice. Answers hidden until submission. Two minutes per question.</p>${btn('Start exam','startExam()','primary')}</div>`;
+if(exam.done)return `<h1>Exam results</h1><div class="hero"><div class="big">${exam.score} / ${exam.qs.length}</div><p>${Math.round(exam.score/exam.qs.length*100)}% correct</p></div>${exam.qs.map((q,i)=>`<div class="card"><strong class="${correct(q,exam.answers[i]||'')?'good':'bad'}">${correct(q,exam.answers[i]||'')?'Correct':'Incorrect'}</strong><p>${esc(q.q)}</p><p>Your answer: ${esc(exam.answers[i]||'—')}</p><p>Correct answer: ${esc(q.a)}</p><p>${esc(q.ex)}</p></div>`).join('')}${btn('New exam','exam=null;render()','primary')}`;
+let q=exam.qs[exam.i];return `<div class="line"><h1>Exam mode</h1><strong id="clock"></strong></div><div class="controls">${exam.qs.map((q,i)=>btn((exam.flags[i]?'⚑ ':'')+(i+1),`jumpExam(${i})`,i===exam.i?'primary':'')).join('')}</div><div class="card">${questionBody(q).replace('id="answer"','id="answer" value="'+esc(exam.answers[exam.i]||'')+'"')}</div><div class="controls">${btn('Previous',`jumpExam(${Math.max(0,exam.i-1)})`)}${btn('Next',`jumpExam(${Math.min(exam.qs.length-1,exam.i+1)})`)}${btn('Flag','saveExamAnswer();exam.flags[exam.i]=!exam.flags[exam.i];render()')}${btn('Submit exam','submitExam()','primary')}</div>`}
+function mistakes(){let m=db.answers.filter(a=>!a.ok);return `<h1>Mistake Tracker</h1><p>${m.length} recorded errors</p>${btn('Practice my mistakes',"mode='mistakes';chapter=0;questionIndex=0;showAnswer=false;go('Practice Questions')",'primary')}${m.reverse().map(a=>`<div class="card"><small>${new Date(a.date).toLocaleDateString()}</small><h3>${esc(a.q)}</h3><p class="bad">Your answer: ${esc(a.a)}</p><p class="good">Correct answer: ${esc(a.correct)}</p><p>${esc(a.ex)}</p></div>`).join('')}`}
+let pom=0,remaining=1500;
+function planner(){return `<h1>Study Planner</h1><div class="card"><label>Exam date<input type="date" value="${esc(db.date)}" onchange="db.date=this.value;save()"></label><label>Minutes per day<input type="number" min="5" value="${db.minutes}" onchange="db.minutes=+this.value;save();render()"></label></div><div class="card"><h2>Today's priorities</h2>${priorities().map(t=>`<div class="line"><p>${t.name}</p><small>${Math.floor(db.minutes/5)} min</small></div>`).join('')}</div><div class="card"><h2>Pomodoro</h2><div class="big" id="pomclock">25:00</div><div class="controls">${btn('Start','pom=Date.now()+remaining*1000','primary')}${btn('Pause','pom=0')}${btn('Reset','pom=0;remaining=1500;tick()')}</div></div>`}
+function progress(){let complete=active.filter(t=>['Mastered','Understood'].includes(db.learned[t.id])).length;return `<h1>My Progress</h1>${stats()}<div class="card"><h3>Content completed: ${Math.round(100*complete/active.length)}%</h3>${bar(100*complete/active.length)}<h3>Evidence-based readiness: ${readiness()}%</h3>${bar(readiness())}<p>Readiness is a study estimate, not a predicted grade.</p></div><div class="card">${chapterBars()}</div><div class="card"><h2>Exam history</h2>${db.exams.map(e=>`<p>${new Date(e.date).toLocaleDateString()} — ${e.score}/${e.total}</p>`).join('')}</div>`}
+function tutor(){return `<h1>Study Tutor</h1><p>Offline concept tutor using prepared study explanations.</p><div class="card"><input id="tutorinput" placeholder="Ask about NPV, EVA, feedback..." style="width:100%"><div class="controls">${btn('Explain simply',"askTutor('no')",'primary')}${btn('Academic explanation',"askTutor('en')")}${btn('Exam relevance',"askTutor('rel')")}${btn('Formula',"askTutor('formula')")}</div><div id="tutorresult"></div></div>`}
+function askTutor(k){let s=el('tutorinput').value.trim().toLowerCase(),t=active.find(t=>s===t.name.toLowerCase())||active.filter(t=>s.includes(t.name.toLowerCase())).sort((a,b)=>b.name.length-a.name.length)[0]||active.find(t=>s&&t.name.toLowerCase().includes(s));el('tutorresult').innerHTML=t?`<h2>${t.name}</h2><p>${k==='rel'?tag(t):esc(t[k]||'No indexed formula')}</p><small>${ref(t)}</small>`:'No matching topic. Try the exact English term.'}
+function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='ind510-progress.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(f){if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.answers)||!d.reviews)throw Error();db={...defaults,...d};save();render()}catch(e){alert('Invalid progress file')}};r.readAsText(f)}
+function settings(){return `<h1>Settings & Sources</h1><div class="card"><h2>Personal data</h2><p>Progress is saved locally in this browser.</p>${btn('Export progress','exportData()','primary')}<label>Import progress<input type="file" accept=".json" onchange="importData(this.files[0])"></label>${btn('Reset progress',"if(confirm('Reset all progress?')){db=JSON.parse(JSON.stringify(defaults));save();render()}")}</div><div class="card"><h2>Sources</h2><p>Paul D. Gardiner (2005), Project Management: A Strategic Planning Approach.</p><p>EXAM HELP.pdf — primary relevance guide.</p><p>IND510 Autumn 2025, Spring 2025 Resit and Autumn 2024.</p><p>Definitions are study paraphrases. Page references indicate relevant textbook sections. Generated exercises are not official exams.</p></div>`}
+function render(){document.body.classList.toggle('dark',db.dark);el('nav').innerHTML=pages.map(p=>`<button class="${page===p?'active':''}" onclick="go('${p}')">${p}</button>`).join('');let fn={'Dashboard':dashboard,'Exam Syllabus':syllabus,'Chapters':lesson,'Flashcards':flashcards,'Definitions':definitions,'Practice Questions':practice,'Past Exams':past,'Exam Simulator':simulator,'Formula Sheet':formulas,'Interactive Calculations':calculations,'Mistake Tracker':mistakes,'Study Planner':planner,'My Progress':progress,'Study Tutor':tutor,'Settings & Sources':settings};el('content').innerHTML=fn[page]();tick()}
+function tick(){if(pom){remaining=Math.max(0,Math.ceil((pom-Date.now())/1000));if(!remaining)pom=0}if(el('pomclock'))el('pomclock').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');if(exam&&!exam.done){let s=Math.max(0,Math.ceil((exam.end-Date.now())/1000));if(el('clock'))el('clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s&&page==='Exam Simulator')submitExam()}}
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&page==='Flashcards'&&!['INPUT','TEXTAREA','BUTTON','SELECT'].includes(e.target.tagName)){e.preventDefault();flipped=!flipped;render()}});
+setInterval(tick,1000);
+render();
+</script>
+</body>
+</html>
+
