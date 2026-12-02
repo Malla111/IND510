@@ -290,6 +290,1354 @@ document.addEventListener('keydown',e=>{if(e.code==='Space'&&page==='Flashcards'
 setInterval(tick,1000);
 render();
 </script>
+
+<script>
+/* ==========================================================
+   IND510 EXAM HUB V2
+   Gardiner (2005) — Exam terminology update
+   Existing progress and question IDs are preserved.
+   ========================================================== */
+
+(function upgradeExamHub(){
+
+const VERSION = '2.0 – Exam Terminology';
+
+/* ---------- IMPROVED TEXTBOOK TERMINOLOGY ---------- */
+
+const corrections = [
+
+['Project','1–2',
+'A temporary endeavour undertaken to create a unique product or service.',
+'Et prosjekt er et midlertidig arbeid som gjennomføres for å skape et unikt produkt eller en unik tjeneste.'],
+
+['Primary characteristics','2–4',
+'The three primary characteristics are: Temporary, Unique, and Progressive Elaboration.',
+'Temporary: prosjektet har en begrenset levetid. Unique: produktet, tjenesten eller prosessen er unik. Progressive Elaboration: prosjektets detaljer utvikles gradvis.'],
+
+['Secondary characteristics','4–5; 20',
+'Projects tend to carry risk and uncertainty, be organisationally complex, compete for scarce resources, require trade-offs between time, cost and function, have single point responsibility, and require teamwork and leadership skills.',
+'Sekundære kjennetegn er vanlige ved prosjekter, men skiller ikke alene prosjekter fra andre aktiviteter.'],
+
+['Management activities','5–7',
+'Planning, Organising, Controlling and Leading/Motivating.',
+'De fire hovedaktivitetene til en prosjektleder. Ikke forveksle disse med fasene i Project Life Cycle Model.'],
+
+['Planning','5–7',
+'Determining objectives and deciding in advance how the objectives are to be achieved.',
+'Fastsette mål og planlegge hvordan målene skal oppnås.'],
+
+['Organising','6',
+'Establishing roles, responsibilities and relationships, and arranging resources to carry out planned work.',
+'Organisere mennesker, ansvar og ressurser slik at arbeidet kan gjennomføres.'],
+
+['Controlling','6–7',
+'Monitoring actual performance, comparing it with planned performance, and taking corrective action where necessary.',
+'Måle faktisk ytelse mot planen og iverksette korrigerende tiltak.'],
+
+['Leading','7',
+'Leading and motivating project participants towards the achievement of project objectives.',
+'Lede og motivere prosjektdeltakerne til å nå prosjektets mål.'],
+
+['Triple constraint','202–203',
+'Time, Scope and Cost are the three fundamental project constraints.',
+'De tre grunnleggende begrensningene er tid, omfang og kostnad. Endringer i én begrensning kan påvirke de andre.'],
+
+['Hard skills','7–8; 20',
+'Technical project management skills, such as planning and scheduling.',
+'Tekniske ferdigheter, for eksempel planlegging og nettverksanalyse.'],
+
+['Soft skills','7–8; 20',
+'People-related skills, such as communication, leadership and emotional intelligence.',
+'Mellommenneskelige ferdigheter, som kommunikasjon, ledelse og emosjonell intelligens.'],
+
+['Procedure','22–24',
+'A formalised set of instructions, written down or passed on verbally, which informs people about how to do something.',
+'Et formalisert sett med skriftlige eller muntlige instrukser som beskriver hvordan noe skal utføres.'],
+
+['Feedback','25–26',
+'A control mechanism in which actual output is compared with control data and the process is adjusted if the output is unsatisfactory.',
+'Feedback bruker informasjon om faktisk output til å identifisere avvik og korrigere prosessen.'],
+
+['Feed-forward','26–27',
+'A control mechanism using predictions of future errors to adjust current actions before those errors occur.',
+'Feed-forward forutser fremtidige feil og endrer handlinger på forhånd for å unngå dem.'],
+
+['Feedback time lag','25–26',
+'The time delay between observing output and implementing corrective system adjustments can reduce the effectiveness of feedback.',
+'Jo lengre tid det tar før et observert avvik korrigeres, desto mindre effektiv kan feedback bli.'],
+
+['Project Life Cycle Model','27–30',
+'1. Initiation and Definition; 2. Planning; 3. Execution and Control; 4. Closure.',
+'Husk de fire fasene i riktig rekkefølge. PLCM er ikke det samme som prosjektlederens fire hovedaktiviteter.'],
+
+['NPV','91–94',
+'Net Present Value is the sum of the present values of all relevant project cash flows, including investment expenditure.',
+'Alle relevante kontantstrømmer diskonteres til tidspunkt null. Investeringer registreres som negative kontantstrømmer.',
+'NPV = Σ [CFₜ / (1 + r)ᵗ], t = 0 to n'],
+
+['NPV decision rule','91–94',
+'NPV > 0: accept on the NPV criterion. NPV < 0: reject. NPV = 0: the investment earns exactly the required rate of return.',
+'Positiv NPV betyr at investeringen skaper verdi utover avkastningskravet. Null betyr ikke nødvendigvis at investeringen ikke gir avkastning.'],
+
+['Stakeholder','106–107',
+'Project stakeholders are individuals, groups and organisations actively involved in the project, or whose interests may be positively or negatively affected by the project. They may be internal or external.',
+'Husk: Individuals, groups and organisations; actively involved OR affected interests; positively or negatively; internal or external. Se også H24 Question 19.'],
+
+['Stakeholder classification','121–123',
+'Gardiner presents three stakeholder classification matrices: Position/Importance, Power/Predictability, and Power/Interest.',
+'Interessenter klassifiseres etter blant annet støtte, motstand, betydning, makt, forutsigbarhet og interesse.'],
+
+['Power and interest matrix','122–123',
+'Low power and low interest: Minimal effort. Low power and high interest: Keep informed. High power and low interest: Keep satisfied. High power and high interest: Key players.',
+'Det er viktig å kunne plassere alle fire kategoriene riktig i matrisen.'],
+
+['Procurement process','137–142',
+'1. Requirements Planning; 2. Solicitation; 3. Awarding; 4. Contract Administration.',
+'Fire faser. Samme begreper brukes i H25 Question 1.'],
+
+['FPI','145–148',
+'Fixed Price Incentive: an incentive contract in which the parties share cost deviations according to an agreed sharing ratio until the price ceiling becomes binding.',
+'Kunden og leverandøren deler kostnadsavvik frem til pristaket binder. Etter dette bærer leverandøren ytterligere kostnader.',
+'Final price = min(Actual cost + Adjusted fee, Price ceiling)'],
+
+['CPIF','145–148',
+'Cost Plus Incentive Fee: actual allowable costs are reimbursed and the fee is adjusted according to cost performance and the agreed sharing arrangement, subject to applicable fee limits.',
+'Kunden refunderer kostnadene. Leverandørens honorar justeres etter kostnadsavvik og eventuelle minimums- og maksimumsgrenser.',
+'Fee = Target fee + Contractor share × (Target cost − Actual cost)'],
+
+['PTA','145–148',
+'Point of Total Assumption is the actual cost level at which the final price under an FPI contract reaches the price ceiling.',
+'Etter PTA øker ikke kundens pris ved ytterligere kostnadsøkninger. Leverandørens fortjeneste reduseres tilsvarende.',
+'PTA = Target cost + (Price ceiling − Target price) / Client share'],
+
+['Sharing ratio','145–148',
+'The sharing ratio specifies how savings and cost overruns are allocated between the client and the contractor.',
+'Client/Contractor = 80/20 betyr 80 % kunde og 20 % leverandør. Bruk 0.20 i honorarformelen og 0.80 i PTA-formelen.'],
+
+['Risk management process','163–168',
+'1. Risk Identification; 2. Risk Analysis; 3. Risk Prioritisation; 4. Risk Response Planning; 5. Risk Resolution; 6. Risk Monitoring and Reporting.',
+'Seks trinn i risikostyringsprosessen. Testet i H25 Q1 og Spring 2025 Q14.'],
+
+['Risk assessment','164–166',
+'Risk Assessment comprises Risk Identification, Risk Analysis and Risk Prioritisation.',
+'Risikovurdering er de første tre trinnene, ikke hele risikostyringsprosessen.'],
+
+['Risk control','166–168',
+'Risk Control comprises Risk Response Planning, Risk Resolution, and Risk Monitoring and Reporting.',
+'Risikokontroll omfatter de tre siste trinnene i prosessen.'],
+
+['Pure risk','161–163',
+'Pure risk involves the possibility of loss but not a corresponding opportunity for gain.',
+'For eksempel risiko for brannskade.'],
+
+['Speculative risk','161–163',
+'Speculative risk involves both a possibility of loss and an opportunity for gain.',
+'For eksempel endringer i valutakurser eller markedspriser.'],
+
+['WBS','204–208',
+'Work Breakdown Structure is a hierarchical breakdown of the project into progressively smaller and manageable components.',
+'WBS bryter hele prosjektet ned hierarkisk. Den viser omfanget av arbeidet, ikke nødvendigvis rekkefølgen aktivitetene utføres i.'],
+
+['WBS root','205–208',
+'The apex or root node of a correctly constructed WBS represents the entire project. There is one root node.',
+'Level 1 består av én rot. Ulike grener kan ha forskjellig antall nivåer. Se H25 Question 5.'],
+
+['Network diagram','246–252',
+'A network diagram represents activities, their estimated durations and logical precedence relationships.',
+'Diagrammet viser avhengigheter og brukes til å beregne tidligste og seneste tidspunkt, slakk og kritisk linje.'],
+
+['Forward pass','250–251',
+'The forward pass determines the Earliest Start Time and Earliest Finish Time of activities.',
+'Ved flere Finish-to-Start-forgjengere uten lag brukes største EF.',
+'ES = max(EF of predecessors); EF = ES + Duration'],
+
+['Backward pass','250–251',
+'The backward pass determines the Latest Finish Time and Latest Start Time of activities.',
+'Ved flere Finish-to-Start-etterfølgere uten lag brukes minste LS.',
+'LF = min(LS of successors); LS = LF − Duration'],
+
+['Critical path','250–252',
+'The longest-duration path through a standard activity network determines the earliest project completion time.',
+'Kritiske aktiviteter har normalt null total float når prosjektet planlegges med tidligste mulige slutt.'],
+
+['Total float','251',
+'The time an activity may be delayed without delaying the completion of the project.',
+'Total float er hvor lenge aktiviteten kan forsinkes uten å forsinke prosjektets slutt.',
+'Total Float = LS − ES = LF − EF'],
+
+['Free float','251',
+'The time an activity may be delayed without delaying the earliest start of a succeeding activity.',
+'Free float påvirker ikke etterfølgerens tidligste start.',
+'FF = min(successor ES) − EF (FS, zero lag)'],
+
+['Major budgeting process','266–268',
+'1. Resource Planning; 2. Cost Estimation; 3. Cost Budgeting; 4. Cost Control.',
+'De fire delene ble testet i H25 Question 1.'],
+
+['EVA','291–294',
+'Earned Value Analysis uses BCWS, BCWP and ACWP to evaluate project schedule and cost performance.',
+'EVA sammenligner planlagt budsjettverdi, opptjent budsjettverdi og faktiske kostnader.'],
+
+['BCWS / PV','291',
+'Budgeted Cost of Work Scheduled: the budgeted cost of the work scheduled to have been completed by the status date.',
+'Budsjettverdien av arbeidet som skulle vært utført. Modern equivalent: Planned Value (PV).'],
+
+['BCWP / EV','291',
+'Budgeted Cost of Work Performed: the budgeted cost of the work actually performed by the status date.',
+'Budsjettverdien av arbeidet som faktisk er utført. Dette er ikke faktisk kostnad. Modern equivalent: Earned Value (EV).'],
+
+['ACWP / AC','291',
+'Actual Cost of Work Performed: the actual expenditure incurred for the work performed.',
+'Faktisk kostnad for utført arbeid. Modern equivalent: Actual Cost (AC).'],
+
+['SV','291–292',
+'Schedule Variance is BCWP minus BCWS. Positive indicates ahead of schedule; negative indicates behind schedule.',
+'SV måles i verdi eller kostnadsenheter, ikke direkte i antall dager.',
+'SV = BCWP − BCWS'],
+
+['CV','292',
+'Cost Variance is BCWP minus ACWP. Positive indicates a cost underrun; negative indicates a cost overrun.',
+'Positiv CV betyr under budsjett for utført arbeid. Negativ CV betyr over budsjett.',
+'CV = BCWP − ACWP'],
+
+['SPI','292',
+'Schedule Performance Index, also called Schedule Index (SI), is BCWP divided by BCWS.',
+'SPI > 1: Ahead of schedule. SPI = 1: On schedule. SPI < 1: Behind schedule.',
+'SPI = BCWP / BCWS'],
+
+['CPI','292',
+'Cost Performance Index, also called Cost Index (CI), is BCWP divided by ACWP.',
+'CPI > 1: Under budget. CPI = 1: On budget. CPI < 1: Over budget.',
+'CPI = BCWP / ACWP'],
+
+['BAC','292',
+'Budget at Completion is the total original budgeted cost of the project.',
+'Det opprinnelige totalbudsjettet for prosjektet.',
+'BAC = BCWS at completion'],
+
+['EAC','292',
+'Estimate at Completion is a forecast of total project costs. Gardiner describes three methods, depending on the cause and expected persistence of current variances.',
+'Ved vedvarende avvik brukes BAC/CPI. Ved engangsavvik brukes ACWP + (BAC − BCWP). Ved endrede eller feilaktige estimeringsforutsetninger brukes ACWP + New Estimate.',
+'EAC = BAC/CPI OR ACWP + (BAC − BCWP) OR ACWP + New Estimate'],
+
+['VAC','292–293',
+'Variance at Completion is the difference between the original project budget and the forecast final cost.',
+'Negativ VAC betyr forventet budsjettoverskridelse.',
+'VAC = BAC − EAC'],
+
+['TOC','300–305',
+'Theory of Constraints: 1. Identify the constraint; 2. Exploit the constraint; 3. Subordinate non-constraints; 4. Elevate the constraint; 5. Go back to step 1.',
+'De fem trinnene slik de ble presentert i H25 Question 1.']
+
+];
+
+/* Keep original topic IDs intact */
+
+corrections.forEach(([name,pages,en,no,formula])=>{
+const t=topics.find(x=>x.name===name);
+if(t){
+t.pages=pages;
+t.en=en;
+t.no=no;
+if(formula)t.formula=formula;
+}
+});
+
+/* ---------- ADD IMPORTANT MISSING CONCEPTS ---------- */
+
+function addTopic(ch,name,rel,pages,en,no,formula=''){
+let t=topics.find(x=>x.name===name);
+if(t)return t;
+t={id:topics.length,ch,name,rel,pages,en,no,formula};
+topics.push(t);
+if(rel!=='no')active.push(t);
+return t;
+}
+
+addTopic(1,'Temporary','will','2–4',
+'The project endeavour has a finite duration and a defined beginning and end.',
+'Temporary betyr ikke nødvendigvis kort varighet. Produktet kan eksistere lenge etter at prosjektet avsluttes.');
+
+addTopic(1,'Unique','will','2–4',
+'The deliverable or the process of producing it has unique characteristics.',
+'Et prosjekt kan inneholde repeterende oppgaver selv om prosjektet som helhet er unikt.');
+
+addTopic(1,'Progressive Elaboration','will','2–4',
+'Project characteristics and details become increasingly developed as knowledge becomes available.',
+'Prosjektets detaljer utvikles gradvis gjennom økt kunnskap.');
+
+addTopic(1,'Single Point Responsibility','will','4–5; 20',
+'A secondary project characteristic involving a clear point of responsibility for the project.',
+'Et tydelig samlet ansvar for prosjektet.');
+
+addTopic(2,'PLCM Planning','will','27–30',
+'The life cycle phase in which the project work, resources, schedule and methods of execution are planned.',
+'Den andre fasen i Project Life Cycle Model.');
+
+addTopic(5,'Position / Importance Matrix','will','121',
+'Problematic: oppose and least important. Antagonistic: oppose and most important. Low priority: support and least important. Supporter: support and most important.',
+'Matrise med støtte eller motstand på én akse og relativ betydning på den andre.');
+
+addTopic(5,'Problematic','will','121',
+'Stakeholders who oppose the project and are relatively unimportant.',
+'Motstandere med relativt lav betydning.');
+
+addTopic(5,'Antagonistic','will','121',
+'Stakeholders who oppose or are hostile to the project and are relatively important.',
+'Motstandere med høy betydning.');
+
+addTopic(5,'Low Priority','will','121',
+'Stakeholders who support the project and are relatively unimportant.',
+'Støttespillere med relativt lav betydning.');
+
+addTopic(5,'Supporter','will','121',
+'Stakeholders who support the project and are relatively important.',
+'Støttespillere med høy betydning.');
+
+addTopic(5,'Minimal Effort','will','122–123',
+'Low power and low interest.',
+'Lav makt og lav interesse.');
+
+addTopic(5,'Keep Informed','will','122–123',
+'Low power and high interest.',
+'Lav makt og høy interesse.');
+
+addTopic(5,'Keep Satisfied','will','122–123',
+'High power and low interest.',
+'Høy makt og lav interesse.');
+
+addTopic(5,'Key Players','will','122–123',
+'High power and high interest.',
+'Høy makt og høy interesse.');
+
+addTopic(6,'Target Price','will','145–148',
+'Target cost plus target fee or target profit.',
+'Målkostnad pluss målfortjeneste.',
+'Target Price = Target Cost + Target Fee');
+
+addTopic(6,'Adjusted Fee','will','145–148',
+'The target fee adjusted according to the contractor share of the difference between target cost and actual cost, before applicable contractual limits.',
+'Målhonoraret justeres opp ved besparelser og ned ved kostnadsoverskridelser.',
+'Adjusted Fee = Target Fee + Contractor Share × (Target Cost − Actual Cost)');
+
+addTopic(6,'Final Contractor Profit','will','145–148',
+'The final price received by the contractor minus actual cost.',
+'Fortjenesten er endelig pris minus faktiske kostnader. Under FPI kan fortjenesten bli negativ.',
+'Profit = Final Price − Actual Cost');
+
+addTopic(9,'Finish-to-Start','will','247',
+'The predecessor must finish before the successor is permitted to start.',
+'B kan ikke starte før A er ferdig.');
+
+addTopic(9,'Start-to-Start','will','247',
+'The predecessor must start before the successor is permitted to start.',
+'B kan starte når A har startet, eventuelt med et tidslag.');
+
+addTopic(9,'Finish-to-Finish','will','247',
+'The predecessor must finish before the successor is permitted to finish.',
+'B kan ikke avsluttes før A er ferdig.');
+
+addTopic(9,'Start-to-Finish','will','247',
+'The predecessor must start before the successor is permitted to finish.',
+'B kan ikke avsluttes før A har startet.');
+
+addTopic(9,'Time Lag','will','247',
+'A specified time delay associated with an activity dependency relationship.',
+'For eksempel Start-to-Start med 2 dagers lag betyr at B tidligst kan starte to dager etter A.');
+
+addTopic(10,'EAC – Typical Variance','will','292',
+'Use current cost performance to forecast the final cost when current variances are expected to continue.',
+'Bruk når dagens kostnadsavvik antas å vedvare.',
+'EAC = BAC / CPI');
+
+addTopic(10,'EAC – Atypical Variance','will','292',
+'Use actual costs plus the remaining original budget when current variances are not expected to recur.',
+'Bruk ved engangsavvik.',
+'EAC = ACWP + (BAC − BCWP)');
+
+addTopic(10,'EAC – New Estimate','will','292',
+'Use actual costs plus a new estimate of the remaining work when original estimating assumptions are flawed or no longer relevant.',
+'Bruk når estimeringsgrunnlaget er feil eller forholdene har endret seg.',
+'EAC = ACWP + New Estimate');
+
+/* ---------- UPDATE EXISTING FLASHCARDS ---------- */
+
+active.forEach(t=>{
+const entries=[
+{id:t.id+':d',tid:t.id,q:'Define '+t.name,a:t.en},
+{id:t.id+':n',tid:t.id,q:'Explain '+t.name+' in Norwegian.',a:t.no}
+];
+
+if(t.formula){
+entries.push({
+id:t.id+':f',
+tid:t.id,
+q:'Recall the formula for '+t.name,
+a:t.formula
+});
+}
+
+entries.forEach(c=>{
+let existing=allCards.find(x=>x.id===c.id);
+if(existing)Object.assign(existing,c);
+else allCards.push(c);
+});
+});
+
+/* ---------- EXAM-SPECIFIC FLASHCARDS ---------- */
+
+const examCards=[
+
+['Project','Does temporary imply short duration?',
+'No. A project can last many years, but the endeavour has a finite duration.'],
+
+['Project','Must the product of a project be temporary?',
+'No. The project is temporary; its product may endure indefinitely.'],
+
+['Primary characteristics','Name the three primary characteristics.',
+'Temporary, Unique, Progressive Elaboration.'],
+
+['Secondary characteristics','Is risk and uncertainty a primary or secondary characteristic?',
+'Secondary characteristic.'],
+
+['Secondary characteristics','Is organisational complexity a primary characteristic?',
+'No. It is a secondary characteristic.'],
+
+['Secondary characteristics','Is single point responsibility a secondary characteristic?',
+'Yes.'],
+
+['Management activities','Name the four main activities of a project manager.',
+'Planning, Organising, Controlling and Leading/Motivating.'],
+
+['Triple constraint','Name the three fundamental project constraints.',
+'Time, Scope and Cost.'],
+
+['Universal Systems Diagram','What are the three elements of a universal systems diagram?',
+'Input → Process → Output.'],
+
+['Feedback','When does feedback correct a process?',
+'After actual output is observed and compared with control data.'],
+
+['Feed-forward','Why can feed-forward be more advantageous than feedback?',
+'It allows preventive action before a predicted error occurs.'],
+
+['Project Life Cycle Model','What is phase 1 of the PLCM?',
+'Initiation and Definition.'],
+
+['Project Life Cycle Model','What is phase 2 of the PLCM?',
+'Planning.'],
+
+['Project Life Cycle Model','What is phase 3 of the PLCM?',
+'Execution and Control.'],
+
+['Project Life Cycle Model','What is phase 4 of the PLCM?',
+'Closure.'],
+
+['Stakeholder','Can a stakeholder be negatively affected by a project?',
+'Yes. Interests may be positively or negatively affected.'],
+
+['Stakeholder','Must stakeholders be internal to the project?',
+'No. They may be internal or external.'],
+
+['Stakeholder','Must every stakeholder actively participate in the project?',
+'No. Their interests may be affected even without active participation.'],
+
+['Power and interest matrix','High power, high interest?',
+'Key Players.'],
+
+['Power and interest matrix','High power, low interest?',
+'Keep Satisfied.'],
+
+['Power and interest matrix','Low power, high interest?',
+'Keep Informed.'],
+
+['Power and interest matrix','Low power, low interest?',
+'Minimal Effort.'],
+
+['Position / Importance Matrix','Opposes the project and is relatively important?',
+'Antagonistic.'],
+
+['Position / Importance Matrix','Opposes the project and is relatively unimportant?',
+'Problematic.'],
+
+['Position / Importance Matrix','Supports the project and is relatively important?',
+'Supporter.'],
+
+['Position / Importance Matrix','Supports the project and is relatively unimportant?',
+'Low Priority.'],
+
+['NPV','How is a cash flow at year zero discounted?',
+'It is not discounted because (1+r)^0 = 1.'],
+
+['NPV','What does NPV = 0 mean?',
+'The investment earns exactly the required rate of return.'],
+
+['Procurement process','What is phase 1 of procurement?',
+'Requirements Planning.'],
+
+['Procurement process','What is phase 2 of procurement?',
+'Solicitation.'],
+
+['Procurement process','What is phase 3 of procurement?',
+'Awarding.'],
+
+['Procurement process','What is phase 4 of procurement?',
+'Contract Administration.'],
+
+['FPI','Who bears additional costs once the ceiling price is binding?',
+'The contractor.'],
+
+['PTA','If target price equals ceiling price, what is PTA?',
+'PTA equals target cost, assuming a positive client share.'],
+
+['Sharing ratio','Client/contractor ratio is 80/20. What share is used in the fee formula?',
+'20%, or 0.20.'],
+
+['Sharing ratio','Client/contractor ratio is 80/20. What share is used in the PTA denominator?',
+'80%, or 0.80.'],
+
+['Risk management process','What are the first three risk management steps?',
+'Risk Identification, Risk Analysis, Risk Prioritisation.'],
+
+['Risk management process','What are the final three risk management steps?',
+'Risk Response Planning, Risk Resolution, Risk Monitoring and Reporting.'],
+
+['Risk assessment','Is risk response planning part of Risk Assessment?',
+'No. It is part of Risk Control.'],
+
+['WBS root','How many nodes are at level 1 of a WBS?',
+'Exactly one root node.'],
+
+['WBS','Must every WBS branch have the same number of levels?',
+'No. Different branches may have different depths.'],
+
+['WBS','Do level 2 components together cover the whole project?',
+'Yes, in a correctly constructed WBS.'],
+
+['WBS','Must the sum of all level 3 nodes always equal the whole project?',
+'No. Some branches may terminate at level 2.'],
+
+['WBS','Is a WBS a project schedule?',
+'No. It decomposes project scope; a schedule represents timing and sequencing.'],
+
+['Forward pass','Several FS predecessors finish at 5, 8 and 12. What is ES?',
+'12. Use the largest predecessor EF.'],
+
+['Backward pass','Successor LS values are 9, 14 and 17. What is LF?',
+'9. Use the smallest successor LS.'],
+
+['Critical path','What is the usual total float of a critical activity?',
+'Zero, under standard earliest-completion CPM assumptions.'],
+
+['BCWP / EV','Does BCWP represent actual expenditure?',
+'No. It represents the budgeted value of work actually performed.'],
+
+['SV','Is a negative SV a good result?',
+'No. It indicates behind-schedule performance.'],
+
+['CV','Is a negative CV a good result?',
+'No. It indicates a cost overrun.'],
+
+['CPI','What does CPI = 0.8 mean?',
+'The project earns 0.8 units of budgeted value per unit of actual cost.'],
+
+['SPI','What does SPI = 1.2 indicate?',
+'Ahead-of-schedule performance in earned-value terms.'],
+
+['EAC – Typical Variance','Which EAC formula applies when current cost variances persist?',
+'EAC = BAC / CPI.'],
+
+['EAC – Atypical Variance','Which EAC formula applies to a one-off variance?',
+'EAC = ACWP + (BAC − BCWP).'],
+
+['EAC – New Estimate','Which EAC formula applies when original estimates are fundamentally flawed?',
+'EAC = ACWP + New Estimate.'],
+
+['VAC','What does negative VAC indicate?',
+'Expected final cost exceeds BAC.'],
+
+['TOC','What is the first step of Theory of Constraints?',
+'Identify the constraint.'],
+
+['TOC','What follows exploiting the constraint?',
+'Subordinate non-constraints.']
+
+];
+
+examCards.forEach(([name,q,a],i)=>{
+let t=topics.find(x=>x.name===name);
+if(t&&!allCards.some(c=>c.id==='v2card:'+i)){
+allCards.push({
+id:'v2card:'+i,
+tid:t.id,
+q,a
+});
+}
+});
+
+/* ---------- REFRESH EXISTING QUESTION WORDING ---------- */
+
+bank.forEach(q=>{
+let t=topics[q.tid];
+
+if(t&&q.q.startsWith('Which concept matches:')){
+q.q='Which concept best matches this description: '+t.en;
+q.ex=t.no;
+}
+});
+
+/* ---------- NEW EXAM-STYLE THEORY QUESTIONS ---------- */
+
+const mcQuestions=[
+
+['Primary characteristics',
+'Which of the following is a primary characteristic of projects?',
+'Progressive Elaboration',
+['Progressive Elaboration','Organisational complexity','Resource conflict','Single point responsibility'],
+'The primary characteristics are Temporary, Unique and Progressive Elaboration.',
+'Based on H24 Q3 and H25 Q10'],
+
+['Primary characteristics',
+'Which statement about a temporary project is correct?',
+'The project has a finite duration.',
+['The product must have a short lifetime.','The project has a finite duration.','All activities must be unique.','The project must last less than one year.'],
+'Temporary refers to the project endeavour, not the lifetime of its product.',
+'Based on Gardiner pp. 2–4'],
+
+['Secondary characteristics',
+'Which is a secondary characteristic of projects?',
+'Single point responsibility',
+['Temporary','Unique','Progressive Elaboration','Single point responsibility'],
+'Single point responsibility is a secondary rather than primary characteristic.',
+'Based on H24 Q3'],
+
+['Management activities',
+'Which list contains only the four main activities of a project manager?',
+'Planning, Organising, Controlling, Leading',
+['Planning, Organising, Controlling, Leading','Planning, Execution, Control, Closure','Risk, Quality, Cost, Scope','Planning, Budgeting, Scheduling, Procurement'],
+'Gardiner groups the management task into four main activities.',
+'Adapted from H24 Q2 and H25 Q10'],
+
+['Triple constraint',
+'Which keyword belongs to the fundamental constraints category?',
+'Scope',
+['Leading','Temporary','Scope','Progressive Elaboration'],
+'The fundamental constraints are Time, Scope and Cost.',
+'Based on H25 Q10'],
+
+['Procedure',
+'A formalised set of instructions explaining how to perform something is called:',
+'Procedure',
+['Process','System','Procedure','Project'],
+'A procedure describes how work should be carried out.',
+'Adapted from H24 Q4'],
+
+['Feedback',
+'Actual output is compared with control data. Unsatisfactory work is corrected. Which mechanism is this?',
+'Feedback',
+['Feed-forward','Feedback','Project crashing','Resource smoothing'],
+'Feedback reacts to information about actual output.',
+'Adapted from H24 Q6'],
+
+['Feed-forward',
+'A predicted future error is avoided by changing current actions. Which mechanism is this?',
+'Feed-forward',
+['Feedback','Feed-forward','WBS','Critical path'],
+'Feed-forward is preventive rather than reactive.',
+'Adapted from H24 Q6'],
+
+['Feedback time lag',
+'Which factor can reduce the effectiveness of feedback?',
+'Time lag between output and system adjustment',
+['A clear performance standard','Accurate information','Time lag between output and system adjustment','Immediate correction'],
+'Delayed correction reduces the usefulness of feedback information.',
+'Based on H24 Q7'],
+
+['Project Life Cycle Model',
+'Which is the correct sequence of PLCM phases?',
+'Initiation and Definition → Planning → Execution and Control → Closure',
+['Planning → Initiation → Closure → Execution','Initiation and Definition → Planning → Execution and Control → Closure','Planning → Organising → Controlling → Leading','Initiation → Closure → Planning → Execution'],
+'The four PLCM phases must be recalled in the correct sequence.',
+'Adapted from H25 Q1'],
+
+['Stakeholder',
+'Which statement about project stakeholders is correct?',
+'They may be internal or external.',
+['They must be employees.','They must support the project.','They may be internal or external.','They must receive a financial benefit.'],
+'Stakeholders may have positively or negatively affected interests.',
+'Based on H24 Q19'],
+
+['Stakeholder',
+'A local community is negatively affected by a construction project but is not actively involved. Can it be a stakeholder?',
+'Yes',
+['Yes','No'],
+'A stakeholder need not actively participate if its interests are affected.',
+'Based on H24 Q19 and S25 Q2'],
+
+['Power and interest matrix',
+'A stakeholder has high power and high interest. Which category applies?',
+'Key Players',
+['Keep Informed','Minimal Effort','Key Players','Keep Satisfied'],
+'High power and high interest corresponds to Key Players.',
+'Based on H24 Q17'],
+
+['Power and interest matrix',
+'A stakeholder has high power but low interest. Which category applies?',
+'Keep Satisfied',
+['Key Players','Keep Satisfied','Minimal Effort','Keep Informed'],
+'Power is high even though interest is low.',
+'Based on H24 Q17'],
+
+['Power and interest matrix',
+'A stakeholder has low power and high interest. Which category applies?',
+'Keep Informed',
+['Minimal Effort','Keep Satisfied','Keep Informed','Key Players'],
+'Low power and high interest corresponds to Keep Informed.',
+'Based on H24 Q17'],
+
+['Power and interest matrix',
+'A stakeholder has low power and low interest. Which category applies?',
+'Minimal Effort',
+['Key Players','Minimal Effort','Keep Informed','Keep Satisfied'],
+'Low power and low interest corresponds to Minimal Effort.',
+'Based on H24 Q17'],
+
+['Position / Importance Matrix',
+'An important stakeholder strongly opposes the project. Which category applies?',
+'Antagonistic',
+['Problematic','Antagonistic','Low Priority','Supporter'],
+'The stakeholder opposes the project and has high importance.',
+'Gardiner Figure 5.4, p. 121'],
+
+['Position / Importance Matrix',
+'A relatively unimportant stakeholder opposes the project. Which category applies?',
+'Problematic',
+['Problematic','Antagonistic','Low Priority','Supporter'],
+'Opposition combined with relatively low importance is Problematic.',
+'Gardiner Figure 5.4, p. 121'],
+
+['Position / Importance Matrix',
+'A relatively unimportant stakeholder supports the project. Which category applies?',
+'Low Priority',
+['Supporter','Problematic','Low Priority','Antagonistic'],
+'Support combined with low importance is Low Priority.',
+'Gardiner Figure 5.4, p. 121'],
+
+['Position / Importance Matrix',
+'An important stakeholder supports the project. Which category applies?',
+'Supporter',
+['Antagonistic','Problematic','Low Priority','Supporter'],
+'Support combined with high importance is Supporter.',
+'Gardiner Figure 5.4, p. 121'],
+
+['Procurement process',
+'Which is the correct procurement process sequence?',
+'Requirements Planning → Solicitation → Awarding → Contract Administration',
+['Solicitation → Awarding → Requirements Planning → Contract Administration','Requirements Planning → Solicitation → Awarding → Contract Administration','Awarding → Solicitation → Requirements Planning → Contract Administration','Requirements Planning → Contract Administration → Awarding → Solicitation'],
+'Requirements are established before offers are solicited and awarded.',
+'Adapted from H25 Q1'],
+
+['FPI',
+'Which contract includes a price ceiling and a cost-sharing incentive?',
+'Fixed Price Incentive',
+['Cost Plus Fixed Fee','Fixed Price Incentive','Cost Plus Percentage Cost','Firm Fixed Price'],
+'An FPI contract shares cost deviations until the price ceiling becomes binding.',
+'Based on H25 Q3'],
+
+['FPI',
+'What happens to contractor profit if actual cost rises after PTA?',
+'Profit decreases by the full additional cost.',
+['Profit remains constant.','The client pays the full additional cost.','Profit decreases by the full additional cost.','The sharing ratio is automatically reversed.'],
+'The ceiling caps client payment, so additional costs reduce contractor profit.',
+'Based on H25 Q3'],
+
+['Risk assessment',
+'Which process contains Risk Identification, Risk Analysis and Risk Prioritisation?',
+'Risk Assessment',
+['Risk Control','Risk Assessment','Contract Administration','Cost Control'],
+'These are the assessment components of risk management.',
+'Gardiner pp. 164–166'],
+
+['Risk management process',
+'What follows Risk Prioritisation?',
+'Risk Response Planning',
+['Risk Resolution','Risk Analysis','Risk Monitoring and Reporting','Risk Response Planning'],
+'Response planning is the fourth risk management step.',
+'Based on H25 Q1 and S25 Q14'],
+
+['Risk management process',
+'What follows Risk Response Planning?',
+'Risk Resolution',
+['Risk Identification','Risk Resolution','Risk Analysis','Risk Prioritisation'],
+'Risk Resolution is the fifth step.',
+'Based on H25 Q1 and S25 Q14'],
+
+['Pure risk',
+'A fire can damage a project facility but offers no corresponding possibility of gain. Which risk type is illustrated?',
+'Pure risk',
+['Speculative risk','Pure risk'],
+'Pure risk has a possibility of loss without an opportunity for gain.',
+'Generated example – Gardiner pp. 161–163'],
+
+['Speculative risk',
+'An exchange rate may change favourably or unfavourably. Which type of risk does this illustrate?',
+'Speculative risk',
+['Pure risk','Speculative risk'],
+'Speculative risk involves both possible gains and losses.',
+'Generated example – Gardiner pp. 161–163'],
+
+['WBS root',
+'How many nodes are there at level 1, the apex of a correctly developed WBS?',
+'One',
+['Four','One','Zero','One per work package'],
+'The single apex represents the entire project.',
+'Adapted from H25 Q5A'],
+
+['WBS',
+'Must every correctly developed WBS contain exactly six levels?',
+'No',
+['Yes','No'],
+'There is no fixed universal number of WBS levels.',
+'Based on H25 Q5B'],
+
+['WBS',
+'Does the sum of all nodes at level 2 of a correctly developed WBS equal the entire project?',
+'Yes',
+['Yes','No'],
+'Level 2 decomposes the entire scope represented by the root.',
+'Adapted from H25 Q5C'],
+
+['WBS',
+'Does the sum of all nodes at level 3 necessarily equal the entire project?',
+'Sometimes',
+['Always','Sometimes','Never'],
+'Some WBS branches may end at level 2.',
+'Adapted from H25 Q5D'],
+
+['Start-to-Start',
+'Activity B cannot begin until activity A has started. Which relationship applies?',
+'Start-to-Start',
+['Finish-to-Start','Start-to-Start','Finish-to-Finish','Start-to-Finish'],
+'The start of A constrains the start of B.',
+'Gardiner Figure 9.3, p. 247'],
+
+['Finish-to-Finish',
+'Activity B cannot finish until activity A finishes. Which relationship applies?',
+'Finish-to-Finish',
+['Finish-to-Start','Start-to-Finish','Finish-to-Finish','Start-to-Start'],
+'The finish of A constrains the finish of B.',
+'Gardiner Figure 9.3, p. 247'],
+
+['Finish-to-Start',
+'Activity B cannot begin until activity A finishes. Which relationship applies?',
+'Finish-to-Start',
+['Finish-to-Start','Start-to-Start','Finish-to-Finish','Start-to-Finish'],
+'The predecessor must finish before the successor may start.',
+'Gardiner Figure 9.3, p. 247'],
+
+['Start-to-Finish',
+'Activity B cannot finish until activity A starts. Which relationship applies?',
+'Start-to-Finish',
+['Finish-to-Start','Start-to-Start','Start-to-Finish','Finish-to-Finish'],
+'The start of the predecessor constrains the finish of the successor.',
+'Gardiner Figure 9.3, p. 247'],
+
+['Major budgeting process',
+'Which sequence is correct?',
+'Resource Planning → Cost Estimation → Cost Budgeting → Cost Control',
+['Cost Control → Cost Budgeting → Resource Planning → Cost Estimation','Resource Planning → Cost Estimation → Cost Budgeting → Cost Control','Planning → Solicitation → Awarding → Closure','Cost Budgeting → Resource Planning → Cost Control → Cost Estimation'],
+'The four major budgeting process components were included in H25.',
+'Adapted from H25 Q1'],
+
+['BCWS / PV',
+'What does BCWS stand for?',
+'Budgeted Cost of Work Scheduled',
+['Budgeted Cost of Work Scheduled','Budgeted Cost of Work Started','Budgeted Cost of Work Performed','Actual Cost of Work Scheduled'],
+'BCWS is the planned budget value at the status date.',
+'Gardiner p. 291'],
+
+['BCWP / EV',
+'What does BCWP stand for?',
+'Budgeted Cost of Work Performed',
+['Budgeted Cost of Work Planned','Actual Cost of Work Performed','Budgeted Cost of Work Performed','Budgeted Cost of Work Scheduled'],
+'BCWP is the budgeted value of completed work.',
+'Gardiner p. 291'],
+
+['ACWP / AC',
+'What does ACWP stand for?',
+'Actual Cost of Work Performed',
+['Actual Cost of Work Performed','Actual Cost of Work Planned','Budgeted Cost of Work Performed','Actual Cost of Work Scheduled'],
+'ACWP is the actual expenditure on completed work.',
+'Gardiner p. 291'],
+
+['EVA',
+'BCWP = 80, BCWS = 100 and ACWP = 90. What is the project status?',
+'Behind schedule and over budget',
+['Ahead of schedule and under budget','Behind schedule and under budget','Behind schedule and over budget','Ahead of schedule and over budget'],
+'SV = 80−100 = −20. CV = 80−90 = −10. Both variances are negative.',
+'Generated example – based on S25 Q5'],
+
+['EAC',
+'Current cost variances are expected to persist. Which EAC formula is appropriate?',
+'EAC = BAC / CPI',
+['EAC = BAC / CPI','EAC = ACWP + New Estimate','EAC = ACWP + (BAC − BCWP)','EAC = BAC / SPI'],
+'Gardiner describes BAC/CPI as the common forecast when current variances are typical of future variances.',
+'Gardiner p. 292; S25 Q5'],
+
+['EAC',
+'A cost overrun is atypical and is not expected to occur again. Which formula applies?',
+'EAC = ACWP + (BAC − BCWP)',
+['EAC = BAC / CPI','EAC = BAC / SPI','EAC = ACWP + (BAC − BCWP)','EAC = BAC − CV'],
+'Use actual expenditure plus the original budget for the remaining work.',
+'Gardiner p. 292'],
+
+['EAC',
+'The original estimating assumptions are fundamentally flawed. Which formula applies?',
+'EAC = ACWP + New Estimate',
+['EAC = BAC / CPI','EAC = ACWP + New Estimate','EAC = BAC / SPI','EAC = BAC − ACWP'],
+'Re-estimate the remaining work instead of relying on the original assumptions.',
+'Gardiner p. 292'],
+
+['TOC',
+'What is the correct sequence of Theory of Constraints?',
+'Identify → Exploit → Subordinate → Elevate → Repeat',
+['Exploit → Identify → Elevate → Repeat','Identify → Exploit → Subordinate → Elevate → Repeat','Identify → Elevate → Exploit → Closure','Planning → Organising → Controlling → Leading'],
+'These are the five focusing steps of TOC.',
+'Adapted from H25 Q1']
+
+];
+
+mcQuestions.forEach(([name,q,a,opts,ex,origin])=>{
+add(name,q,a,ex,opts,'Exam-style practice · '+origin);
+});
+
+/* ---------- ADD AUTHENTIC EXAM-BASED CALCULATIONS ---------- */
+
+add('Critical path',
+'H25 Q4: The critical sequence has durations 5, 30, 25 and 30 minutes. Find the project duration.',
+90,
+'5 + 30 + 25 + 30 = 90 minutes.',
+[],
+'H25 Q4A · Verified against supplied solution');
+
+add('Total float',
+'H25 Q4: Coal collection takes 0.5 minutes. Copper ore collection takes 5 minutes. Both must finish before the same critical successor can start. Find coal collection total float.',
+4.5,
+'5 − 0.5 = 4.5 minutes.',
+[],
+'H25 Q4D · Verified against supplied solution');
+
+add('Critical path',
+'H25 Q4: Copper ore collection is reduced from 5 minutes to zero. Coal collection still takes 0.5 minutes. The remaining critical production activities take 30, 25 and 30 minutes. Find the new project duration.',
+85.5,
+'The first production activity must still wait for coal collection. 0.5 + 30 + 25 + 30 = 85.5 minutes.',
+[],
+'H25 Q4E · Verified against supplied solution');
+
+add('Final Contractor Profit',
+'H25 Q3: Target cost 15000 NOK, target fee 5000 NOK, ceiling price 20000 NOK, client/contractor share 80/20. Actual cost is 18000 NOK. Calculate the contractor profit.',
+2000,
+'Unconstrained fee = 5000 + 0.20(15000−18000) = 4400. Unconstrained price = 22400. Apply ceiling 20000. Profit = 20000−18000 = 2000 NOK.',
+[],
+'H25 Q3B · Verified against supplied solution');
+
+add('FPI',
+'H25 Q3: Target cost 15000, target fee 5000, ceiling 20000, actual cost 18000. Find the final client price.',
+20000,
+'The calculated incentive price exceeds the ceiling. Final price is therefore 20000.',
+[],
+'H25 Q3B · Verified against supplied solution');
+
+add('PTA',
+'H25 Q3: TC = 15000, target fee = 5000, ceiling = 20000, client share = 80%. Calculate PTA.',
+15000,
+'Target price = 15000+5000 = 20000. PTA = 15000+(20000−20000)/0.8 = 15000.',
+[],
+'H25 Q3C · Verified against supplied solution');
+
+add('BAC',
+'Spring 2025 Q5: Total original CAPEX is 5000 million. BCWS = 3400, BCWP = 3250 and ACWP = 3500. Find BAC.',
+5000,
+'BAC is the total original budget, not the budgeted cost at the status date.',
+[],
+'S25 Q5 · Independently calculated');
+
+add('SPI',
+'Using Spring 2025 Q5 data: BCWP = 3250 and BCWS = 3400. Calculate SPI.',
+3250/3400,
+'SPI = BCWP/BCWS = 3250/3400 = 0.955882. The project is behind schedule.',
+[],
+'Generated variant based on S25 Q5');
+
+add('CPI',
+'Using Spring 2025 Q5 data: BCWP = 3250 and ACWP = 3500. Calculate CPI.',
+3250/3500,
+'CPI = BCWP/ACWP = 3250/3500 = 0.928571. The project is over budget.',
+[],
+'Generated variant based on S25 Q5');
+
+add('VAC',
+'Spring 2025 Q5: BAC = 5000, BCWP = 3250, ACWP = 3500. Assume cost variances persist. Calculate VAC.',
+5000-5000*3500/3250,
+'CPI = 3250/3500. EAC = 5384.615. VAC = 5000−5384.615 = −384.615 million.',
+[],
+'S25 Q5 · Independently calculated');
+
+/* ---------- MORE CALCULATION VARIANTS ---------- */
+
+for(let i=0;i<20;i++){
+
+let tc=10000+i*2000;
+let tf=tc*0.15;
+let ceiling=tc*1.25;
+let share=0.8;
+let actual=tc+(i%5-2)*1500;
+let adjusted=tf+(1-share)*(tc-actual);
+let finalPrice=Math.min(ceiling,actual+adjusted);
+
+add('PTA',
+`Target cost = ${tc}, target fee = ${tf}, ceiling price = ${ceiling}, client/contractor share 80/20. Calculate PTA.`,
+tc+(ceiling-tc-tf)/share,
+`Target price = ${tc+tf}. PTA = ${tc}+(${ceiling}-${tc+tf})/0.8.`,
+[],
+'Generated calculation');
+
+add('Final Contractor Profit',
+`FPI: Target cost = ${tc}, target fee = ${tf}, actual cost = ${actual}, ceiling = ${ceiling}. Client/contractor = 80/20. Calculate final contractor profit.`,
+finalPrice-actual,
+`Adjusted fee = ${fmt(adjusted)}. Final price = min(${fmt(actual+adjusted)}, ${ceiling}) = ${fmt(finalPrice)}. Profit = ${fmt(finalPrice)}−${actual}.`,
+[],
+'Generated calculation');
+
+let cpifFee=Math.max(0,Math.min(tf*2,adjusted));
+
+add('CPIF',
+`CPIF: Target cost = ${tc}, target fee = ${tf}, actual cost = ${actual}, contractor share = 20%, minimum fee = 0, maximum fee = ${tf*2}. Calculate final fee.`,
+cpifFee,
+`Adjusted fee = ${tf}+0.2×(${tc}−${actual}) = ${fmt(adjusted)}. Apply minimum and maximum fee limits.`,
+[],
+'Generated calculation');
+
+let pv=1000+i*100;
+let ev=pv+(i%3-1)*150;
+let ac=ev+(i%4-1)*100;
+let bac=3000+i*200;
+
+add('SPI',
+`BCWS = ${pv}, BCWP = ${ev}. Calculate SPI.`,
+ev/pv,
+`SPI = ${ev}/${pv} = ${fmt(ev/pv)}.`,
+[],
+'Generated calculation');
+
+add('CPI',
+`BCWP = ${ev}, ACWP = ${ac}. Calculate CPI.`,
+ev/ac,
+`CPI = ${ev}/${ac} = ${fmt(ev/ac)}.`,
+[],
+'Generated calculation');
+
+add('EAC – Atypical Variance',
+`BAC = ${bac}, BCWP = ${ev}, ACWP = ${ac}. The cost variance is a one-off event and is not expected to recur. Calculate EAC.`,
+ac+bac-ev,
+`EAC = ACWP + (BAC−BCWP) = ${ac}+(${bac}−${ev}) = ${ac+bac-ev}.`,
+[],
+'Generated calculation');
+
+let newEstimate=bac-ev+100;
+
+add('EAC – New Estimate',
+`ACWP = ${ac}. A new estimate for all remaining work is ${newEstimate}. Original assumptions are no longer relevant. Calculate EAC.`,
+ac+newEstimate,
+`EAC = ACWP + New Estimate = ${ac}+${newEstimate} = ${ac+newEstimate}.`,
+[],
+'Generated calculation');
+
+add('VAC',
+`BAC = ${bac}. Forecast EAC = ${ac+newEstimate}. Calculate VAC.`,
+bac-ac-newEstimate,
+`VAC = BAC−EAC = ${bac}−${ac+newEstimate}.`,
+[],
+'Generated calculation');
+
+let a=5+i%6;
+let b=3+i%4;
+let c=7+i%5;
+
+add('Forward pass',
+`Activity A finishes at time ${a}; activity B finishes at time ${a+b}. Activity C depends on both using FS relationships with zero lag. C has duration ${c}. Find EF of C.`,
+a+b+c,
+`ES = max(${a}, ${a+b}) = ${a+b}. EF = ES + ${c} = ${a+b+c}.`,
+[],
+'Generated calculation');
+
+add('Start-to-Start',
+`Activity A starts at time ${a}. Activity B has a Start-to-Start relationship with A and a lag of ${b}. Find the earliest start of B.`,
+a+b,
+`ES(B) = ES(A)+Lag = ${a}+${b}.`,
+[],
+'Generated calculation');
+
+add('Backward pass',
+`An activity has two FS successors with latest start times ${a+b+c} and ${a+c}. Find its latest finish.`,
+a+c,
+`LF = min(${a+b+c}, ${a+c}) = ${a+c}.`,
+[],
+'Generated calculation');
+
+add('Total float',
+`An activity has ES = ${a}, EF = ${a+c}, LS = ${a+b}, LF = ${a+b+c}. Calculate total float.`,
+b,
+`Total Float = LS−ES = ${a+b}−${a} = ${b}.`,
+[],
+'Generated calculation');
+
+}
+
+/* ---------- IMPROVE PRACTICE FILTERS ---------- */
+
+questions=function(){
+return bank.filter(q=>
+(!chapter||chapter===q.ch)&&
+(mode!=='calculation'||!q.opts.length)&&
+(mode!=='theory'||q.opts.length)&&
+(mode!=='past'||/H24|H25|S25|Spring 2025/.test(q.origin))&&
+(mode!=='mistakes'||db.answers.some(a=>a.id===q.id&&!a.ok))
+);
+};
+
+/* More appropriate numeric answer tolerance. */
+
+correct=function(q,a){
+
+if(q.opts.length){
+return String(a).trim()===String(q.a).trim();
+}
+
+if(String(a).trim()==='')return false;
+
+let value=Number(String(a).trim().replace(/\s/g,'').replace(',','.'));
+let target=Number(q.a);
+
+if(!Number.isFinite(value)||!Number.isFinite(target))return false;
+
+let t=topics[q.tid];
+
+if(t&&(t.name==='SPI'||t.name==='CPI')){
+return Math.abs(value-target)<=0.0051;
+}
+
+return Math.abs(value-target)<=Math.max(0.015,Math.abs(target)*0.001);
+
+};
+
+/* ---------- STAKEHOLDER MATRIX VISUALISATION ---------- */
+
+const originalLesson=lesson;
+
+lesson=function(){
+
+let base=originalLesson();
+
+if(chapter!==0&&chapter!==5)return base;
+
+return base+`
+<div class="card">
+<h2>Stakeholder Classification Matrices</h2>
+
+<h3>Power / Interest Matrix</h3>
+<p>Gardiner (2005), pp. 122–123.</p>
+
+<div style="overflow:auto">
+<table style="text-align:center">
+<tr>
+<th>Power / Interest</th>
+<th>Low Interest</th>
+<th>High Interest</th>
+</tr>
+<tr>
+<th>High Power</th>
+<td style="background:#ffe6a6;color:#332711;padding:22px">Keep Satisfied</td>
+<td style="background:#e3cdfb;color:#382059;padding:22px">Key Players</td>
+</tr>
+<tr>
+<th>Low Power</th>
+<td style="background:#e4e5ec;color:#333;padding:22px">Minimal Effort</td>
+<td style="background:#cfeadb;color:#244d36;padding:22px">Keep Informed</td>
+</tr>
+</table>
+</div>
+
+<h3>Position / Importance Matrix</h3>
+<p>Gardiner (2005), Figure 5.4, p. 121.</p>
+
+<div style="overflow:auto">
+<table>
+<tr>
+<th>Position / Importance</th>
+<th>Least Important</th>
+<th>Most Important</th>
+</tr>
+<tr>
+<th>Oppose</th>
+<td style="background:#ffe5bc;color:#55331b;padding:22px">A. Problematic</td>
+<td style="background:#f8c7ce;color:#65202e;padding:22px">B. Antagonistic</td>
+</tr>
+<tr>
+<th>Support</th>
+<td style="background:#e4e5ec;color:#333;padding:22px">C. Low Priority</td>
+<td style="background:#cfeadb;color:#244d36;padding:22px">D. Supporter</td>
+</tr>
+</table>
+</div>
+
+<p>Do not confuse power with importance, or interest with support.</p>
+
+<button class="primary" onclick="chapter=5;mode='theory';questionIndex=0;showAnswer=false;go('Practice Questions')">
+Practice stakeholder classification
+</button>
+
+</div>`;
+};
+
+/* ---------- COMPLETE EVA CALCULATOR FORECAST OPTIONS ---------- */
+
+const originalCalculations=calculations;
+
+calculations=function(){
+
+let base=originalCalculations();
+
+if(calculator==='EVA'){
+
+base=base.replace(
+'<div class="card" id="result">',
+'<div class="card"><label>New Estimate for remaining work<input id="newestimate" type="number" value="1750"></label><small>Used only for EAC method 3.</small></div><div class="card" id="result">'
+);
+
+}
+
+return base;
+
+};
+
+calcEVA=function(){
+
+let bcws=num('pv');
+let bcwp=num('ev');
+let acwp=num('ac');
+let bac=num('bac');
+let estimate=el('newestimate')?num('newestimate'):0;
+
+let sv=bcwp-bcws;
+let cv=bcwp-acwp;
+let spi=bcws!==0?bcwp/bcws:NaN;
+let cpi=acwp!==0?bcwp/acwp:NaN;
+
+let eac1=cpi!==0?bac/cpi:NaN;
+let eac2=acwp+(bac-bcwp);
+let eac3=acwp+estimate;
+
+let schedule=sv<0?'Behind schedule':sv>0?'Ahead of schedule':'On schedule';
+let cost=cv<0?'Over budget':cv>0?'Under budget':'On budget';
+
+el('result').innerHTML=`
+<h2>${schedule} · ${cost}</h2>
+<table>
+<tr><th>Metric</th><th>Result</th></tr>
+<tr><td>SV = BCWP − BCWS</td><td>${fmt(sv)}</td></tr>
+<tr><td>CV = BCWP − ACWP</td><td>${fmt(cv)}</td></tr>
+<tr><td>SPI = BCWP / BCWS</td><td>${fmt(spi)}</td></tr>
+<tr><td>CPI = BCWP / ACWP</td><td>${fmt(cpi)}</td></tr>
+<tr><td>BAC</td><td>${fmt(bac)}</td></tr>
+</table>
+
+<h3>EAC — Method 1: Typical Variances</h3>
+<div class="formula">EAC = BAC / CPI</div>
+<p>Use if current cost variances are expected to persist.</p>
+<p><strong>EAC: ${fmt(eac1)}</strong></p>
+<p>VAC: ${fmt(bac-eac1)}</p>
+
+<h3>EAC — Method 2: Atypical Variances</h3>
+<div class="formula">EAC = ACWP + (BAC − BCWP)</div>
+<p>Use if current variances are not expected to recur.</p>
+<p><strong>EAC: ${fmt(eac2)}</strong></p>
+<p>VAC: ${fmt(bac-eac2)}</p>
+
+<h3>EAC — Method 3: New Estimate</h3>
+<div class="formula">EAC = ACWP + New Estimate</div>
+<p>Use when original estimating assumptions are flawed or no longer relevant.</p>
+<p><strong>EAC: ${fmt(eac3)}</strong></p>
+<p>VAC: ${fmt(bac-eac3)}</p>
+
+<small>Source: Gardiner (2005), pp. 291–293.</small>
+`;
+
+};
+
+/* ---------- SOURCE INFORMATION ---------- */
+
+const oldSettings=settings;
+
+settings=function(){
+
+return oldSettings()+`
+
+<div class="card">
+<h2>${VERSION}</h2>
+
+<p>This update improves selected definitions and
+exam terminology using Gardiner (2005) and the supplied
+IND510 examination papers.</p>
+
+<p><strong>${topics.length}</strong> syllabus concepts</p>
+<p><strong>${allCards.length}</strong> flashcards</p>
+<p><strong>${bank.length}</strong> practice items</p>
+
+<h3>Source hierarchy</h3>
+
+<p>1. EXAM HELP.pdf determines examination relevance.</p>
+<p>2. Gardiner (2005) determines textbook terminology.</p>
+<p>3. Previous examinations determine authentic question styles.</p>
+
+<h3>Solution labels</h3>
+
+<p><strong>Verified against supplied solution:</strong>
+Checked against an available exam solution marking.</p>
+
+<p><strong>Independently calculated:</strong>
+Calculated from the supplied exam data without claiming an official solution.</p>
+
+<p><strong>Adapted / Based on:</strong>
+Rewritten practice question based on a previous exam.</p>
+
+<p><strong>Generated calculation:</strong>
+A new numerical practice variant.</p>
+
+<p>Definitions are study formulations and paraphrases unless explicitly identified as quotations. Not every item has undergone independent source verification.</p>
+
+</div>`;
+
+};
+
+/* ---------- RETAIN LOCAL PROGRESS ---------- */
+
+db.contentVersion=VERSION;
+save();
+render();
+
+console.log(
+'IND510 Exam Hub V2 loaded:',
+topics.length,'topics,',
+allCards.length,'flashcards,',
+bank.length,'practice items.'
+);
+
+})();
+</script>
+
+
+  
 </body>
 </html>
 
