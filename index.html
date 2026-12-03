@@ -13440,6 +13440,86 @@ console.log('IND510 Exam Hub V2.3 loaded.');
 
     };
 
+   
+window.pastStateV219 = {
+
+    get(){
+
+        return {
+
+            selectedExam:selectedExamV210,
+            order:examOrderV210,
+            active:pastSessionV210,
+            random:pastRandomV210,
+
+            pool:[...pastPoolV210],
+            history:[...pastHistoryV210],
+            historyIndex:pastHistoryIndexV210,
+            key:pastKeyV210,
+
+            chapter,
+            mode,
+            questionIndex,
+            showAnswer,
+            feedback
+
+        };
+
+    },
+
+    restore(s){
+
+        selectedExamV210 = s.selectedExam;
+
+        examOrderV210 = s.order;
+
+        pastSessionV210 = true;
+
+        pastRandomV210 = Boolean(s.random);
+
+        pastPoolV210 = [...(s.pool || [])];
+
+        pastHistoryV210 = [...(s.history || [])];
+
+        pastHistoryIndexV210 = s.historyIndex ?? -1;
+
+        pastKeyV210 = s.key || '';
+
+        chapter = s.chapter || 0;
+
+        mode = 'past';
+
+        questionIndex = s.questionIndex || 0;
+
+        showAnswer = Boolean(s.showAnswer);
+
+        feedback = s.feedback || '';
+
+        db.selectedPastExam = selectedExamV210;
+
+    },
+
+    suspend(){
+
+        pastSessionV210 = false;
+
+        pastRandomV210 = false;
+
+        resetPastQueue();
+
+        mode = 'all';
+
+        chapter = 0;
+
+        questionIndex = 0;
+
+        showAnswer = false;
+
+        feedback = '';
+
+    }
+
+};
 
     window.restartPastExamV210 = function(){
 
@@ -15229,7 +15309,20 @@ console.log('IND510 Exam Hub V2.3 loaded.');
        ================================================= */
 
     let lastSubmitted = null;
+    
+window.restoreSubmittedV219 = function(id,answer){
 
+    lastSubmitted = answer === null
+
+        ? null
+
+        : {
+            id,
+            answer
+        };
+
+};
+  
     const previousCheckV211 = checkQuestion;
 
     checkQuestion = function(){
@@ -32262,6 +32355,1855 @@ console.log(
 
 })();
 </script>
+
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.19
+   Persistent Past Examination Sessions
+
+   - Resume previous examination
+   - Separate session for each examination
+   - Save current question and submitted answers
+   - Preserve unfinished answers
+   - Preserve random question queue
+   - Session-specific accuracy
+   - Automatic local saving
+   ===================================================== */
+
+(function upgradeV219(){
+
+    if(!window.pastStateV219){
+
+        console.error(
+            'V2.19 requires the Past Exam state bridge.'
+        );
+
+        return;
+
+    }
+
+    const E = value => esc(String(value ?? ''));
+
+    const examNames = {
+
+        H25:'Autumn 2025',
+
+        S25:'Spring 2025 Resit',
+
+        H24:'Autumn 2024',
+
+        mixed:'Mixed Past Exams'
+
+    };
+
+    let activeSession = null;
+
+    let restoring = false;
+
+    let transitioning = false;
+
+
+    /* =================================================
+       1. INITIALISE SESSION STORAGE
+       ================================================= */
+
+    function ensureSessions(){
+
+        if(
+
+            !db.pastExamSessionsV219 ||
+
+            typeof db.pastExamSessionsV219 !== 'object' ||
+
+            Array.isArray(db.pastExamSessionsV219)
+
+        ){
+
+            db.pastExamSessionsV219 = {};
+
+        }
+
+    }
+
+    ensureSessions();
+
+
+    function sessions(){
+
+        ensureSessions();
+
+        return db.pastExamSessionsV219;
+
+    }
+
+
+    function getSession(){
+
+        return activeSession
+
+            ? sessions()[activeSession]
+
+            : null;
+
+    }
+
+
+    function newSession(id){
+
+        const session = {
+
+            id,
+
+            created:Date.now(),
+
+            updated:Date.now(),
+
+            state:null,
+
+            currentQuestionId:null,
+
+            questionIds:[],
+
+            answers:{},
+
+            attempts:[],
+
+            drafts:{},
+
+            revealed:{}
+
+        };
+
+        sessions()[id] = session;
+
+        return session;
+
+    }
+
+
+    function sessionStats(session){
+
+        const ids = session.questionIds || [];
+
+        const answers = Object.values(
+
+            session.answers || {}
+
+        );
+
+        const correct = answers.filter(
+
+            a => a.ok
+
+        ).length;
+
+        const incorrect = answers.length - correct;
+
+        const total = ids.length;
+
+        return {
+
+            answered:answers.length,
+
+            correct,
+
+            incorrect,
+
+            attempts:(session.attempts || []).length,
+
+            total,
+
+            accuracy:answers.length
+
+                ? Math.round(
+
+                    correct / answers.length * 100
+
+                )
+
+                : 0,
+
+            completion:total
+
+                ? Math.round(
+
+                    answers.length / total * 100
+
+                )
+
+                : 0
+
+        };
+
+    }
+
+
+    /* =================================================
+       2. SAVE CURRENT EXAMINATION POSITION
+       ================================================= */
+
+    function captureSession(){
+
+        if(restoring || transitioning) return;
+
+        if(page !== 'Practice Questions') return;
+
+        const session = getSession();
+
+        if(!session) return;
+
+        const state = pastStateV219.get();
+
+        if(
+
+            state.selectedExam !== activeSession ||
+
+            state.mode !== 'past'
+
+        ){
+
+            return;
+
+        }
+
+        const qs = questions();
+
+        const q = qs[questionIndex];
+
+        if(!q) return;
+
+        const key = String(q.id);
+
+        const field = el('answer');
+
+        session.state = {
+
+            ...state
+
+        };
+
+        session.currentQuestionId = q.id;
+
+        session.questionIds = qs.map(
+
+            item => item.id
+
+        );
+
+        session.updated = Date.now();
+
+        if(!showAnswer && field){
+
+            session.drafts[key] = field.value;
+
+        }
+
+        if(showAnswer &&
+
+            !session.answers[key]){
+
+            session.revealed[key] = true;
+
+        }
+
+        save();
+
+    }
+
+
+    /* =================================================
+       3. SAVE ANSWERS IN THE CURRENT SESSION
+
+       Existing overall study history is retained.
+       Each session additionally stores its own answers.
+       ================================================= */
+
+    const previousRecordV219 = record;
+
+    record = function(q,answer){
+
+        const ok = previousRecordV219(q,answer);
+
+        const session = getSession();
+
+        if(
+
+            session &&
+
+            page === 'Practice Questions' &&
+
+            mode === 'past' &&
+
+            !restoring
+
+        ){
+
+            const key = String(q.id);
+
+            const result = {
+
+                id:q.id,
+
+                answer:String(answer),
+
+                expected:q.a,
+
+                ok:Boolean(ok),
+
+                date:Date.now()
+
+            };
+
+            session.answers[key] = result;
+
+            session.attempts.push(result);
+
+            session.drafts[key] = String(answer);
+
+            session.updated = Date.now();
+
+            save();
+
+        }
+
+        return ok;
+
+    };
+
+
+    /* =================================================
+       4. RESTORE ANSWER FIELD AND MULTIPLE CHOICE
+       ================================================= */
+
+    function restoreAnswerField(session){
+
+        const q = questions()[questionIndex];
+
+        if(!q) return;
+
+        const key = String(q.id);
+
+        const stored = session.answers[key];
+
+        const answer = showAnswer
+
+            ? (stored?.answer || '')
+
+            : (session.drafts[key] || '');
+
+        const field = el('answer');
+
+        if(field){
+
+            field.value = answer;
+
+        }
+
+        const selected = q.multi
+
+            ? answer.split(' | ')
+
+            : [answer];
+
+        document.querySelectorAll(
+
+            '.v211-options input'
+
+        ).forEach(input=>{
+
+            input.checked = selected.includes(
+
+                input.value
+
+            );
+
+            const label = input.closest(
+
+                '.v211-option'
+
+            );
+
+            if(label){
+
+                label.classList.toggle(
+
+                    'selected',
+
+                    input.checked
+
+                );
+
+            }
+
+        });
+
+        const count = el('v211-selection-count');
+
+        if(count){
+
+            const n = answer.trim()
+
+                ? selected.length
+
+                : 0;
+
+            count.textContent = n
+
+                ? n + (
+
+                    n === 1
+
+                        ? ' alternative selected'
+
+                        : ' alternatives selected'
+
+                )
+
+                : 'No alternatives selected';
+
+        }
+
+    }
+
+
+    /* =================================================
+       5. RESUME AN EXISTING EXAMINATION
+       ================================================= */
+
+    window.resumePastExamV219 = function(id){
+
+        const session = sessions()[id];
+
+        if(!session || !session.state) return;
+
+        if(activeSession &&
+
+            activeSession !== id){
+
+            captureSession();
+
+        }
+
+        restoring = true;
+
+        transitioning = true;
+
+        try{
+
+            activeSession = id;
+
+            pastStateV219.restore(
+
+                session.state
+
+            );
+
+            /*
+               Locate the saved question by ID.
+
+               More reliable than relying only on
+               questionIndex after a content update.
+            */
+
+            const qs = questions();
+
+            const index = qs.findIndex(q =>
+
+                String(q.id) ===
+
+                String(session.currentQuestionId)
+
+            );
+
+            if(index < 0){
+
+                questionIndex = Math.min(
+
+                    session.state.questionIndex || 0,
+
+                    Math.max(0,qs.length - 1)
+
+                );
+
+                showAnswer = false;
+
+                feedback = '';
+
+            }else{
+
+                questionIndex = index;
+
+            }
+
+            const q = qs[questionIndex];
+
+            const submitted = q
+
+                ? session.answers[String(q.id)]
+
+                : null;
+
+            if(window.restoreSubmittedV219){
+
+                restoreSubmittedV219(
+
+                    q?.id,
+
+                    showAnswer && submitted
+
+                        ? submitted.answer
+
+                        : null
+
+                );
+
+            }
+
+            go('Practice Questions');
+
+            restoreAnswerField(session);
+
+            /*
+               Earlier patches restore option colours
+               through queued microtasks.
+            */
+
+            queueMicrotask(()=>{
+
+                if(
+
+                    activeSession === id &&
+
+                    page === 'Practice Questions'
+
+                ){
+
+                    restoreAnswerField(session);
+
+                }
+
+            });
+
+        }finally{
+
+            restoring = false;
+
+            transitioning = false;
+
+        }
+
+        captureSession();
+
+        window.scrollTo(0,0);
+
+    };
+
+
+    /* =================================================
+       6. START A NEW EXAMINATION SESSION
+
+       Restarting resets only that saved session.
+       Historical answer statistics remain unchanged.
+       ================================================= */
+
+    const previousStartV219 =
+
+        window.startPastExamV210;
+
+
+    window.startPastExamV210 = function(){
+
+        const state = pastStateV219.get();
+
+        const id = state.selectedExam;
+
+        if(sessions()[id]?.state){
+
+            const confirmed = confirm(
+
+                'Start a new examination session? ' +
+
+                'This replaces the saved session for ' +
+
+                examNames[id] +
+
+                '. Your overall study history will remain.'
+
+            );
+
+            if(!confirmed) return;
+
+        }
+
+        if(activeSession){
+
+            captureSession();
+
+        }
+
+        newSession(id);
+
+        activeSession = id;
+
+        transitioning = true;
+
+        try{
+
+            previousStartV219();
+
+        }finally{
+
+            transitioning = false;
+
+        }
+
+        captureSession();
+
+    };
+
+
+    /* =================================================
+       7. SWITCH BETWEEN SAVED EXAMINATIONS
+       ================================================= */
+
+    const previousSwitchV219 =
+
+        window.switchPastExamV210;
+
+
+    window.switchPastExamV210 = function(id){
+
+        if(!examNames[id]) return;
+
+        captureSession();
+
+        if(sessions()[id]?.state){
+
+            resumePastExamV219(id);
+
+            return;
+
+        }
+
+        newSession(id);
+
+        activeSession = id;
+
+        transitioning = true;
+
+        try{
+
+            previousSwitchV219(id);
+
+        }finally{
+
+            transitioning = false;
+
+        }
+
+        captureSession();
+
+    };
+
+
+    /* =================================================
+       8. RESTART CURRENT EXAMINATION
+       ================================================= */
+
+    const previousRestartV219 =
+
+        window.restartPastExamV210;
+
+
+    window.restartPastExamV210 = function(){
+
+        if(!activeSession){
+
+            previousRestartV219();
+
+            return;
+
+        }
+
+        if(!confirm(
+
+            'Restart this examination from the beginning? ' +
+
+            'Your overall study history will be retained.'
+
+        )) return;
+
+        newSession(activeSession);
+
+        transitioning = true;
+
+        try{
+
+            previousRestartV219();
+
+        }finally{
+
+            transitioning = false;
+
+        }
+
+        captureSession();
+
+    };
+
+
+    /* =================================================
+       9. PAUSE AND LEAVE EXAMINATION
+       ================================================= */
+
+    window.pausePastExamV219 = function(){
+
+        captureSession();
+
+        activeSession = null;
+
+        pastStateV219.suspend();
+
+        go('Past Exams');
+
+    };
+
+
+    const previousLeaveV219 =
+
+        window.leavePastExamV210;
+
+
+    window.leavePastExamV210 = function(){
+
+        captureSession();
+
+        activeSession = null;
+
+        previousLeaveV219();
+
+    };
+
+
+    /* =================================================
+       10. AUTOMATIC SAVING WHEN CHANGING PAGE
+       ================================================= */
+
+    const previousGoV219 = go;
+
+    go = function(destination){
+
+        if(
+
+            !transitioning &&
+
+            !restoring &&
+
+            activeSession &&
+
+            page === 'Practice Questions' &&
+
+            destination !== 'Practice Questions'
+
+        ){
+
+            captureSession();
+
+            activeSession = null;
+
+            pastStateV219.suspend();
+
+        }
+
+        return previousGoV219(destination);
+
+    };
+
+
+    /* =================================================
+       11. AUTOMATICALLY SAVE UNFINISHED ANSWERS
+       ================================================= */
+
+    function saveDraft(event){
+
+        if(
+
+            !activeSession ||
+
+            page !== 'Practice Questions' ||
+
+            showAnswer ||
+
+            restoring ||
+
+            transitioning
+
+        ){
+
+            return;
+
+        }
+
+        if(!event.target.matches(
+
+            '#answer,.v211-options input'
+
+        )){
+
+            return;
+
+        }
+
+        queueMicrotask(()=>{
+
+            if(!showAnswer){
+
+                captureSession();
+
+            }
+
+        });
+
+    }
+
+    document.addEventListener(
+
+        'input',
+
+        saveDraft
+
+    );
+
+    document.addEventListener(
+
+        'change',
+
+        saveDraft
+
+    );
+
+
+    /* Save when refreshing or closing the website. */
+
+    window.addEventListener(
+
+        'pagehide',
+
+        captureSession
+
+    );
+
+    document.addEventListener(
+
+        'visibilitychange',
+
+        ()=>{
+
+            if(document.visibilityState === 'hidden'){
+
+                captureSession();
+
+            }
+
+        }
+
+    );
+
+
+    /* =================================================
+       12. HANDLE PRACTICE FILTER CHANGES
+       ================================================= */
+
+    const previousFilterV219 =
+
+        window.changePracticeFilterV27;
+
+
+    if(typeof previousFilterV219 === 'function'){
+
+        window.changePracticeFilterV27 = function(value){
+
+            if(activeSession && value !== 'past'){
+
+                captureSession();
+
+                activeSession = null;
+
+                pastStateV219.suspend();
+
+            }
+
+            return previousFilterV219(value);
+
+        };
+
+    }
+
+
+    /* =================================================
+       13. SESSION DASHBOARD STYLING
+       ================================================= */
+
+    const style = document.createElement('style');
+
+    style.textContent = `
+
+        .v219-session {
+
+            border:1px solid var(--border);
+
+            border-radius:13px;
+
+            background:var(--card);
+
+            padding:18px;
+
+            margin:14px 0;
+
+        }
+
+        .v219-session.active {
+
+            border:2px solid var(--accent);
+
+        }
+
+        .v219-grid {
+
+            display:grid;
+
+            grid-template-columns:
+
+                repeat(auto-fit,minmax(105px,1fr));
+
+            gap:10px;
+
+            margin:14px 0;
+
+        }
+
+        .v219-stat {
+
+            border:1px solid var(--border);
+
+            background:var(--bg);
+
+            padding:12px;
+
+            border-radius:9px;
+
+        }
+
+        .v219-stat strong {
+
+            display:block;
+
+            font-size:23px;
+
+            margin-top:5px;
+
+        }
+
+        .v219-progress {
+
+            height:9px;
+
+            background:var(--border);
+
+            border-radius:12px;
+
+            overflow:hidden;
+
+            margin:10px 0;
+
+        }
+
+        .v219-progress div {
+
+            height:100%;
+
+            background:var(--accent);
+
+        }
+
+        .v219-saved {
+
+            color:var(--muted);
+
+            font-size:12px;
+
+        }
+
+        .v219-resume {
+
+            background:#7953ce;
+
+            color:white;
+
+            border-color:#7953ce;
+
+            font-weight:700;
+
+        }
+
+        .v219-controls {
+
+            display:flex;
+
+            flex-wrap:wrap;
+
+            gap:8px;
+
+            margin-top:12px;
+
+        }
+
+        .v219-good {
+
+            color:#218653;
+
+        }
+
+        .v219-bad {
+
+            color:#d74d62;
+
+        }
+
+        body.dark .v219-good {
+
+            color:#62ce95;
+
+        }
+
+        body.dark .v219-bad {
+
+            color:#ff8795;
+
+        }
+
+    `;
+
+    document.head.appendChild(style);
+
+
+    /* =================================================
+       14. SESSION DISPLAY HELPERS
+       ================================================= */
+
+    function stat(label,value,cls=''){
+
+        return `
+
+            <div class="v219-stat">
+
+                <small>${E(label)}</small>
+
+                <strong class="${cls}">
+
+                    ${E(value)}
+
+                </strong>
+
+            </div>
+
+        `;
+
+    }
+
+
+    function statsHTML(session){
+
+        const s = sessionStats(session);
+
+        return `
+
+            <div class="v219-grid">
+
+                ${stat(
+
+                    'Answered',
+
+                    s.answered + '/' + s.total
+
+                )}
+
+                ${stat(
+
+                    'Correct',
+
+                    s.correct,
+
+                    'v219-good'
+
+                )}
+
+                ${stat(
+
+                    'Incorrect',
+
+                    s.incorrect,
+
+                    'v219-bad'
+
+                )}
+
+                ${stat(
+
+                    'Accuracy',
+
+                    s.answered
+
+                        ? s.accuracy + '%'
+
+                        : '—'
+
+                )}
+
+            </div>
+
+            <div class="v219-progress">
+
+                <div style="width:${
+
+                    Math.min(100,s.completion)
+
+                }%"></div>
+
+            </div>
+
+            <small>
+
+                ${s.completion}% of session questions answered
+
+                · ${s.attempts} submitted attempts
+
+            </small>
+
+        `;
+
+    }
+
+
+    function questionLabel(session){
+
+        const q = bank.find(item =>
+
+            String(item.id) ===
+
+            String(session.currentQuestionId)
+
+        );
+
+        const reference = q
+
+            ? String(q.origin || '') +
+
+                ' ' + String(q.q || '')
+
+            : '';
+
+        const match = reference.match(
+
+            /(?:H25|H24|S25|Autumn 2025|Autumn 2024|Spring 2025)\s+Q(?:uestion)?\s*(\d+[A-F]?)/i
+
+        );
+
+        const position =
+
+            (session.state?.questionIndex || 0) + 1;
+
+        return match
+
+            ? 'Q' + match[1] +
+
+                ' · Practice item ' + position
+
+            : 'Question ' + position;
+
+    }
+
+
+    function savedTime(session){
+
+        return new Date(session.updated)
+
+            .toLocaleString('en-GB',{
+
+                timeZone:'Europe/Oslo',
+
+                day:'numeric',
+
+                month:'short',
+
+                year:'numeric',
+
+                hour:'2-digit',
+
+                minute:'2-digit'
+
+            });
+
+    }
+
+
+    /* =================================================
+       15. SAVED SESSION CARDS
+       ================================================= */
+
+    function savedSessionsHTML(){
+
+        const items = Object.values(sessions())
+
+            .filter(s => s && s.state)
+
+            .sort((a,b) => b.updated - a.updated);
+
+        if(!items.length){
+
+            return '';
+
+        }
+
+        return `
+
+            <div class="v219-session">
+
+                <h2>Continue an examination</h2>
+
+                <p>
+
+                    Resume any previous examination
+
+                    with its saved answers and position.
+
+                </p>
+
+                ${items.map((session,index)=>`
+
+                    <div class="v219-session
+
+                        ${index === 0 ? 'active' : ''}">
+
+                        <div class="line">
+
+                            <div>
+
+                                <small>
+
+                                    ${index === 0
+
+                                        ? 'MOST RECENT SESSION'
+
+                                        : 'SAVED SESSION'}
+
+                                </small>
+
+                                <h3>
+
+                                    ${E(examNames[session.id])}
+
+                                </h3>
+
+                            </div>
+
+                            <strong>
+
+                                ${E(questionLabel(session))}
+
+                            </strong>
+
+                        </div>
+
+                        <p>
+
+                            ${session.state.random
+
+                                ? 'Random question order'
+
+                                : 'Original question order'}
+
+                        </p>
+
+                        ${statsHTML(session)}
+
+                        <div class="v219-controls">
+
+                            <button
+
+                                class="v219-resume"
+
+                                onclick="resumePastExamV219('${
+
+                                    E(session.id)
+
+                                }')"
+
+                            >
+
+                                Continue from ${
+
+                                    E(questionLabel(session))
+
+                                } →
+
+                            </button>
+
+                        </div>
+
+                        <p class="v219-saved">
+
+                            Last saved:
+
+                            ${E(savedTime(session))}
+
+                        </p>
+
+                    </div>
+
+                `).join('')}
+
+                <small>
+
+                    To start again, select an examination
+
+                    below and press Start practice.
+
+                </small>
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       16. EXTEND PAST EXAMS SELECTION PAGE
+       ================================================= */
+
+    const previousPastV219 = past;
+
+    past = function(){
+
+        const original = previousPastV219();
+
+        const root = document.createElement('div');
+
+        root.innerHTML = original;
+
+        const heading = root.querySelector('h1');
+
+        if(heading){
+
+            heading.insertAdjacentHTML(
+
+                'afterend',
+
+                savedSessionsHTML()
+
+            );
+
+            return root.innerHTML;
+
+        }
+
+        return savedSessionsHTML() + original;
+
+    };
+
+
+    /* =================================================
+       17. SESSION-SPECIFIC QUESTION OVERVIEW
+       ================================================= */
+
+    window.jumpSessionQuestionV219 = function(index){
+
+        const session = getSession();
+
+        if(!session) return;
+
+        const qs = questions();
+
+        if(index < 0 || index >= qs.length) return;
+
+        captureSession();
+
+        questionIndex = index;
+
+        const q = qs[index];
+
+        const previous = session.answers[String(q.id)];
+
+        showAnswer = Boolean(previous) ||
+
+            Boolean(session.revealed[String(q.id)]);
+
+        feedback = previous
+
+            ? previous.ok
+
+                ? 'Correct!'
+
+                : 'Not quite — review the solution.'
+
+            : showAnswer
+
+                ? 'Solution'
+
+                : '';
+
+        if(window.restoreSubmittedV219){
+
+            restoreSubmittedV219(
+
+                q.id,
+
+                previous?.answer ?? null
+
+            );
+
+        }
+
+        restoring = true;
+
+        try{
+
+            render();
+
+            restoreAnswerField(session);
+
+        }finally{
+
+            restoring = false;
+
+        }
+
+        captureSession();
+
+        window.scrollTo(0,0);
+
+    };
+
+
+    function questionOverview(session){
+
+        const qs = questions();
+
+        return `
+
+            <details>
+
+                <summary>
+
+                    Session question overview
+
+                </summary>
+
+                <div style="
+
+                    display:flex;
+
+                    flex-wrap:wrap;
+
+                    gap:7px;
+
+                    margin:14px 0;
+
+                ">
+
+                    ${qs.map((q,i)=>{
+
+                        const answer =
+
+                            session.answers[String(q.id)];
+
+                        const revealed =
+
+                            session.revealed[String(q.id)];
+
+                        const background = answer
+
+                            ? answer.ok
+
+                                ? '#21865320'
+
+                                : '#d74d6220'
+
+                            : revealed
+
+                                ? '#d39a3220'
+
+                                : 'var(--card)';
+
+                        const border = i === questionIndex
+
+                            ? '2px solid var(--accent)'
+
+                            : '1px solid var(--border)';
+
+                        const title = answer
+
+                            ? answer.ok
+
+                                ? 'Correct'
+
+                                : 'Incorrect'
+
+                            : revealed
+
+                                ? 'Solution revealed'
+
+                                : 'Unanswered';
+
+                        return `
+
+                            <button
+
+                                title="${E(title)}"
+
+                                aria-label="Practice item ${i+1}: ${E(title)}"
+
+                                style="
+
+                                    min-width:40px;
+
+                                    background:${background};
+
+                                    border:${border};
+
+                                "
+
+                                onclick="jumpSessionQuestionV219(${i})"
+
+                            >
+
+                                ${i+1}
+
+                                ${answer
+
+                                    ? answer.ok ? '✓' : '✕'
+
+                                    : revealed ? '○' : ''}
+
+                            </button>
+
+                        `;
+
+                    }).join('')}
+
+                </div>
+
+                <small>
+
+                    Green ✓ = Correct ·
+
+                    Red ✕ = Incorrect ·
+
+                    Orange ○ = Revealed ·
+
+                    Neutral = Unanswered
+
+                </small>
+
+            </details>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       18. LIVE EXAMINATION SESSION PANEL
+       ================================================= */
+
+    function sessionPanel(){
+
+        const session = getSession();
+
+        if(!session) return '';
+
+        return `
+
+            <div class="v219-session"
+
+                id="v219-live-session">
+
+                <div class="line">
+
+                    <div>
+
+                        <small>CURRENT EXAM SESSION</small>
+
+                        <h3>
+
+                            ${E(examNames[session.id])}
+
+                        </h3>
+
+                    </div>
+
+                    <small class="v219-saved">
+
+                        ✓ Saved automatically
+
+                    </small>
+
+                </div>
+
+                ${statsHTML(session)}
+
+                ${questionOverview(session)}
+
+                <div class="v219-controls">
+
+                    <button
+
+                        onclick="pausePastExamV219()"
+
+                    >
+
+                        Save & exit examination
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        `;
+
+    }
+
+
+    /* =================================================
+       19. SAVE SESSION AFTER EVERY QUESTION RENDER
+       ================================================= */
+
+    const previousRenderV219 = render;
+
+    render = function(){
+
+        ensureSessions();
+
+        previousRenderV219();
+
+        if(
+
+            page !== 'Practice Questions' ||
+
+            !activeSession ||
+
+            mode !== 'past'
+
+        ){
+
+            return;
+
+        }
+
+        if(!restoring && !transitioning){
+
+            captureSession();
+
+        }
+
+        const root = el('content');
+
+        if(!root) return;
+
+        const previous = root.querySelector(
+
+            '#v219-live-session'
+
+        );
+
+        if(previous) previous.remove();
+
+        const banner = root.querySelector(
+
+            '.v210-exam-banner'
+
+        );
+
+        const heading = root.querySelector('h1');
+
+        if(banner){
+
+            banner.insertAdjacentHTML(
+
+                'afterend',
+
+                sessionPanel()
+
+            );
+
+        }else if(heading){
+
+            heading.insertAdjacentHTML(
+
+                'afterend',
+
+                sessionPanel()
+
+            );
+
+        }
+
+    };
+
+
+    /* =================================================
+       20. DASHBOARD RESUME SHORTCUT
+       ================================================= */
+
+    const previousDashboardV219 = dashboard;
+
+    dashboard = function(){
+
+        const items = Object.values(sessions())
+
+            .filter(s => s && s.state)
+
+            .sort((a,b) => b.updated - a.updated);
+
+        if(!items.length){
+
+            return previousDashboardV219();
+
+        }
+
+        const latest = items[0];
+
+        return previousDashboardV219() + `
+
+            <div class="v219-session">
+
+                <small>CONTINUE YOUR LAST EXAM</small>
+
+                <h2>
+
+                    ${E(examNames[latest.id])}
+
+                </h2>
+
+                <p>
+
+                    Resume from
+
+                    ${E(questionLabel(latest))}
+
+                </p>
+
+                ${statsHTML(latest)}
+
+                <button class="v219-resume"
+
+                    onclick="resumePastExamV219('${
+
+                        E(latest.id)
+
+                    }')">
+
+                    Continue examination →
+
+                </button>
+
+            </div>
+
+        `;
+
+    };
+
+
+    /* =================================================
+       21. SETTINGS AND VERSION
+       ================================================= */
+
+    const previousSettingsV219 = settings;
+
+    settings = function(){
+
+        return previousSettingsV219() + `
+
+            <div class="card">
+
+                <h2>
+
+                    Version 2.19 — Exam Session Resume
+
+                </h2>
+
+                <p>✓ Separate saved examination sessions</p>
+
+                <p>✓ Resume current question</p>
+
+                <p>✓ Previously submitted answers</p>
+
+                <p>✓ Save unfinished answers</p>
+
+                <p>✓ Random navigation history</p>
+
+                <p>✓ Session-specific accuracy</p>
+
+                <p>✓ Session-specific completion</p>
+
+                <p>✓ Interactive question overview</p>
+
+                <p>✓ Save and exit button</p>
+
+                <p>✓ Dashboard resume shortcut</p>
+
+                <p>✓ Historical study data retained</p>
+
+                <p>
+
+                    Saved sessions are included in the
+
+                    existing local progress database.
+
+                </p>
+
+                <p>
+
+                    Restarting an examination replaces
+
+                    that session but does not delete
+
+                    historical answer attempts.
+
+                </p>
+
+                <small>
+
+                    Saved sessions:
+
+                    ${Object.keys(sessions()).length}
+
+                </small>
+
+            </div>
+
+        `;
+
+    };
+
+
+    db.contentVersion = '2.19';
+
+    save();
+
+    render();
+
+    console.log(
+
+        'IND510 Exam Hub V2.19 loaded.'
+
+    );
+
+})();
+</script>
+
    
   
 </body>
