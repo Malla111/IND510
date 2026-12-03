@@ -34204,6 +34204,3730 @@ console.log(
 })();
 </script>
 
+<script>
+/* =====================================================
+   IND510 EXAM HUB V2.20
+   Network Diagram Masterclass & Guided Tutorials
+
+   - Lecture-style activity nodes
+   - Interactive network exercises
+   - FS, SS, FF, SF and time lags
+   - Forward and Backward Pass
+   - Total Float and Critical Path
+   - Original lecture example
+   - Randomised network scenarios
+   - Dependency identification
+   - Predecessors and successors
+   - Step-by-step calculation tutorials
+   ===================================================== */
+
+(function upgradeV220(){
+
+const E = v => esc(String(v ?? ''));
+
+const F = v => Number.isFinite(v)
+    ? Number(v.toFixed(4)).toLocaleString('en-GB')
+    : 'Undefined';
+
+const colours = {
+    early:'#3979bf',
+    late:'#b47c22',
+    float:'#218653',
+    critical:'#d74d62',
+    purple:'#7953ce'
+};
+
+const labels = {
+    es:'EST',
+    ef:'EFT',
+    ls:'LST',
+    lf:'LFT',
+    tf:'Float'
+};
+
+const fullNames = {
+    es:'Earliest Start Time',
+    ef:'Earliest Finish Time',
+    ls:'Latest Start Time',
+    lf:'Latest Finish Time',
+    tf:'Total Float'
+};
+
+let tab = 'theory';
+let exercise = null;
+let tutorialKey = 'network';
+let tutorialStep = 0;
+let quiz = null;
+
+function randomInt(min,max){
+    return min+Math.floor(Math.random()*(max-min+1));
+}
+
+function shuffle(items){
+    const a=[...items];
+
+    for(let i=a.length-1;i>0;i--){
+        const j=randomInt(0,i);
+        [a[i],a[j]]=[a[j],a[i]];
+    }
+
+    return a;
+}
+
+
+/* =====================================================
+   1. DESIGN AND READABILITY
+   ===================================================== */
+
+const style=document.createElement('style');
+
+style.textContent=`
+
+.v220-card {
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:18px;
+    margin:16px 0;
+    min-width:0;
+}
+
+.v220-card p {
+    line-height:1.75;
+}
+
+.v220-controls {
+    display:flex;
+    flex-wrap:wrap;
+    gap:9px;
+    margin:14px 0;
+}
+
+.v220-controls button.active {
+    background:#7953ce;
+    color:white;
+    border-color:#7953ce;
+}
+
+.v220-grid {
+    display:grid;
+    grid-template-columns:
+        repeat(auto-fit,minmax(220px,1fr));
+    gap:12px;
+}
+
+.v220-stat {
+    padding:14px;
+    border:1px solid var(--border);
+    border-radius:9px;
+    background:var(--bg);
+}
+
+.v220-stat strong {
+    display:block;
+    font-size:24px;
+    margin-top:5px;
+}
+
+.v220-no {
+    background:var(--bg);
+    border-left:3px solid #7953ce;
+    padding:12px;
+    margin:12px 0;
+    border-radius:5px;
+    line-height:1.65;
+    font-size:14px;
+}
+
+.v220-equation {
+    font-family:Cambria Math,Georgia,serif;
+    font-size:19px;
+    line-height:1.9;
+    padding:12px;
+    margin:10px 0;
+    background:var(--bg);
+    border-radius:8px;
+    overflow-wrap:anywhere;
+    white-space:pre-line;
+}
+
+.v220-frac {
+    display:inline-flex;
+    flex-direction:column;
+    text-align:center;
+    vertical-align:middle;
+    margin:0 5px;
+}
+
+.v220-frac > span:first-child {
+    border-bottom:1px solid currentColor;
+    padding:2px 6px;
+}
+
+.v220-frac > span:last-child {
+    padding:2px 6px;
+}
+
+.v220-canvas {
+    overflow:auto;
+    padding:10px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:var(--bg);
+    margin:15px 0;
+}
+
+.v220-network {
+    position:relative;
+    isolation:isolate;
+}
+
+.v220-network > svg {
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+    z-index:0;
+}
+
+.v220-node {
+    position:absolute;
+    width:144px;
+    height:105px;
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-rows:35px 35px 35px;
+    border:1.5px solid var(--text);
+    border-radius:4px;
+    overflow:hidden;
+    background:var(--card);
+    box-sizing:border-box;
+    z-index:1;
+}
+
+.v220-cell {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    min-width:0;
+    border-right:1px solid var(--border);
+    font-weight:700;
+    font-size:14px;
+    box-sizing:border-box;
+}
+
+.v220-cell small {
+    font-size:9px;
+    line-height:1;
+    font-weight:500;
+}
+
+.v220-node-name {
+    grid-column:1 / -1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+    font-size:15px;
+    font-weight:700;
+    background:#7953ce10;
+}
+
+.v220-cell input {
+    min-width:0 !important;
+    width:100% !important;
+    max-width:100% !important;
+    padding:2px !important;
+    margin:0 !important;
+    border:0 !important;
+    border-radius:0 !important;
+    background:transparent;
+    text-align:center;
+    color:inherit;
+    font-size:15px;
+    font-weight:700;
+    outline-offset:-2px;
+    box-sizing:border-box;
+    appearance:textfield;
+}
+
+.v220-cell input::-webkit-inner-spin-button,
+.v220-cell input::-webkit-outer-spin-button {
+    appearance:none;
+    margin:0;
+}
+
+.v220-early {
+    background:#3979bf12;
+    color:#3979bf;
+}
+
+.v220-late {
+    background:#b47c2212;
+    color:#a97718;
+}
+
+.v220-float {
+    background:#21865312;
+    color:#218653;
+}
+
+.v220-editable {
+    box-shadow:inset 0 0 0 1.5px #7953ce;
+}
+
+.v220-right {
+    background:#21865325 !important;
+}
+
+.v220-wrong {
+    background:#d74d6225 !important;
+    color:#c64455 !important;
+}
+
+.v220-critical {
+    border:2px solid #d74d62;
+}
+
+.v220-critical .v220-node-name {
+    background:#d74d6220;
+}
+
+.v220-table {
+    overflow-x:auto;
+}
+
+.v220-table table {
+    width:100%;
+    border-collapse:collapse;
+}
+
+.v220-table th,
+.v220-table td {
+    padding:9px;
+    border-bottom:1px solid var(--border);
+    text-align:left;
+}
+
+.v220-dependency {
+    border:1px solid var(--border);
+    border-radius:9px;
+    padding:12px;
+}
+
+.v220-dependency svg {
+    width:100%;
+    height:auto;
+}
+
+.v220-progress {
+    height:8px;
+    border-radius:8px;
+    overflow:hidden;
+    background:var(--border);
+    margin:12px 0;
+}
+
+.v220-progress div {
+    height:100%;
+    background:#7953ce;
+    transition:width .2s;
+}
+
+.v220-section {
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:12px;
+    margin:10px 0;
+}
+
+.v220-section summary {
+    cursor:pointer;
+    font-weight:700;
+}
+
+.v220-result {
+    padding:14px;
+    margin:12px 0;
+    background:var(--bg);
+    border-left:4px solid #218653;
+    border-radius:7px;
+}
+
+.v220-result.bad {
+    border-left-color:#d74d62;
+}
+
+.v220-sticky {
+    position:sticky;
+    bottom:0;
+    background:var(--card);
+    z-index:3;
+    padding:12px;
+    border-top:1px solid var(--border);
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:9px;
+}
+
+.v220-option {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:12px;
+    margin:8px 0;
+}
+
+.v220-option input {
+    width:18px !important;
+    height:18px;
+    accent-color:#7953ce;
+}
+
+body.dark .v220-early {
+    color:#82b8ff;
+}
+
+body.dark .v220-late {
+    color:#f3c66c;
+}
+
+body.dark .v220-float {
+    color:#62ce95;
+}
+
+body.dark .v220-wrong {
+    color:#ff8795 !important;
+}
+
+@media(max-width:650px){
+    .v220-card {
+        padding:12px;
+    }
+
+    .v220-equation {
+        font-size:17px;
+    }
+
+    .v220-grid {
+        grid-template-columns:minmax(0,1fr);
+    }
+}
+`;
+
+document.head.appendChild(style);
+
+function eq(text){
+    return `<div class="v220-equation">${E(text)}</div>`;
+}
+
+function no(text){
+    return `<div class="v220-no">
+        <strong>Norwegian explanation</strong>
+        <p>${E(text)}</p>
+    </div>`;
+}
+
+function stat(name,value){
+    return `<div class="v220-stat">
+        <small>${E(name)}</small>
+        <strong>${E(value)}</strong>
+    </div>`;
+}
+
+function progressBar(value){
+    return `<div class="v220-progress">
+        <div style="width:${Math.max(0,Math.min(100,value))}%">
+        </div>
+    </div>`;
+}
+
+function section(title,body,open=false){
+    return `<details class="v220-section"
+        ${open?'open':''}>
+        <summary>${E(title)}</summary>
+        ${body}
+    </details>`;
+}
+
+
+/* =====================================================
+   2. STRUCTURED NETWORK DATA
+   ===================================================== */
+
+function dep(id,type='FS',lag=0){
+    return {id,type,lag};
+}
+
+function activity(id,d,pred=[]){
+    return {id,d,pred};
+}
+
+/*
+   Original durations and dependencies from
+   the supplied Chapter 9 lecture example.
+*/
+
+function lectureNetwork(){
+    return [
+        activity('Start',0),
+        activity('Alpha',8,[dep('Start')]),
+        activity('Bravo',5,[dep('Start')]),
+        activity('Charlie',4,[dep('Start')]),
+        activity('Delta',7,[dep('Alpha')]),
+        activity('Echo',8,[
+            dep('Bravo'),dep('Charlie')
+        ]),
+        activity('Foxtrot',6,[dep('Charlie')]),
+        activity('Golf',8,[dep('Echo')]),
+        activity('Hotel',10,[dep('Foxtrot')]),
+        activity('India',6,[
+            dep('Delta'),dep('Golf')
+        ]),
+        activity('End',0,[
+            dep('India'),dep('Hotel')
+        ])
+    ];
+}
+
+function basicNetwork(){
+    return [
+        activity('Start',0),
+        activity('Alpha',randomInt(3,9),[
+            dep('Start')
+        ]),
+        activity('Bravo',randomInt(3,9),[
+            dep('Start')
+        ]),
+        activity('Charlie',randomInt(3,9),[
+            dep('Alpha'),dep('Bravo')
+        ]),
+        activity('Delta',randomInt(3,9),[
+            dep('Charlie')
+        ]),
+        activity('End',0,[dep('Delta')])
+    ];
+}
+
+function advancedNetwork(){
+    return lectureNetwork().map(a=>({
+        ...a,
+        d:a.d===0?0:randomInt(2,12)
+    }));
+}
+
+function mixedNetwork(){
+    return [
+        activity('Start',0),
+
+        activity('Alpha',randomInt(4,8),[
+            dep('Start')
+        ]),
+
+        activity('Bravo',randomInt(3,7),[
+            dep('Alpha','SS',randomInt(1,3))
+        ]),
+
+        activity('Charlie',randomInt(4,8),[
+            dep('Alpha','FS',randomInt(0,2))
+        ]),
+
+        activity('Delta',randomInt(3,6),[
+            dep('Bravo','FF',randomInt(1,3)),
+            dep('Charlie','SS',0)
+        ]),
+
+        activity('Echo',randomInt(2,5),[
+            dep('Charlie','SF',randomInt(2,5))
+        ]),
+
+        activity('End',0,[
+            dep('Alpha'),
+            dep('Bravo'),
+            dep('Charlie'),
+            dep('Delta'),
+            dep('Echo')
+        ])
+    ];
+}
+
+
+/* =====================================================
+   3. GENERAL PRECEDENCE CALCULATION ENGINE
+
+   Convert every dependency into a start-time
+   constraint:
+
+   Start(B) >= Start(A) + weight
+
+   FS: weight = Duration(A) + Lag
+   SS: weight = Lag
+   FF: weight = Duration(A) - Duration(B) + Lag
+   SF: weight = Lag - Duration(B)
+
+   Assumptions:
+   - Fixed activity durations
+   - Acyclic precedence network
+   - Start times cannot be below zero
+   - Earliest possible project completion
+   - No resource constraints or calendars
+   ===================================================== */
+
+function edgeWeight(a,b,edge){
+
+    switch(edge.type){
+
+        case 'FS':
+            return a.d+edge.lag;
+
+        case 'SS':
+            return edge.lag;
+
+        case 'FF':
+            return a.d-b.d+edge.lag;
+
+        case 'SF':
+            return edge.lag-b.d;
+
+        default:
+            throw new Error('Unknown dependency type.');
+    }
+}
+
+function solveNetwork(data){
+
+    if(!data.length){
+        throw new Error('Empty network.');
+    }
+
+    const map=new Map(data.map(a=>[
+        a.id,
+        {
+            ...a,
+            pred:a.pred.map(p=>({...p}))
+        }
+    ]));
+
+    if(map.size!==data.length){
+        throw new Error('Duplicate activity names.');
+    }
+
+    map.forEach(a=>{
+
+        if(!Number.isFinite(a.d)||a.d<0){
+            throw new Error('Invalid duration.');
+        }
+
+        a.pred.forEach(p=>{
+
+            if(!map.has(p.id)){
+                throw new Error('Missing predecessor.');
+            }
+
+            if(!Number.isFinite(p.lag)||
+                !['FS','SS','FF','SF'].includes(p.type)){
+
+                throw new Error('Invalid dependency.');
+            }
+
+        });
+    });
+
+    const order=[];
+    const done=new Set();
+
+    while(order.length<data.length){
+
+        const ready=[...map.values()].filter(a=>
+            !done.has(a.id)&&
+            a.pred.every(p=>done.has(p.id))
+        );
+
+        if(!ready.length){
+            throw new Error(
+                'Circular dependency detected.'
+            );
+        }
+
+        ready.forEach(a=>{
+
+            const constraints=a.pred.map(p=>{
+
+                const predecessor=map.get(p.id);
+
+                return predecessor.es+
+                    edgeWeight(predecessor,a,p);
+            });
+
+            a.es=Math.max(0,...constraints);
+
+            a.ef=a.es+a.d;
+
+            a.level=a.pred.length
+                ?1+Math.max(
+                    ...a.pred.map(p=>map.get(p.id).level)
+                )
+                :0;
+
+            done.add(a.id);
+            order.push(a);
+        });
+    }
+
+    const duration=Math.max(
+        ...order.map(a=>a.ef)
+    );
+
+    [...order].reverse().forEach(a=>{
+
+        const bounds=[duration-a.d];
+
+        order.forEach(b=>{
+
+            b.pred.filter(p=>p.id===a.id)
+                .forEach(p=>{
+
+                    bounds.push(
+                        b.ls-edgeWeight(a,b,p)
+                    );
+
+                });
+        });
+
+        a.ls=Math.min(...bounds);
+        a.lf=a.ls+a.d;
+        a.tf=a.ls-a.es;
+        a.critical=Math.abs(a.tf)<1e-8;
+    });
+
+    const mixed=order.some(a=>
+        a.pred.some(p=>
+            p.type!=='FS'||p.lag!==0
+        )
+    );
+
+    /*
+       Enumerate conventional critical paths only
+       for zero-lag FS networks.
+
+       Generalised precedence networks can have
+       critical events without a conventional
+       duration-sum critical path.
+    */
+
+    const paths=[];
+
+    if(!mixed){
+
+        function trace(a,path){
+
+            const next=order.filter(b=>
+                b.critical&&
+                b.pred.some(p=>p.id===a.id)&&
+                Math.abs(a.ef-b.es)<1e-8
+            );
+
+            if(!next.length){
+
+                if(Math.abs(a.ef-duration)<1e-8){
+                    paths.push([...path,a.id]);
+                }
+
+                return;
+            }
+
+            next.forEach(b=>
+                trace(b,[...path,a.id])
+            );
+        }
+
+        order.filter(a=>
+            a.critical&&
+            !a.pred.length&&
+            a.es===0
+        ).forEach(a=>trace(a,[]));
+    }
+
+    return {
+        order,map,duration,paths,mixed
+    };
+}
+
+
+/* =====================================================
+   4. LECTURE-STYLE NETWORK LAYOUT
+   ===================================================== */
+
+function layoutNetwork(net){
+
+    const exactLecture=[
+        ['Start',0,1],
+        ['Alpha',1,0],
+        ['Bravo',1,1],
+        ['Charlie',1,2],
+        ['Delta',2,0],
+        ['Echo',2,1],
+        ['Foxtrot',2,2],
+        ['Golf',3,1],
+        ['Hotel',3,2],
+        ['India',4,1],
+        ['End',5,1]
+    ];
+
+    const lecture=net.order.length===11&&
+        exactLecture.every(([id])=>net.map.has(id));
+
+    const coords=new Map();
+
+    if(lecture){
+
+        exactLecture.forEach(([id,x,y])=>{
+
+            coords.set(id,{
+                x:20+x*218,
+                y:25+y*155
+            });
+
+        });
+
+        return {
+            coords,
+            width:1275,
+            height:465
+        };
+    }
+
+    const levels=Math.max(
+        ...net.order.map(a=>a.level)
+    )+1;
+
+    const columns=Array.from(
+        {length:levels},
+        (_,i)=>net.order.filter(a=>a.level===i)
+    );
+
+    const rows=Math.max(
+        ...columns.map(c=>c.length)
+    );
+
+    const height=Math.max(200,rows*155+25);
+
+    columns.forEach((column,i)=>{
+
+        column.forEach((a,j)=>{
+
+            coords.set(a.id,{
+                x:20+i*218,
+                y:(height-column.length*155)/2+
+                    j*155+20
+            });
+
+        });
+
+    });
+
+    return {
+        coords,
+        width:levels*218,
+        height
+    };
+}
+
+function arrowSVG(x1,y1,x2,y2,type,lag,critical){
+
+    const colour=critical
+        ?colours.critical:'#8992a3';
+
+    const mid=(x1+x2)/2;
+
+    const path=`M${x1} ${y1}
+        H${mid}
+        V${y2}
+        H${x2}`;
+
+    const direction=x2>=mid?1:-1;
+
+    const head=`${x2},${y2}
+        ${x2-direction*7},${y2-4}
+        ${x2-direction*7},${y2+4}`;
+
+    const label=type==='FS'&&lag===0
+        ?''
+        :type+(lag
+            ?(lag>0?' +':' ')+lag
+            :'');
+
+    return `<path d="${path}"
+        fill="none"
+        stroke="${colour}"
+        stroke-width="${critical?2.7:1.5}"/>
+
+        <polygon points="${head}"
+            fill="${colour}"/>
+
+        ${label?`<text x="${mid}"
+            y="${(y1+y2)/2-8}"
+            font-size="11"
+            font-weight="600"
+            text-anchor="middle"
+            fill="currentColor">${E(label)}</text>`:''}`;
+}
+
+const fieldsByPhase=[
+    ['es','ef'],
+    ['ls','lf'],
+    ['tf']
+];
+
+const phaseNames=[
+    'Forward Pass',
+    'Backward Pass',
+    'Total Float'
+];
+
+function nodeCell(a,field,options){
+
+    const cls=field==='tf'
+        ?'v220-float'
+        :['es','ef'].includes(field)
+            ?'v220-early':'v220-late';
+
+    let value='?';
+
+    if(options.stage!==undefined){
+
+        const visible=
+            ['es','ef'].includes(field)
+                ?options.stage>=2
+                :options.stage>=3;
+
+        value=visible?F(a[field]):'?';
+    }
+
+    if(options.training){
+
+        const ex=exercise;
+
+        const currentFields=
+            fieldsByPhase[ex.phase];
+
+        const active=currentFields.includes(field);
+
+        const key=a.id+':'+field;
+
+        const fieldPhase=
+            ['es','ef'].includes(field)?0:
+            ['ls','lf'].includes(field)?1:2;
+
+        const reviewed=Boolean(
+            ex.marked[fieldPhase]
+        );
+
+        if(reviewed){
+
+            const ok=Boolean(ex.results[key]);
+
+            return `<div class="v220-cell ${cls}
+                ${ok?'v220-right':'v220-wrong'}"
+                title="Your answer: ${E(ex.values[key])}">
+
+                <small>${labels[field]}</small>
+
+                ${F(a[field])}
+
+                <small>${ok?'✓ Correct':'Correct value'}</small>
+            </div>`;
+        }
+
+        if(active){
+
+            return `<div class="v220-cell ${cls}
+                v220-editable">
+
+                <small>${labels[field]}</small>
+
+                <input type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    aria-label="${E(a.id+' '+fullNames[field])}"
+                    value="${E(ex.values[key]??'')}"
+                    placeholder="?"
+                    oninput="setNetworkCellV220(
+                        '${E(key)}',this.value
+                    )">
+
+            </div>`;
+        }
+
+        value='?';
+    }
+
+    return `<div class="v220-cell ${cls}">
+        <small>${labels[field]}</small>
+        ${value}
+    </div>`;
+}
+
+function networkHTML(net,options={}){
+
+    const layout=layoutNetwork(net);
+
+    const showCritical=options.training
+        ?Boolean(exercise.marked[2])
+        :options.stage>=4;
+
+    let arrows='';
+
+    net.order.forEach(a=>{
+
+        const target=layout.coords.get(a.id);
+
+        a.pred.forEach(p=>{
+
+            const predecessor=net.map.get(p.id);
+
+            const source=layout.coords.get(p.id);
+
+            const critical=showCritical&&
+                a.critical&&predecessor.critical&&
+                Math.abs(
+                    a.es-predecessor.es-
+                    edgeWeight(predecessor,a,p)
+                )<1e-8;
+
+            const sourceStart=p.type[0]==='S';
+
+            const targetFinish=p.type[1]==='F';
+
+            const x1=sourceStart
+                ?source.x:source.x+144;
+
+            const x2=targetFinish
+                ?target.x+144:target.x;
+
+            const y1=source.y+52;
+
+            const y2=target.y+52;
+
+            /*
+               FS arrows use a conventional
+               left-to-right activity connection.
+
+               Other dependency types receive
+               explicit type and lag labels.
+            */
+
+            arrows+=arrowSVG(
+                x1,y1,x2,y2,
+                p.type,p.lag,critical
+            );
+        });
+    });
+
+    const nodes=net.order.map(a=>{
+
+        const pos=layout.coords.get(a.id);
+
+        const duration=options.stage===0
+            ?'?':F(a.d);
+
+        return `<div
+            class="v220-node ${
+                showCritical&&a.critical
+                    ?'v220-critical':''
+            }"
+            style="left:${pos.x}px;top:${pos.y}px">
+
+            ${nodeCell(a,'es',options)}
+
+            <div class="v220-cell">
+                <small>Duration</small>
+                ${duration}
+            </div>
+
+            ${nodeCell(a,'ef',options)}
+
+            <div class="v220-node-name">
+                ${E(a.id)}
+            </div>
+
+            ${nodeCell(a,'ls',options)}
+
+            ${nodeCell(a,'tf',options)}
+
+            ${nodeCell(a,'lf',options)}
+
+        </div>`;
+    }).join('');
+
+    return `<div class="v220-canvas">
+
+        <div class="v220-network"
+            style="width:${layout.width}px;
+                height:${layout.height}px">
+
+            <svg viewBox="0 0
+                ${layout.width} ${layout.height}"
+                aria-hidden="true">
+
+                ${arrows}
+
+            </svg>
+
+            ${nodes}
+
+        </div>
+
+    </div>
+
+    <small>
+        Blue = Forward Pass ·
+        Orange = Backward Pass ·
+        Green = Float ·
+        Red outline = Critical activity.
+        Scroll horizontally to inspect the complete network.
+    </small>`;
+}
+
+
+/* =====================================================
+   5. ACTIVITY TABLE
+   ===================================================== */
+
+function activityTable(net,solved=false){
+
+    return `<div class="v220-table">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Activity</th>
+                    <th>Immediate predecessors</th>
+                    <th>Duration</th>
+
+                    ${solved?`
+                        <th>EST</th>
+                        <th>EFT</th>
+                        <th>LST</th>
+                        <th>Float</th>
+                        <th>LFT</th>
+                    `:''}
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                ${net.order.map(a=>`
+
+                    <tr>
+
+                        <td><strong>${E(a.id)}</strong></td>
+
+                        <td>${E(
+                            a.pred.map(p=>
+
+                                p.id+
+                                (p.type!=='FS'||p.lag!==0
+                                    ?' ('+p.type+
+                                        (p.lag>=0?'+':'')+
+                                        p.lag+')'
+                                    :'')
+                            ).join(', ')||'—'
+                        )}</td>
+
+                        <td>${F(a.d)}</td>
+
+                        ${solved?`
+                            <td>${F(a.es)}</td>
+                            <td>${F(a.ef)}</td>
+                            <td>${F(a.ls)}</td>
+                            <td>${F(a.tf)}</td>
+                            <td>${F(a.lf)}</td>
+                        `:''}
+
+                    </tr>
+
+                `).join('')}
+
+            </tbody>
+
+        </table>
+
+    </div>`;
+}
+
+
+/* =====================================================
+   6. STEP-BY-STEP NETWORK EXPLANATIONS
+   ===================================================== */
+
+function forwardExplanation(a,net){
+
+    if(!a.pred.length){
+
+        return [
+            `EST(${a.id}) = 0`,
+            `EFT(${a.id}) = 0 + ${F(a.d)} = ${F(a.ef)}`
+        ];
+    }
+
+    const lines=[];
+
+    const constraints=a.pred.map(p=>{
+
+        const prev=net.map.get(p.id);
+
+        const w=edgeWeight(prev,a,p);
+
+        const value=prev.es+w;
+
+        if(p.type==='FS'){
+
+            lines.push(
+                `${prev.id} → ${a.id}: FS`,
+                `EST ≥ EFT(${prev.id}) + Lag`,
+                `EST ≥ ${F(prev.ef)} + (${F(p.lag)}) = ${F(value)}`
+            );
+
+        }else if(p.type==='SS'){
+
+            lines.push(
+                `${prev.id} → ${a.id}: SS`,
+                `EST ≥ EST(${prev.id}) + Lag`,
+                `EST ≥ ${F(prev.es)} + (${F(p.lag)}) = ${F(value)}`
+            );
+
+        }else if(p.type==='FF'){
+
+            lines.push(
+                `${prev.id} → ${a.id}: FF`,
+                `EFT ≥ EFT(${prev.id}) + Lag`,
+                `EST ≥ EFT(${prev.id}) + Lag − Duration`,
+                `EST ≥ ${F(prev.ef)} + (${F(p.lag)}) − ${F(a.d)} = ${F(value)}`
+            );
+
+        }else{
+
+            lines.push(
+                `${prev.id} → ${a.id}: SF`,
+                `EFT ≥ EST(${prev.id}) + Lag`,
+                `EST ≥ EST(${prev.id}) + Lag − Duration`,
+                `EST ≥ ${F(prev.es)} + (${F(p.lag)}) − ${F(a.d)} = ${F(value)}`
+            );
+        }
+
+        return value;
+    });
+
+    lines.push(
+        `EST = max(0, ${constraints.map(F).join(', ')}) = ${F(a.es)}`,
+        `EFT = EST + Duration`,
+        `EFT = ${F(a.es)} + ${F(a.d)} = ${F(a.ef)}`
+    );
+
+    return lines;
+}
+
+function backwardExplanation(a,net){
+
+    const successors=net.order.flatMap(b=>
+        b.pred.filter(p=>p.id===a.id)
+            .map(p=>({b,p}))
+    );
+
+    if(!net.mixed){
+
+        const bound=successors.length
+            ?`LFT = min(${successors.map(
+                ({b})=>F(b.ls)
+            ).join(', ')})`
+            :`LFT = Project Duration`;
+
+        return [
+            `${bound} = ${F(a.lf)}`,
+            `LST = LFT − Duration`,
+            `LST = ${F(a.lf)} − ${F(a.d)} = ${F(a.ls)}`
+        ];
+    }
+
+    const bounds=[net.duration-a.d];
+
+    const lines=[
+        `Completion constraint: LST ≤ ${F(net.duration)} − ${F(a.d)} = ${F(net.duration-a.d)}`
+    ];
+
+    successors.forEach(({b,p})=>{
+
+        const weight=edgeWeight(a,b,p);
+
+        const bound=b.ls-weight;
+
+        bounds.push(bound);
+
+        lines.push(
+            `${a.id} → ${b.id}: ${p.type}, lag ${F(p.lag)}`,
+            `Dependency weight = ${F(weight)}`,
+            `LST(${a.id}) ≤ LST(${b.id}) − weight`,
+            `LST ≤ ${F(b.ls)} − (${F(weight)}) = ${F(bound)}`
+        );
+    });
+
+    lines.push(
+        `LST = min(${bounds.map(F).join(', ')}) = ${F(a.ls)}`,
+        `LFT = LST + Duration = ${F(a.lf)}`
+    );
+
+    return lines;
+}
+
+function floatExplanation(a){
+
+    return [
+        `Total Float = LST − EST`,
+        `Float = ${F(a.ls)} − ${F(a.es)} = ${F(a.tf)}`,
+        `Cross-check: LFT − EFT`,
+        `${F(a.lf)} − ${F(a.ef)} = ${F(a.tf)}`,
+        a.critical
+            ?'Zero Total Float: critical activity.'
+            :`The activity has ${F(a.tf)} time units of total float, assuming the other schedule conditions remain feasible.`
+    ];
+}
+
+function allExplanations(net,phase){
+
+    const order=phase===1
+        ?[...net.order].reverse()
+        :net.order;
+
+    return order.map(a=>{
+
+        const lines=phase===0
+            ?forwardExplanation(a,net)
+            :phase===1
+                ?backwardExplanation(a,net)
+                :floatExplanation(a);
+
+        return section(
+            a.id+' — calculation',
+            lines.map(eq).join('')
+        );
+
+    }).join('');
+}
+
+function resultSummary(net){
+
+    return `<div class="v220-grid">
+
+        ${stat('Project Duration',F(net.duration))}
+
+        ${stat('Critical Activities',
+            net.order.filter(a=>a.critical).length
+        )}
+
+    </div>
+
+    ${!net.mixed?`
+
+        <h3>Critical Path(s)</h3>
+
+        ${net.paths.map(path=>`
+
+            <p style="color:#d74d62">
+                <strong>${E(path.join(' → '))}</strong>
+            </p>
+
+        `).join('')}
+
+    `:`
+
+        <h3>Critical activities</h3>
+
+        <p>${E(
+            net.order.filter(a=>a.critical)
+                .map(a=>a.id).join(', ')
+        )}</p>
+
+        <small>
+            Mixed precedence relationships can constrain
+            different start and finish events.
+            A simple sum of activity durations is not
+            necessarily a valid critical-path calculation.
+        </small>
+
+    `}`;
+}
+
+
+/* =====================================================
+   7. THEORY: FOUR DEPENDENCY RELATIONSHIPS
+   ===================================================== */
+
+const dependencyTheory=[
+
+    {
+        code:'FS',
+        name:'Finish-to-Start',
+        en:'The finish of A constrains the start of B.',
+        no:'B kan ikke starte før A er ferdig, justert for eventuell lag.',
+        formula:'EST(B) ≥ EFT(A) + L',
+        example:'Foundation work must finish before the dependent construction work can start.',
+        path:'M140 40 H205'
+    },
+
+    {
+        code:'SS',
+        name:'Start-to-Start',
+        en:'The start of A constrains the start of B.',
+        no:'Starten på A bestemmer tidligste tillatte start for B.',
+        formula:'EST(B) ≥ EST(A) + L',
+        example:'Inspection can begin two days after installation begins.',
+        path:'M30 40 V100 H205'
+    },
+
+    {
+        code:'FF',
+        name:'Finish-to-Finish',
+        en:'The finish of A constrains the finish of B.',
+        no:'B kan ikke avsluttes før A er avsluttet, justert for eventuell lag.',
+        formula:'EFT(B) ≥ EFT(A) + L',
+        example:'Final documentation cannot be completed before testing is completed.',
+        path:'M140 40 H330 V82 H315 V90'
+    },
+
+    {
+        code:'SF',
+        name:'Start-to-Finish',
+        en:'The start of A constrains the finish of B.',
+        no:'B kan ikke avsluttes før A har startet, justert for eventuell lag.',
+        formula:'EFT(B) ≥ EST(A) + L',
+        example:'An outgoing shift cannot finish before its replacement shift starts.',
+        path:'M30 40 V76 H315 V90'
+    }
+
+];
+
+function dependencySVG(d){
+
+    const by=d.code==='FS'?25:90;
+
+    return `<svg viewBox="0 0 350 130"
+        role="img"
+        aria-label="${E(d.name)} relationship">
+
+        <defs>
+
+            <marker id="v220-arrow-${d.code}"
+                markerWidth="7"
+                markerHeight="7"
+                refX="6" refY="3"
+                orient="auto">
+
+                <path d="M0 0 L6 3 L0 6Z"
+                    fill="currentColor"/>
+
+            </marker>
+
+        </defs>
+
+        <rect x="30" y="25" width="110"
+            height="30" rx="3"
+            fill="#7953ce" fill-opacity=".15"
+            stroke="#7953ce"/>
+
+        <rect x="205" y="${by}" width="110"
+            height="30" rx="3"
+            fill="#3979bf" fill-opacity=".15"
+            stroke="#3979bf"/>
+
+        <path d="${d.path}"
+            stroke="currentColor"
+            stroke-width="1.6"
+            fill="none"
+            marker-end="url(#v220-arrow-${d.code})"/>
+
+        <text x="85" y="44"
+            text-anchor="middle"
+            fill="currentColor"
+            font-size="14">A</text>
+
+        <text x="260" y="${by+19}"
+            text-anchor="middle"
+            fill="currentColor"
+            font-size="14">B</text>
+
+    </svg>`;
+}
+
+function dependencyCards(){
+
+    return `<div class="v220-grid">
+
+        ${dependencyTheory.map(d=>`
+
+            <div class="v220-dependency">
+
+                <h3>${E(d.name)} (${d.code})</h3>
+
+                ${dependencySVG(d)}
+
+                <p>${E(d.en)}</p>
+
+                ${eq(d.formula)}
+
+                <p><strong>Example:</strong>
+                    ${E(d.example)}</p>
+
+                ${no(d.no)}
+
+            </div>
+
+        `).join('')}
+
+    </div>`;
+}
+
+
+/* =====================================================
+   8. STANDARD NODE AND CHAPTER 9 THEORY
+   ===================================================== */
+
+function standardNode(){
+
+    return `<div style="
+        display:flex;
+        justify-content:center;
+        margin:20px 0">
+
+        <div style="
+            display:grid;
+            grid-template-columns:repeat(3,85px);
+            grid-template-rows:55px 45px 55px;
+            border:1px solid currentColor;
+            text-align:center">
+
+            <div class="v220-cell v220-early">
+                EST<small>Earliest start</small>
+            </div>
+
+            <div class="v220-cell">
+                D<small>Duration</small>
+            </div>
+
+            <div class="v220-cell v220-early">
+                EFT<small>Earliest finish</small>
+            </div>
+
+            <div class="v220-node-name">
+                Activity name / code
+            </div>
+
+            <div class="v220-cell v220-late">
+                LST<small>Latest start</small>
+            </div>
+
+            <div class="v220-cell v220-float">
+                Float<small>Spare time</small>
+            </div>
+
+            <div class="v220-cell v220-late">
+                LFT<small>Latest finish</small>
+            </div>
+
+        </div>
+
+    </div>`;
+}
+
+function predecessorTheory(){
+
+    const names=[
+        ['Alpha',10,90],
+        ['Bravo',120,90],
+        ['Charlie',230,90],
+        ['Delta',365,10],
+        ['Echo',365,90],
+        ['Foxtrot',365,170],
+        ['Golf',490,10]
+    ];
+
+    const arrows=[
+        'M100 110 H120',
+        'M210 110 H230',
+        'M320 110 H340 V30 H365',
+        'M320 110 H365',
+        'M320 110 H340 V190 H365',
+        'M455 30 H490'
+    ];
+
+    return `<svg viewBox="0 0 590 225"
+        style="width:100%;height:auto"
+        role="img"
+        aria-label="Predecessors and successors of Charlie">
+
+        <defs>
+            <marker id="v220-pre-arrow"
+                markerWidth="7" markerHeight="7"
+                refX="6" refY="3"
+                orient="auto">
+                <path d="M0 0 L6 3 L0 6Z"
+                    fill="#8992a3"/>
+            </marker>
+        </defs>
+
+        ${arrows.map(path=>`
+
+            <path d="${path}"
+                fill="none"
+                stroke="#8992a3"
+                stroke-width="1.5"
+                marker-end="url(#v220-pre-arrow)"/>
+
+        `).join('')}
+
+        ${names.map(([n,x,y])=>`
+
+            <rect x="${x}" y="${y}"
+                width="90" height="40" rx="4"
+                stroke="${n==='Charlie'
+                    ?'#d74d62':'#7953ce'}"
+                fill="${n==='Charlie'
+                    ?'#d74d62':'#7953ce'}"
+                fill-opacity=".13"/>
+
+            <text x="${x+45}" y="${y+25}"
+                font-size="13"
+                text-anchor="middle"
+                fill="currentColor">${n}</text>
+
+        `).join('')}
+
+    </svg>
+
+    <p><strong>Predecessors:</strong>
+        Alpha and Bravo.</p>
+
+    <p><strong>Immediate predecessor:</strong>
+        Bravo.</p>
+
+    <p><strong>Successors:</strong>
+        Delta, Echo, Foxtrot and Golf.</p>
+
+    <p><strong>Immediate successors:</strong>
+        Delta, Echo and Foxtrot.</p>
+
+    ${no(
+        'Immediate betyr direkte koblet til aktiviteten. En indirekte predecessor eller successor er koblet gjennom en eller flere andre aktiviteter.'
+    )}`;
+}
+
+function theoryHTML(){
+
+    return `<div class="v220-card">
+
+        <small>Chapter 9 · Network Analysis</small>
+
+        <h2>Network Diagram Masterclass</h2>
+
+        <p>
+            An activity network represents the
+            activities, durations and logical
+            dependencies of a project.
+        </p>
+
+        <h3>Three required components</h3>
+
+        <ol>
+            <li>Activities</li>
+            <li>Activity durations</li>
+            <li>Activity dependencies</li>
+        </ol>
+
+        ${standardNode()}
+
+        ${Object.entries(fullNames).map(([key,name])=>`
+
+            <p><strong>${labels[key]}</strong>
+                — ${E(name)}</p>
+
+        `).join('')}
+
+        <p>
+            Duration is an input to the network model.
+            It may be supplied directly or estimated.
+        </p>
+
+        <p>
+            ES, EF, LS and LF are alternative
+            abbreviations for EST, EFT, LST and LFT.
+        </p>
+
+    </div>
+
+    <div class="v220-card">
+
+        <h2>Four activity dependency relationships</h2>
+
+        ${dependencyCards()}
+
+        <p>
+            L represents the time lag associated with
+            the relationship. A positive lag introduces
+            a delay; a negative lag represents a lead.
+        </p>
+
+        <small>
+            The supplied lecture figure labels
+            relationship (c) as Finish-to-Start.
+            Its illustrated event relationship is
+            Finish-to-Finish, which is used here.
+        </small>
+
+    </div>
+
+    <div class="v220-card">
+
+        <h2>Predecessors and successors</h2>
+
+        ${predecessorTheory()}
+
+    </div>
+
+    <div class="v220-card">
+
+        <h2>Forward Pass</h2>
+
+        <p>
+            Calculate earliest feasible activity
+            times from left to right.
+        </p>
+
+        <p>
+            For zero-lag Finish-to-Start networks:
+        </p>
+
+        ${eq('EST = max(EFT of immediate predecessors)')}
+
+        ${eq('EFT = EST + Duration')}
+
+        ${no(
+            'Ved flere direkte forgjengere bruker du høyeste EFT, fordi alle nødvendige forgjengere må være ferdige.'
+        )}
+
+        <h2>Backward Pass</h2>
+
+        <p>
+            Calculate the latest permissible activity
+            times from right to left, without extending
+            the earliest project completion time.
+        </p>
+
+        ${eq('LFT = min(LST of immediate successors)')}
+
+        ${eq('LST = LFT − Duration')}
+
+        ${no(
+            'Ved flere direkte etterfølgere bruker du laveste LST. Aktiviteten må være ferdig tidsnok for alle etterfølgerne.'
+        )}
+
+        <h2>Total Float</h2>
+
+        ${eq('Float = LFT − EFT = LST − EST')}
+
+        <p>
+            Total Float is the amount by which an
+            activity can be delayed without delaying
+            the project completion, subject to
+            the other schedule constraints.
+        </p>
+
+        <p>
+            Float shared along a path cannot
+            necessarily be consumed independently
+            by every activity on that path.
+        </p>
+
+        <h2>Critical Path</h2>
+
+        <p>
+            In a conventional zero-lag FS network,
+            the critical path is a longest-duration
+            path determining the earliest project finish.
+        </p>
+
+        <p>
+            More than one critical path may exist.
+        </p>
+
+        <button class="primary"
+            onclick="openTutorialV220('network')">
+            Start complete network tutorial →
+        </button>
+
+    </div>
+
+    <div class="v220-card">
+
+        <small>Source and scope</small>
+
+        <p>
+            Based on the Chapter 9 lecture screenshots
+            supplied for this upgrade, including the
+            standard activity-node layout and the
+            11-activity worked example.
+        </p>
+
+        <p>
+            Mixed-dependency calculation methods and
+            generated practice scenarios are additional
+            instructional material.
+        </p>
+
+    </div>`;
+}
+
+
+/* =====================================================
+   9. INTERACTIVE NETWORK TRAINER
+   ===================================================== */
+
+window.newNetworkV220=function(kind){
+
+    const factories={
+        basic:basicNetwork,
+        lecture:lectureNetwork,
+        advanced:advancedNetwork,
+        mixed:mixedNetwork
+    };
+
+    const data=(factories[kind]||basicNetwork)();
+
+    exercise={
+        kind,
+        net:solveNetwork(data),
+        phase:0,
+        values:{},
+        results:{},
+        marked:{}
+    };
+
+    tab='trainer';
+
+    render();
+};
+
+window.setNetworkCellV220=function(key,value){
+
+    if(!exercise) return;
+
+    if(exercise.marked[exercise.phase]) return;
+
+    exercise.values[key]=value;
+};
+
+function parseNumber(value){
+
+    let s=String(value??'')
+        .trim()
+        .replace(/−/g,'-');
+
+    if(!s) return NaN;
+
+    if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)){
+
+        s=s.replace(/,/g,'');
+
+    }else{
+
+        s=s.replace(',','.');
+    }
+
+    return Number(s);
+}
+
+function saveTrainerResult(phase,score,total){
+
+    const ex=exercise;
+
+    const topicName=[
+        'Forward pass',
+        'Backward pass',
+        'Total float'
+    ][phase];
+
+    const t=topics.find(t=>
+        String(t.name).toLowerCase()===
+            topicName.toLowerCase()
+    );
+
+    if(!Array.isArray(db.v220History)){
+        db.v220History=[];
+    }
+
+    const fields=fieldsByPhase[phase];
+
+    const data=ex.net.order.map(a=>({
+
+        activity:a.id,
+        duration:a.d,
+        predecessors:a.pred
+    }));
+
+    const signature=JSON.stringify(data);
+
+    let hash=0;
+
+    for(let i=0;i<signature.length;i++){
+
+        hash=((hash<<5)-hash+
+            signature.charCodeAt(i))|0;
+    }
+
+    const entry={
+
+        id:'v220:network:'+hash+':'+phase,
+        date:Date.now(),
+        kind:ex.kind,
+        phase,
+        score,
+        total,
+
+        a:ex.net.order.flatMap(a=>
+
+            fields.map(f=>
+                a.id+' '+labels[f]+'='+
+                ex.values[a.id+':'+f]
+            )
+
+        ).join('; '),
+
+        expected:ex.net.order.flatMap(a=>
+
+            fields.map(f=>
+                a.id+' '+labels[f]+'='+a[f]
+            )
+
+        ).join('; ')
+
+    };
+
+    db.v220History.push(entry);
+
+    /*
+       One overall answer record per completed phase.
+       Partial cell scores remain in v220History.
+    */
+
+    if(t&&Array.isArray(db.answers)){
+
+        db.answers.push({
+            id:entry.id,
+            tid:t.id,
+            q:phaseNames[phase]+': '+
+                ex.kind+' network exercise',
+            a:entry.a,
+            correct:entry.expected,
+            ex:'Network exercise: '+score+
+                ' of '+total+' fields correct.',
+            ok:score===total,
+            date:entry.date,
+            origin:'Generated network trainer'
+        });
+    }
+
+    save();
+}
+
+window.checkNetworkV220=function(){
+
+    const ex=exercise;
+
+    if(!ex||ex.marked[ex.phase]) return;
+
+    const fields=fieldsByPhase[ex.phase];
+
+    const cells=ex.net.order.flatMap(a=>
+        fields.map(f=>({a,f}))
+    );
+
+    if(cells.some(({a,f})=>
+
+        !String(ex.values[a.id+':'+f]??'').trim()
+
+    )){
+
+        alert('Complete all highlighted fields first.');
+
+        return;
+    }
+
+    let score=0;
+
+    cells.forEach(({a,f})=>{
+
+        const key=a.id+':'+f;
+
+        const answer=parseNumber(ex.values[key]);
+
+        const ok=Number.isFinite(answer)&&
+            Math.abs(answer-a[f])<1e-8;
+
+        ex.results[key]=ok;
+
+        if(ok) score++;
+    });
+
+    ex.marked[ex.phase]={
+        score,
+        total:cells.length
+    };
+
+    saveTrainerResult(
+        ex.phase,score,cells.length
+    );
+
+    render();
+};
+
+window.networkPhaseV220=function(phase){
+
+    if(!exercise||phase<0||phase>2) return;
+
+    if(phase>0&&!exercise.marked[phase-1]){
+        return;
+    }
+
+    exercise.phase=phase;
+
+    render();
+};
+
+window.resetNetworkV220=function(){
+
+    if(!exercise) return;
+
+    exercise.values={};
+    exercise.results={};
+    exercise.marked={};
+    exercise.phase=0;
+
+    render();
+};
+
+function trainerHTML(){
+
+    const buttons=`
+
+        <div class="v220-controls">
+
+            <button onclick="newNetworkV220('basic')">
+                Basic network
+            </button>
+
+            <button onclick="newNetworkV220('lecture')">
+                Lecture example
+            </button>
+
+            <button onclick="newNetworkV220('advanced')">
+                Random lecture variant
+            </button>
+
+            <button onclick="newNetworkV220('mixed')">
+                Mixed dependencies & lags
+            </button>
+
+        </div>`;
+
+    if(!exercise){
+
+        return `<div class="v220-card">
+
+            <h2>Interactive Network Trainer</h2>
+
+            <p>
+                Enter the values directly into the
+                standard activity nodes.
+            </p>
+
+            <p>
+                Choose a network and complete the
+                Forward Pass, Backward Pass and Float.
+            </p>
+
+            ${buttons}
+
+        </div>`;
+    }
+
+    const ex=exercise;
+
+    const marked=ex.marked[ex.phase];
+
+    const phase=ex.phase;
+
+    return `<div class="v220-card">
+
+        <h2>Interactive Network Trainer</h2>
+
+        ${buttons}
+
+        <p>
+
+            <strong>Current exercise:</strong>
+
+            ${E(ex.kind==='lecture'
+                ?'Original lecture example'
+                :ex.kind==='mixed'
+                    ?'Mixed precedence network'
+                    :ex.kind==='advanced'
+                        ?'Random lecture variant'
+                        :'Basic network'
+            )}
+
+        </p>
+
+        ${section(
+            'Activity durations and dependencies',
+            activityTable(ex.net),
+            true
+        )}
+
+        <div class="v220-controls">
+
+            ${phaseNames.map((name,i)=>`
+
+                <button
+                    class="${phase===i?'active':''}"
+                    ${i>0&&!ex.marked[i-1]?'disabled':''}
+                    onclick="networkPhaseV220(${i})">
+
+                    ${E(name)}
+
+                    ${ex.marked[i]?' ✓':''}
+
+                </button>
+
+            `).join('')}
+
+        </div>
+
+        ${progressBar(
+            Object.keys(ex.marked).length/3*100
+        )}
+
+        <h3>${phaseNames[phase]}</h3>
+
+        ${phase===0?`
+
+            <p>
+                Fill in every EST and EFT cell.
+                Start at time zero.
+            </p>
+
+        `:phase===1?`
+
+            <p>
+                Project Duration = ${F(ex.net.duration)}.
+                Fill in every LST and LFT cell.
+            </p>
+
+        `:`
+
+            <p>
+                Fill in the Total Float of every activity.
+            </p>
+
+        `}
+
+        ${networkHTML(ex.net,{training:true})}
+
+        ${!marked?`
+
+            <div class="v220-sticky">
+
+                <button onclick="resetNetworkV220()">
+                    Reset exercise
+                </button>
+
+                <button class="primary"
+                    onclick="checkNetworkV220()">
+
+                    Check ${phaseNames[phase]}
+
+                </button>
+
+            </div>
+
+        `:`
+
+            <div class="v220-result
+                ${marked.score===marked.total?'':'bad'}">
+
+                <h3>
+                    ${marked.score}/${marked.total}
+                    correct fields
+                </h3>
+
+                <p>
+                    Accuracy:
+                    ${Math.round(
+                        marked.score/marked.total*100
+                    )}%
+                </p>
+
+                <small>
+                    Incorrect cells display the correct
+                    value. Hover over a cell to see
+                    your submitted answer.
+                </small>
+
+            </div>
+
+            ${allExplanations(ex.net,phase)}
+
+            ${phase<2?`
+
+                <button class="primary"
+                    onclick="networkPhaseV220(${phase+1})">
+
+                    Continue to ${phaseNames[phase+1]} →
+
+                </button>
+
+            `:`
+
+                ${resultSummary(ex.net)}
+
+                ${section(
+                    'Complete solution table',
+                    activityTable(ex.net,true)
+                )}
+
+                <button class="primary"
+                    onclick="newNetworkV220('${E(ex.kind)}')">
+
+                    New exercise
+
+                </button>
+
+                <button onclick="resetNetworkV220()">
+                    Repeat same exercise
+                </button>
+
+            `}
+
+        `}
+
+    </div>`;
+}
+
+
+/* =====================================================
+   10. DEPENDENCY AND RELATIONSHIP QUIZZES
+   ===================================================== */
+
+const dependencyQuestions=[
+
+    {
+        q:'Activity B cannot begin until activity A has finished.',
+        a:'FS',
+        ex:'The finish event of A constrains the start event of B.'
+    },
+
+    {
+        q:'Activity B can start two days after activity A starts.',
+        a:'SS',
+        ex:'This is Start-to-Start with a positive lag of two days.'
+    },
+
+    {
+        q:'Activity B cannot finish until activity A has finished.',
+        a:'FF',
+        ex:'Both constrained events are finish events.'
+    },
+
+    {
+        q:'Activity B cannot finish until activity A has started.',
+        a:'SF',
+        ex:'The start event of A constrains the finish event of B.'
+    }
+
+];
+
+function connectedActivities(net,id,direction,immediate){
+
+    const neighbours=nodeId=>{
+
+        if(direction==='pre'){
+
+            return net.map.get(nodeId)
+                .pred.map(p=>p.id);
+        }
+
+        return net.order.filter(a=>
+            a.pred.some(p=>p.id===nodeId)
+        ).map(a=>a.id);
+    };
+
+    if(immediate) return neighbours(id);
+
+    const seen=new Set();
+
+    function visit(nodeId){
+
+        neighbours(nodeId).forEach(n=>{
+
+            if(seen.has(n)) return;
+
+            seen.add(n);
+            visit(n);
+        });
+    }
+
+    visit(id);
+
+    return [...seen];
+}
+
+window.newNetworkQuizV220=function(kind){
+
+    if(kind==='dependency'){
+
+        const q=dependencyQuestions[
+            randomInt(0,dependencyQuestions.length-1)
+        ];
+
+        quiz={
+            kind,
+            q:q.q,
+            answers:[q.a],
+            options:shuffle(['FS','SS','FF','SF']),
+            multi:false,
+            explanation:q.ex,
+            diagram:q.a,
+            marked:false,
+            selected:[]
+        };
+
+    }else if(kind==='lag'){
+
+        const type=['FS','SS','FF','SF'][
+            randomInt(0,3)
+        ];
+
+        const A=randomInt(5,12);
+        const B=randomInt(2,6);
+        const start=randomInt(5,10);
+        const lag=randomInt(1,3);
+
+        const earliest=Math.max(
+            0,
+            start+edgeWeight(
+                {d:A},{d:B},{type,lag}
+            )
+        );
+
+        quiz={
+
+            kind,
+
+            q:`A has EST=${start} and duration=${A}.
+                B has duration=${B}.
+                A → B is ${type} with lag ${lag}.
+                With no other constraints except
+                time zero, calculate EST(B).`,
+
+            answers:[String(earliest)],
+
+            numeric:true,
+
+            explanation:
+                `Convert ${type} to a start-time bound.
+                EST(B) = max(0, EST(A) + dependency weight).
+                EST(B) = max(0, ${start} +
+                (${edgeWeight(
+                    {d:A},{d:B},{type,lag}
+                )})) = ${earliest}.`,
+
+            marked:false,
+
+            selected:[]
+        };
+
+    }else{
+
+        const net=solveNetwork(lectureNetwork());
+
+        const candidates=net.order.filter(a=>
+            a.pred.length&&
+            net.order.some(b=>
+                b.pred.some(p=>p.id===a.id)
+            )
+        );
+
+        const target=candidates[
+            randomInt(0,candidates.length-1)
+        ];
+
+        const direction=Math.random()<.5
+            ?'pre':'succ';
+
+        const immediate=Math.random()<.5;
+
+        const expected=connectedActivities(
+            net,target.id,direction,immediate
+        );
+
+        const name=direction==='pre'
+            ?'predecessors':'successors';
+
+        quiz={
+            kind:'relations',
+            net,
+            q:`Select all ${
+                immediate?'immediate ':''
+            }${name} of ${target.id}.`,
+            answers:expected,
+            options:shuffle(
+                net.order.filter(a=>a.id!==target.id)
+                    .map(a=>a.id)
+            ),
+            multi:true,
+            explanation:
+                `${immediate?'Immediate relationships use direct arrows.':'All relationships include indirect connections.'}
+                Correct activities: ${expected.join(', ')}.`,
+            marked:false,
+            selected:[]
+        };
+    }
+
+    tab='quiz';
+
+    render();
+};
+
+window.checkNetworkQuizV220=function(){
+
+    if(!quiz||quiz.marked) return;
+
+    if(quiz.numeric){
+
+        const raw=el('v220-quiz-answer').value;
+
+        if(!raw.trim()) return;
+
+        quiz.selected=[raw];
+
+        quiz.ok=Math.abs(
+            parseNumber(raw)-Number(quiz.answers[0])
+        )<1e-8;
+
+    }else{
+
+        quiz.selected=[...document.querySelectorAll(
+            'input[name="v220-quiz-option"]:checked'
+        )].map(i=>i.value);
+
+        if(!quiz.selected.length) return;
+
+        quiz.ok=quiz.selected.length===quiz.answers.length&&
+            quiz.selected.every(a=>quiz.answers.includes(a));
+    }
+
+    quiz.marked=true;
+
+    if(!Array.isArray(db.v220QuizHistory)){
+        db.v220QuizHistory=[];
+    }
+
+    db.v220QuizHistory.push({
+        date:Date.now(),
+        kind:quiz.kind,
+        q:quiz.q,
+        answer:[...quiz.selected],
+        correct:[...quiz.answers],
+        ok:quiz.ok
+    });
+
+    save();
+
+    render();
+};
+
+function quizHTML(){
+
+    return `<div class="v220-card">
+
+        <h2>Network Theory & Dependency Practice</h2>
+
+        <div class="v220-controls">
+
+            <button onclick="newNetworkQuizV220('dependency')">
+                Identify dependency
+            </button>
+
+            <button onclick="newNetworkQuizV220('relations')">
+                Predecessors & successors
+            </button>
+
+            <button onclick="newNetworkQuizV220('lag')">
+                Dependency calculations
+            </button>
+
+        </div>
+
+        ${quiz?`
+
+            ${quiz.net
+                ?networkHTML(quiz.net,{stage:1})
+                :''
+            }
+
+            <h3>${E(quiz.q)}</h3>
+
+            ${quiz.numeric?`
+
+                <input id="v220-quiz-answer"
+                    inputmode="decimal"
+                    value="${E(quiz.selected[0]||'')}"
+                    ${quiz.marked?'disabled':''}
+                    placeholder="Enter EST">
+
+            `:quiz.options.map(o=>`
+
+                <label class="v220-option
+                    ${quiz.marked
+                        ?quiz.answers.includes(o)
+                            ?'v220-right'
+                            :quiz.selected.includes(o)
+                                ?'v220-wrong':''
+                        :''
+                    }">
+
+                    <input
+                        name="v220-quiz-option"
+                        type="${quiz.multi?'checkbox':'radio'}"
+                        value="${E(o)}"
+                        ${quiz.selected.includes(o)
+                            ?'checked':''}
+                        ${quiz.marked?'disabled':''}>
+
+                    ${E(o)}
+
+                </label>
+
+            `).join('')}
+
+            ${quiz.marked?`
+
+                <div class="v220-result
+                    ${quiz.ok?'':'bad'}">
+
+                    <h3>${quiz.ok?'Correct!':'Incorrect'}</h3>
+
+                    <p>
+                        Correct answer:
+                        ${E(quiz.answers.join(', '))}
+                    </p>
+
+                    <p>${E(quiz.explanation)}</p>
+
+                    ${quiz.diagram
+                        ?dependencySVG(
+                            dependencyTheory.find(
+                                d=>d.code===quiz.diagram
+                            )
+                        )
+                        :''
+                    }
+
+                </div>
+
+                <button class="primary"
+                    onclick="newNetworkQuizV220('${E(quiz.kind)}')">
+
+                    Next exercise →
+
+                </button>
+
+            `:`
+
+                <button class="primary"
+                    onclick="checkNetworkQuizV220()">
+
+                    Check answer
+
+                </button>
+
+            `}
+
+        `:'<p>Select a question type to begin.</p>'}
+
+    </div>`;
+}
+
+
+/* =====================================================
+   11. GUIDED NETWORK TUTORIAL
+   ===================================================== */
+
+const lectureSolved=solveNetwork(lectureNetwork());
+
+const networkStages=[
+
+    {
+        title:'Draw the network',
+        en:'Identify all activities and immediate dependencies. Start and End are zero-duration milestones.',
+        no:'Tegn aktivitetene og forbind dem med piler basert på direkte avhengigheter.'
+    },
+
+    {
+        title:'Insert the durations',
+        en:'Insert the given duration into the top-middle cell of each activity node.',
+        no:'Sett varigheten i den øverste midterste ruten.'
+    },
+
+    {
+        title:'Forward Pass',
+        en:'Calculate EST and EFT from left to right. Use the highest predecessor EFT when paths merge.',
+        no:'Bruk høyeste EFT blant direkte forgjengere.'
+    },
+
+    {
+        title:'Backward Pass',
+        en:'Calculate LFT and LST from right to left. Use the lowest successor LST when paths branch.',
+        no:'Bruk laveste LST blant direkte etterfølgere.'
+    },
+
+    {
+        title:'Float and Critical Path',
+        en:'Calculate Total Float and identify the critical path.',
+        no:'Finn tidsmarginen og marker aktivitetene som har null Total Float.'
+    }
+
+];
+
+function networkTutorial(){
+
+    const s=networkStages[tutorialStep];
+
+    return `<div class="v220-card">
+
+        <small>
+            Chapter 9 · Original lecture example
+        </small>
+
+        <h2>${E(s.title)}</h2>
+
+        <p>${E(s.en)}</p>
+
+        ${no(s.no)}
+
+        ${networkHTML(
+            lectureSolved,
+            {stage:tutorialStep}
+        )}
+
+        ${tutorialStep===0||tutorialStep===1
+
+            ?activityTable(lectureSolved)
+
+            :tutorialStep===2
+
+                ?`
+
+                    <h3>Worked example — India</h3>
+
+                    ${eq('EST = max(15, 21) = 21')}
+
+                    ${eq('EFT = 21 + 6 = 27')}
+
+                    <p>Project Duration = 27.</p>
+
+                    ${allExplanations(lectureSolved,0)}
+
+                `
+
+                :tutorialStep===3
+
+                    ?`
+
+                        <h3>Worked example — Charlie</h3>
+
+                        ${eq('LFT = min(5, 11) = 5')}
+
+                        ${eq('LST = 5 − 4 = 1')}
+
+                        ${eq('Float = 1 − 0 = 1')}
+
+                        ${allExplanations(lectureSolved,1)}
+
+                    `
+
+                    :`
+
+                        ${resultSummary(lectureSolved)}
+
+                        ${activityTable(lectureSolved,true)}
+
+                        ${allExplanations(lectureSolved,2)}
+
+                        <button class="primary"
+                            onclick="newNetworkV220('lecture')">
+
+                            Practise this exact network →
+
+                        </button>
+
+                    `
+
+        }
+
+    </div>`;
+}
+
+
+/* =====================================================
+   12. TUTORIAL LIBRARY — OTHER CALCULATION TOPICS
+
+   Each tutorial uses a single structured worked example.
+   Numerical answers are derived from the example inputs.
+   ===================================================== */
+
+const tutorials={
+
+    mixed:{
+        title:'Mixed Dependencies and Time Lags',
+        chapter:9,
+        steps:[
+
+            {
+                title:'Understand the four event relationships',
+                en:'Dependencies connect a start or finish event of one activity to a start or finish event of another.',
+                no:'Se på hvilken hendelse pilen starter fra og hvilken hendelse den peker til.',
+                html:dependencyCards()
+            },
+
+            {
+                title:'Convert the dependency to a start constraint',
+                en:'Assume A has EST=5, duration=8, and B has duration=4. The lag is 2.',
+                no:'Gjør alle avhengigheter om til en nedre grense for når B kan starte.',
+                formulas:[
+                    'FS: EST(B) ≥ 5 + 8 + 2 = 15',
+                    'SS: EST(B) ≥ 5 + 2 = 7',
+                    'FF: EST(B) ≥ 5 + 8 + 2 − 4 = 11',
+                    'SF: EST(B) ≥ 5 + 2 − 4 = 3'
+                ]
+            },
+
+            {
+                title:'Choose the strongest constraint',
+                en:'If B has several predecessors, calculate every relevant start-time bound and select the highest value, also respecting time zero.',
+                no:'Regn ut alle mulige begrensninger og velg den strengeste.',
+                formulas:[
+                    'EST(B) = max(0, all dependency bounds)',
+                    'EFT(B) = EST(B) + Duration(B)'
+                ],
+                html:'<button class="primary" onclick="newNetworkV220(\'mixed\')">Practise mixed network →</button>'
+            }
+        ]
+    },
+
+    npv:{
+        title:'Net Present Value (NPV)',
+        chapter:4,
+        steps:[
+
+            {
+                title:'Identify the cash flows',
+                en:'Initial investment is 1,000. Cash inflows are 400 at the end of each of three years. The annual discount rate is 10%.',
+                no:'Investeringen skjer i år null. Innbetalingene skjer i år 1, 2 og 3.',
+                formulas:[
+                    'CF₀ = −1,000',
+                    'CF₁ = CF₂ = CF₃ = 400',
+                    'r = 10% = 0.10'
+                ]
+            },
+
+            {
+                title:'Discount each cash flow',
+                en:'PV means Present Value. CF means Cash Flow. r is the discount rate and t is the number of periods.',
+                no:'Fremtidige innbetalinger omregnes til dagens verdi.',
+                formulas:[
+                    'PVₜ = CFₜ / (1 + r)ᵗ',
+                    ...[1,2,3].map(t=>
+                        `PV(${t}) = 400 / 1.10^${t} = ${F(400/1.1**t)}`
+                    )
+                ]
+            },
+
+            {
+                title:'Calculate and interpret NPV',
+                en:'Add every present value, including the negative year-zero investment.',
+                no:'Summer alle nåverdiene. Negativ NPV betyr at investeringen ikke oppnår avkastningskravet.',
+                formulas:[
+                    'NPV = Sum of discounted cash flows',
+                    'NPV = −1000 + 400/1.1 + 400/1.1² + 400/1.1³',
+                    'NPV = '+F(
+                        -1000+
+                        [1,2,3].reduce(
+                            (sum,t)=>sum+400/1.1**t,0
+                        )
+                    ),
+                    'NPV < 0: Reject on the NPV criterion'
+                ]
+            }
+        ]
+    },
+
+    fpi:{
+        title:'FPI, Price Ceiling and PTA',
+        chapter:6,
+        steps:[
+
+            {
+                title:'Identify the contract components',
+                en:'Target Cost (TC)=15,000. Target Fee (TF)=5,000. Price Ceiling (PC)=20,000. Final Cost (FC)=18,000. Client Share (CS)=80%. Contractor Share (KS)=20%.',
+                no:'Skill mellom leverandørens kostnad, honorar og prisen kunden betaler.',
+                formulas:[
+                    'TP = TC + TF',
+                    'TP = 15,000 + 5,000 = 20,000'
+                ]
+            },
+
+            {
+                title:'Calculate the Adjusted Fee',
+                en:'Apply the contractor share to the difference between target cost and final cost.',
+                no:'Leverandøren bærer 20 % av kostnadsavviket før pristaket begrenser betalingen.',
+                formulas:[
+                    'AF = TF + KS × (TC − FC)',
+                    'AF = 5,000 + 0.20 × (15,000 − 18,000)',
+                    'AF = 4,400'
+                ]
+            },
+
+            {
+                title:'Apply the ceiling and calculate profit',
+                en:'The unconstrained price is 22,400, but the client payment cannot exceed 20,000.',
+                no:'Kundens pris stoppes ved pristaket. Honoraret på 4 400 er derfor ikke den endelige fortjenesten.',
+                formulas:[
+                    'FP = min(FC + AF, PC)',
+                    'FP = min(22,400, 20,000) = 20,000',
+                    'CP = FP − FC',
+                    'CP = 20,000 − 18,000 = 2,000'
+                ]
+            },
+
+            {
+                title:'Calculate the Point of Total Assumption',
+                en:'PTA identifies the cost level at which the price ceiling is reached, assuming a positive client share.',
+                no:'Etter PTA reduseres fortjenesten med hele den ekstra kostnaden.',
+                formulas:[
+                    'PTA = TC + (PC − TP) / CS',
+                    'PTA = 15,000 + (20,000 − 20,000) / 0.80',
+                    'PTA = 15,000'
+                ]
+            }
+        ]
+    },
+
+    cpif:{
+        title:'Cost Plus Incentive Fee (CPIF)',
+        chapter:6,
+        steps:[
+
+            {
+                title:'Identify the contract terms',
+                en:'TC=10,000. TF=750. FC=9,000. Contractor Share=15%. Minimum Fee=300. Maximum Fee=1,350.',
+                no:'CPIF har honorargrenser i stedet for et FPI-pristak i denne modellen.'
+            },
+
+            {
+                title:'Calculate the Adjusted Fee',
+                en:'The contractor receives its agreed share of the cost saving.',
+                no:'Kostnaden er 1 000 lavere enn målkostnaden. Leverandøren får 15 % av besparelsen.',
+                formulas:[
+                    'AF = TF + KS × (TC − FC)',
+                    'AF = 750 + 0.15 × (10,000 − 9,000)',
+                    'AF = 900'
+                ]
+            },
+
+            {
+                title:'Apply fee limits',
+                en:'The adjusted fee lies between the minimum and maximum fee. Final Fee is therefore 900.',
+                no:'Kontroller både nedre og øvre honorargrense.',
+                formulas:[
+                    'FF = max(Fmin, min(Fmax, AF))',
+                    'FF = max(300, min(1,350, 900))',
+                    'FF = 900',
+                    'FP = FC + FF = 9,900'
+                ]
+            }
+        ]
+    },
+
+    eva:{
+        title:'Earned Value Analysis (EVA)',
+        chapter:10,
+        steps:[
+
+            {
+                title:'Understand the three basic values',
+                en:'BCWS is Budgeted Cost of Work Scheduled. BCWP is Budgeted Cost of Work Performed. ACWP is Actual Cost of Work Performed.',
+                no:'BCWS = planlagt verdi. BCWP = opptjent verdi. ACWP = faktisk kostnad.',
+                formulas:[
+                    'BCWS = 3,400',
+                    'BCWP = 3,250',
+                    'ACWP = 3,500'
+                ]
+            },
+
+            {
+                title:'Calculate the variances',
+                en:'A negative Schedule Variance indicates unfavourable schedule performance in earned-value terms. A negative Cost Variance indicates a cost overrun for performed work.',
+                no:'Sammenlign opptjent verdi med planlagt verdi og faktisk kostnad.',
+                formulas:[
+                    'SV = BCWP − BCWS = −150',
+                    'CV = BCWP − ACWP = −250'
+                ]
+            },
+
+            {
+                title:'Calculate the performance indices',
+                en:'An index below one indicates unfavourable performance.',
+                no:'Indeksene forteller hvor effektiv fremdriften og kostnadsbruken er.',
+                formulas:[
+                    'SPI = BCWP / BCWS = '+F(3250/3400),
+                    'CPI = BCWP / ACWP = '+F(3250/3500)
+                ]
+            }
+        ]
+    },
+
+    eac:{
+        title:'Estimate at Completion (EAC)',
+        chapter:10,
+        steps:[
+
+            {
+                title:'Identify the forecast assumption',
+                en:'BAC=5,000, BCWP=3,250 and ACWP=3,500. Different assumptions lead to different EAC formulas.',
+                no:'Les oppgaveteksten nøye. Valg av formel avhenger av om kostnadsavviket forventes å fortsette.'
+            },
+
+            {
+                title:'Typical variance',
+                en:'Current cost efficiency is expected to persist.',
+                no:'Dagens kostnadseffektivitet forventes å fortsette.',
+                formulas:[
+                    'CPI = 3250 / 3500',
+                    'EAC = BAC / CPI',
+                    'EAC = '+F(5000/(3250/3500))
+                ]
+            },
+
+            {
+                title:'Atypical variance',
+                en:'The existing variance is not expected to recur, and remaining work is forecast at its original budgeted cost.',
+                no:'Det tidligere avviket er et engangstilfelle.',
+                formulas:[
+                    'EAC = ACWP + (BAC − BCWP)',
+                    'EAC = 3500 + (5000 − 3250)',
+                    'EAC = 5250'
+                ]
+            },
+
+            {
+                title:'Revised estimate',
+                en:'A new estimate for remaining work replaces the original remaining budget. If the revised ETC is 2,000:',
+                no:'Bruk det nye estimatet for gjenstående arbeid.',
+                formulas:[
+                    'EAC = ACWP + ETC',
+                    'EAC = 3500 + 2000 = 5500',
+                    'VAC = BAC − EAC = −500'
+                ]
+            }
+        ]
+    },
+
+    risk:{
+        title:'Risk Exposure',
+        chapter:7,
+        steps:[
+
+            {
+                title:'Identify probability and impact',
+                en:'Assume a 25% probability of a monetary loss of 20,000.',
+                no:'Sannsynligheten må skrives som desimaltall før multiplikasjon.',
+                formulas:[
+                    'P = 0.25',
+                    'I = 20,000'
+                ]
+            },
+
+            {
+                title:'Calculate risk exposure',
+                en:'For this simple expected-loss model, multiply probability by monetary impact.',
+                no:'En hendelse med lav sannsynlighet kan fremdeles ha høy risiko hvis konsekvensen er stor.',
+                formulas:[
+                    'RE = P × I',
+                    'RE = 0.25 × 20,000 = 5,000'
+                ]
+            },
+
+            {
+                title:'Understand iso-risk relationships',
+                en:'Different probability-impact combinations can produce the same numerical risk exposure.',
+                no:'Samme forventede tap betyr ikke nødvendigvis at risikoene bør håndteres identisk.',
+                formulas:[
+                    'Risk A: 0.25 × 20,000 = 5,000',
+                    'Risk B: 0.50 × 10,000 = 5,000'
+                ]
+            }
+        ]
+    }
+};
+
+
+/* =====================================================
+   13. TUTORIAL NAVIGATION
+   ===================================================== */
+
+window.openTutorialV220=function(key){
+
+    if(key!=='network'&&!tutorials[key]){
+        return;
+    }
+
+    tutorialKey=key;
+    tutorialStep=0;
+    tab='tutorial';
+
+    if(page!=='Tutorials'){
+        go('Tutorials');
+    }else{
+        render();
+    }
+};
+
+window.moveTutorialV220=function(direction){
+
+    const total=tutorialKey==='network'
+        ?networkStages.length
+        :tutorials[tutorialKey].steps.length;
+
+    tutorialStep=Math.max(
+        0,
+        Math.min(total-1,tutorialStep+direction)
+    );
+
+    render();
+
+    document.getElementById('v220-tutorial-top')
+        ?.scrollIntoView({
+            block:'start',
+            behavior:'instant'
+        });
+};
+
+function tutorialLibrary(){
+
+    const options=[
+
+        ['network','Complete Network Diagram',9],
+
+        ...Object.entries(tutorials).map(
+            ([key,t])=>[key,t.title,t.chapter]
+        )
+
+    ];
+
+    return `<div class="v220-card">
+
+        <h2>Choose a tutorial</h2>
+
+        <div class="v220-grid">
+
+            ${options.map(([key,name,ch])=>`
+
+                <div class="v220-stat">
+
+                    <small>Chapter ${ch}</small>
+
+                    <h3>${E(name)}</h3>
+
+                    <button onclick="openTutorialV220('${key}')">
+                        Start tutorial →
+                    </button>
+
+                </div>
+
+            `).join('')}
+
+        </div>
+
+    </div>`;
+}
+
+function tutorialHTML(){
+
+    const total=tutorialKey==='network'
+        ?networkStages.length
+        :tutorials[tutorialKey].steps.length;
+
+    let body;
+
+    if(tutorialKey==='network'){
+
+        body=networkTutorial();
+
+    }else{
+
+        const t=tutorials[tutorialKey];
+
+        const s=t.steps[tutorialStep];
+
+        body=`<div class="v220-card">
+
+            <small>
+                Chapter ${t.chapter} · ${E(t.title)}
+            </small>
+
+            <h2>${E(s.title)}</h2>
+
+            <p>${E(s.en)}</p>
+
+            ${(s.formulas||[]).map(eq).join('')}
+
+            ${no(s.no)}
+
+            ${s.html||''}
+
+        </div>`;
+    }
+
+    return `<div id="v220-tutorial-top">
+
+        <div class="line">
+
+            <strong>
+                Step ${tutorialStep+1} / ${total}
+            </strong>
+
+            <button onclick="setTutorialTabV220('library')">
+                All tutorials
+            </button>
+
+        </div>
+
+        ${progressBar(
+            (tutorialStep+1)/total*100
+        )}
+
+        ${body}
+
+        <div class="v220-sticky">
+
+            <button
+                ${tutorialStep===0?'disabled':''}
+                onclick="moveTutorialV220(-1)">
+
+                ← Previous step
+
+            </button>
+
+            ${tutorialStep<total-1?`
+
+                <button class="primary"
+                    onclick="moveTutorialV220(1)">
+
+                    Next step →
+
+                </button>
+
+            `:`
+
+                <button class="primary"
+                    onclick="setTutorialTabV220('library')">
+
+                    Finish tutorial
+
+                </button>
+
+            `}
+
+        </div>
+
+    </div>`;
+}
+
+
+/* =====================================================
+   14. NETWORK TRAINER HISTORY
+   ===================================================== */
+
+function historyHTML(){
+
+    const history=Array.isArray(db.v220History)
+        ?db.v220History:[];
+
+    const quizzes=Array.isArray(db.v220QuizHistory)
+        ?db.v220QuizHistory:[];
+
+    const right=history.reduce(
+        (sum,h)=>sum+h.score,0
+    );
+
+    const total=history.reduce(
+        (sum,h)=>sum+h.total,0
+    );
+
+    return `<div class="v220-card">
+
+        <h2>Network Learning Progress</h2>
+
+        <div class="v220-grid">
+
+            ${stat('Completed phases',history.length)}
+
+            ${stat('Correct network fields',
+                right+'/'+total)}
+
+            ${stat('Field accuracy',
+                total
+                    ?Math.round(100*right/total)+'%'
+                    :'—'
+            )}
+
+            ${stat('Theory and dependency quizzes',
+                quizzes.length)}
+
+            ${stat('Quiz accuracy',
+                quizzes.length
+                    ?Math.round(
+                        100*quizzes.filter(q=>q.ok)
+                            .length/quizzes.length
+                    )+'%'
+                    :'—'
+            )}
+
+        </div>
+
+        ${section(
+            'Previous network attempts',
+
+            history.length
+
+                ?[...history].reverse()
+                    .slice(0,50)
+                    .map(h=>`
+
+                        <div class="v220-card">
+
+                            <small>${E(
+                                new Date(h.date)
+                                    .toLocaleString('en-GB')
+                            )}</small>
+
+                            <h3>
+                                ${E(h.kind)} —
+                                ${E(phaseNames[h.phase])}
+                            </h3>
+
+                            <p>
+                                ${h.score}/${h.total}
+                                fields correct
+                            </p>
+
+                            ${section(
+                                'Review submitted answers',
+                                `<p>${E(h.a)}</p>
+                                 <strong>Correct values</strong>
+                                 <p>${E(h.expected)}</p>`
+                            )}
+
+                        </div>
+
+                    `).join('')
+
+                :'<p>No completed network exercises.</p>'
+        )}
+
+    </div>`;
+}
+
+
+/* =====================================================
+   15. MAIN TUTORIALS PAGE
+   ===================================================== */
+
+window.setTutorialTabV220=function(next){
+
+    if(![
+        'theory','library','tutorial',
+        'trainer','quiz','history'
+    ].includes(next)) return;
+
+    tab=next;
+
+    if(page!=='Tutorials'){
+
+        go('Tutorials');
+
+    }else{
+
+        render();
+    }
+};
+
+window.openNetworkMasterclassV220=function(){
+
+    tab='theory';
+
+    go('Tutorials');
+};
+
+function tutorialsPage(){
+
+    const tabs={
+
+        theory:'Chapter 9 Theory',
+
+        library:'All Tutorials',
+
+        trainer:'Network Trainer',
+
+        quiz:'Dependency Practice',
+
+        history:'Network Progress'
+
+    };
+
+    const content={
+
+        theory:theoryHTML,
+        library:tutorialLibrary,
+        tutorial:tutorialHTML,
+        trainer:trainerHTML,
+        quiz:quizHTML,
+        history:historyHTML
+
+    };
+
+    return `<h1>Tutorials & Network Masterclass</h1>
+
+        <p>
+            Learn the method first, then practise
+            the same method independently.
+        </p>
+
+        <div class="v220-controls">
+
+            ${Object.entries(tabs).map(
+                ([key,name])=>`
+
+                    <button class="${
+                        key===tab||
+                        key==='library'&&tab==='tutorial'
+                            ?'active':''
+                    }"
+
+                    onclick="setTutorialTabV220('${key}')">
+
+                        ${E(name)}
+
+                    </button>
+
+                `
+            ).join('')}
+
+        </div>
+
+        ${(content[tab]||theoryHTML)()}`;
+}
+
+
+/* =====================================================
+   16. EXAM TRAINER AND CHAPTER 9 INTEGRATION
+   ===================================================== */
+
+function masterclassShortcut(){
+
+    return `<div class="v220-card"
+        id="v220-masterclass-shortcut">
+
+        <small>Chapter 9 · Extended network training</small>
+
+        <h2>Network Diagram Masterclass</h2>
+
+        <p>
+            Standard activity nodes, original lecture
+            example, mixed dependencies, time lags,
+            predecessor questions and guided solutions.
+        </p>
+
+        <div class="v220-controls">
+
+            <button class="primary"
+                onclick="setTutorialTabV220('trainer')">
+
+                Open advanced Network Trainer →
+
+            </button>
+
+            <button
+                onclick="openNetworkMasterclassV220()">
+
+                Chapter 9 Theory
+
+            </button>
+
+            <button
+                onclick="openTutorialV220('network')">
+
+                Step-by-step tutorial
+
+            </button>
+
+        </div>
+
+    </div>`;
+}
+
+if(!pages.includes('Tutorials')){
+
+    const index=pages.indexOf('Exam Trainers');
+
+    pages.splice(
+        index>=0?index+1:pages.length,
+        0,
+        'Tutorials'
+    );
+}
+
+const oldRenderV220=render;
+
+render=function(){
+
+    if(page==='Tutorials'){
+
+        document.body.classList.toggle(
+            'dark',db.dark
+        );
+
+        el('nav').innerHTML=pages.map(p=>`
+
+            <button
+                class="${page===p?'active':''}"
+                onclick="go('${E(p)}')">
+
+                ${E(p)}
+
+            </button>
+
+        `).join('');
+
+        el('content').innerHTML=tutorialsPage();
+
+        return;
+    }
+
+    oldRenderV220();
+
+    const root=el('content');
+
+    if(!root) return;
+
+    if(
+
+        page==='Exam Trainers'||
+
+        (page==='Chapters'&&
+            typeof chapter!=='undefined'&&
+            Number(chapter)===9)
+
+    ){
+
+        if(!root.querySelector(
+            '#v220-masterclass-shortcut'
+        )){
+
+            const h=root.querySelector('h1');
+
+            if(h){
+
+                h.insertAdjacentHTML(
+                    'afterend',
+                    masterclassShortcut()
+                );
+
+            }else{
+
+                root.insertAdjacentHTML(
+                    'afterbegin',
+                    masterclassShortcut()
+                );
+            }
+        }
+    }
+};
+
+
+/* =====================================================
+   17. DASHBOARD SHORTCUT
+   ===================================================== */
+
+const oldDashboardV220=dashboard;
+
+dashboard=function(){
+
+    return oldDashboardV220()+masterclassShortcut();
+};
+
+
+/* =====================================================
+   18. MATHEMATICAL REGRESSION TESTS
+   ===================================================== */
+
+function networkTests(){
+
+    const lecture=solveNetwork(lectureNetwork());
+
+    const tests=[
+
+        {
+            name:'Lecture project duration',
+            actual:lecture.duration,
+            expected:27
+        },
+
+        {
+            name:'Alpha total float',
+            actual:lecture.map.get('Alpha').tf,
+            expected:6
+        },
+
+        {
+            name:'Charlie total float',
+            actual:lecture.map.get('Charlie').tf,
+            expected:1
+        },
+
+        {
+            name:'Hotel total float',
+            actual:lecture.map.get('Hotel').tf,
+            expected:7
+        },
+
+        {
+            name:'India EST',
+            actual:lecture.map.get('India').es,
+            expected:21
+        },
+
+        {
+            name:'Charlie LFT',
+            actual:lecture.map.get('Charlie').lf,
+            expected:5
+        },
+
+        {
+            name:'Lecture critical path',
+            actual:lecture.paths[0]?.join(' → '),
+            expected:'Start → Bravo → Echo → Golf → India → End'
+        }
+
+    ];
+
+    const expected={
+        FS:15,
+        SS:7,
+        FF:11,
+        SF:3
+    };
+
+    Object.entries(expected).forEach(
+        ([type,value])=>{
+
+            const n=solveNetwork([
+
+                activity('Start',0),
+
+                activity('A',8,[
+                    dep('Start','FS',5)
+                ]),
+
+                activity('B',4,[
+                    dep('A',type,2)
+                ])
+
+            ]);
+
+            tests.push({
+
+                name:type+' dependency EST',
+
+                actual:n.map.get('B').es,
+
+                expected:value
+
+            });
+        }
+    );
+
+    const tied=solveNetwork([
+
+        activity('Start',0),
+
+        activity('A',5,[dep('Start')]),
+
+        activity('B',5,[dep('Start')]),
+
+        activity('End',0,[
+            dep('A'),dep('B')
+        ])
+
+    ]);
+
+    tests.push({
+        name:'Multiple critical paths',
+        actual:tied.paths.length,
+        expected:2
+    });
+
+    tests.push({
+        name:'Blank numeric answer rejected',
+        actual:Number.isNaN(parseNumber('')),
+        expected:true
+    });
+
+    tests.push({
+        name:'Zero is a valid numeric answer',
+        actual:parseNumber('0'),
+        expected:0
+    });
+
+    return tests.map(t=>({
+
+        ...t,
+
+        passed:t.actual===t.expected
+
+    }));
+}
+
+window.runNetworkTestsV220=function(){
+
+    const results=networkTests();
+
+    console.table(results);
+
+    return results;
+};
+
+
+/* =====================================================
+   19. SETTINGS AND VERIFICATION
+   ===================================================== */
+
+const oldSettingsV220=settings;
+
+settings=function(){
+
+    const tests=networkTests();
+
+    return oldSettingsV220()+`
+
+        <div class="v220-card">
+
+            <h2>V2.20 — Network Masterclass</h2>
+
+            <p>Lecture-style activity nodes.</p>
+
+            <p>Original 11-activity lecture example.</p>
+
+            <p>Editable EST, EFT, LST, LFT and Float.</p>
+
+            <p>FS, SS, FF and SF calculation support.</p>
+
+            <p>Randomised networks and time lags.</p>
+
+            <p>Dependency recognition questions.</p>
+
+            <p>Predecessor and successor exercises.</p>
+
+            <p>Eight guided tutorial modules.</p>
+
+            <p>Separate network learning history.</p>
+
+            <h3>
+
+                Network self-tests:
+
+                ${tests.filter(t=>t.passed).length}
+
+                /${tests.length}
+
+            </h3>
+
+            ${tests.map(t=>`
+
+                <p style="color:${
+                    t.passed?'#218653':'#d74d62'
+                }">
+
+                    ${t.passed?'PASS':'FAIL'}
+
+                    — ${E(t.name)}
+
+                </p>
+
+            `).join('')}
+
+            <small>
+
+                Mathematical self-tests do not
+                constitute complete browser testing.
+
+            </small>
+
+        </div>`;
+};
+
+if(!Array.isArray(db.v220History)){
+    db.v220History=[];
+}
+
+if(!Array.isArray(db.v220QuizHistory)){
+    db.v220QuizHistory=[];
+}
+
+db.contentVersion='2.20';
+
+save();
+
+render();
+
+runNetworkTestsV220();
+
+console.log(
+    'IND510 V2.20 Network Masterclass loaded.'
+);
+
+})();
+</script>
+
    
   
 </body>
